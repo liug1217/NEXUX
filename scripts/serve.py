@@ -25,6 +25,7 @@ def make_handler(model, tok, info):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Access-Control-Allow-Origin", "*")   # 允許直接雙擊開啟 NEXUX.html（file://）
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Private-Network", "true")   # 公開網站（ai.nexuxai.net）連到 Tailscale 主機時需要
             self.end_headers()
             self.wfile.write(body)
 
