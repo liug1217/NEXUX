@@ -72,13 +72,13 @@ def make_handler(model, tok, info):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default=None, help="不指定時依序找 code_small_v1、small_v1 的 ckpt_best.pt")
+    ap.add_argument("--ckpt", default=None, help="不指定時依序找 nexux1、mix_small_v2、code_small_v1、small_v1")
     ap.add_argument("--port", type=int, default=8790)
     ap.add_argument("--device", default="auto")
     a = ap.parse_args()
     if a.ckpt is None:
         root = Path(__file__).resolve().parent.parent / "runs"
-        for cand in ("code_small_v1/ckpt_best.pt", "small_v1/ckpt_last.pt"):
+        for cand in ("nexux1/ownllm_infer.pt", "mix_small_v2/ckpt_best.pt", "code_small_v1/ckpt_best.pt", "small_v1/ckpt_last.pt"):
             if (root / cand).exists():
                 a.ckpt = str(root / cand)
                 break
