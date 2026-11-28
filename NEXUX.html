@@ -312,7 +312,12 @@
 <script>
 /* ================= 基本設定 ================= */
 const BRAND = "NEXUXAI";
-const API = location.protocol === "file:" ? "http://127.0.0.1:8790" : "";
+// 模型伺服器位置：本機開啟 → 本機伺服器；ai.nexuxai.net 等網站 → 透過 Tailscale 公開網址連到 NEXUXAI 的模型主機
+const MODEL_HOST = "https://node-1.tailfdfee1.ts.net/nexux";
+const API = location.protocol === "file:" ? "http://127.0.0.1:8790"
+  : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? ""
+  : location.pathname.startsWith("/nexux") ? "/nexux"
+  : MODEL_HOST;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const LOGO = `<svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5l14 14V5"/><circle cx="5" cy="5" r="1.2" fill="#fff"/><circle cx="19" cy="19" r="1.2" fill="#fff"/></svg>`;
@@ -810,7 +815,7 @@ async function loadInfo() {
   } catch {
     $("dot").className = "dot off";
     $("m1").textContent = "未連線";
-    $("m2").textContent = "請執行「啟動NEXUX.bat」，每 3 秒自動重試";
+    $("m2").textContent = API === MODEL_HOST ? "模型主機目前離線，每 3 秒自動重試" : "請執行「啟動NEXUX.bat」，每 3 秒自動重試";
     $("modelBadge").textContent = "未連線";
     setTimeout(loadInfo, 3000);
   }
