@@ -12,8 +12,9 @@ from general_bank_knowledge2 import KNOWLEDGE2, TEXTS  # noqa: F401
 
 from general_bank_knowledge3 import KNOWLEDGE3
 from general_bank_multi import DIALOGUES
+from general_bank_knowledge4 import CAPITAL_A, CAPITAL_Q, CAPITALS, KNOWLEDGE4, POEM_Q, POEMS, STORIES, STORY_Q
 
-KNOWLEDGE = _K1 + KNOWLEDGE2 + KNOWLEDGE3
+KNOWLEDGE = _K1 + KNOWLEDGE2 + KNOWLEDGE3 + KNOWLEDGE4
 
 WEEK = "一二三四五六日"
 Q_PREFIX = ["", "", "請問", "我想問", "可以告訴我", "你知道", "問一下，", "想請教"]
@@ -58,12 +59,31 @@ def gen_multi(rng, n):
     know = [(q if isinstance(q, str) else q[0], a) for q, a in KNOWLEDGE]
     for _ in range(n):
         msgs = list(u(*rng.choice(MULTI_OPENERS)))
+        used = set()
         for _ in range(rng.randint(1, 2)):
             pair = rng.choice(MULTI_MIDDLE) if rng.random() < 0.6 else rng.choice(know)
+            if pair[0] in used:
+                continue
+            used.add(pair[0])
             msgs += u(*pair)
         if rng.random() < 0.8:
             msgs += u(*rng.choice(MULTI_CLOSERS))
         out.append((msgs, ["一般對話", "多輪"]))
+    return out
+
+
+def gen_creative():
+    """首都表格問答、短詩、小故事（每題多種問法）。"""
+    out = []
+    for c, k in CAPITALS:
+        for q in CAPITAL_Q:
+            out.append((u(q.format(c=c), CAPITAL_A[len(c + q) % len(CAPITAL_A)].format(c=c, k=k)), ["一般知識", "地理"]))
+    for t, poem in POEMS:
+        for q in POEM_Q:
+            out.append((u(q.format(t=t), poem), ["一般對話", "創作"]))
+    for t, story in STORIES:
+        for q in STORY_Q:
+            out.append((u(q.format(t=t), story), ["一般對話", "創作"]))
     return out
 
 
@@ -207,7 +227,7 @@ def gen_dates(rng, n):
 def generate(seed=2026, n_math=1500, n_units=500, n_dates=500, n_multi=2500):
     rng = random.Random(seed)
     data = gen_chat(rng) + gen_knowledge(rng) + gen_math(rng, n_math) + gen_units(rng, n_units) + \
-        gen_dates(rng, n_dates) + gen_multi(rng, n_multi) + gen_dialogues() * 3
+        gen_dates(rng, n_dates) + gen_multi(rng, n_multi) + gen_dialogues() * 3 + gen_creative()
     rng.shuffle(data)
     return data
 
