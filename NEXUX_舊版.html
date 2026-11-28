@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我們的 AI</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --panel: #ffffff; --ink: #1f1f1d; --muted: #6b6a66; --line: #e3e1db;
+    --user: #1f5f8b; --user-ink: #ffffff; --bot: #ffffff; --accent: #1f5f8b; --warn: #a3471f;
+    /* IDE 固定深色 */
+    --ide-bg: #1e1f22; --ide-bar: #2b2d31; --ide-gutter: #6c7086; --ide-ink: #d4d4d4; --ide-line: #3a3c42;
+    --tk-kw: #c586c0; --tk-str: #ce9178; --tk-com: #6a9955; --tk-num: #b5cea8; --tk-fn: #dcdcaa;
+    --tk-tag: #569cd6; --tk-attr: #9cdcfe; --tk-bi: #4ec9b0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171716; --panel: #1f1f1e; --ink: #ecebe7; --muted: #9a9893; --line: #34332f;
+            --user: #3d7fb0; --bot: #232322; --accent: #6aa6d4; --warn: #e08a5f; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink);
+         font: 15px/1.65 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+         display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 980px; height: 100%; display: flex; flex-direction: column; }
+  header { padding: 16px 20px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 19px; margin: 0; font-weight: 700; }
+  #status { font-size: 13px; color: var(--muted); }
+  #status.err { color: var(--warn); }
+  .note { font-size: 12.5px; color: var(--muted); padding: 6px 20px; border-bottom: 1px solid var(--line); }
+  #log { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--user); color: var(--user-ink); border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--bot); border: 1px solid var(--line); border-bottom-left-radius: 4px; width: 88%; }
+  .msg.pending { color: var(--muted); width: auto; }
+  .msg.error { color: var(--warn); width: auto; }
+  .txt { white-space: pre-wrap; }
+  .txt code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13.5px; background: rgba(127,127,127,.15); padding: 1px 5px; border-radius: 4px; }
+  .empty { margin: auto; text-align: center; color: var(--muted); }
+  .empty .chips { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .chip { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+
+  /* ---------- IDE 程式碼框 ---------- */
+  .ide { margin: 10px 0; border-radius: 10px; overflow: hidden; background: var(--ide-bg); border: 1px solid var(--ide-line); }
+  .msg.user .ide { color: var(--ide-ink); }
+  .ide-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: var(--ide-bar); color: #b8bcc6; font-size: 12.5px; }
+  .ide-bar .dots { display: flex; gap: 5px; margin-right: 6px; }
+  .ide-bar .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .ide-bar .name { font-family: Consolas, monospace; margin-right: auto; }
+  .ide-bar .edited { color: #e5c07b; margin-left: 6px; display: none; }
+  .ide.dirty .ide-bar .edited { display: inline; }
+  .ide-bar button { font: inherit; font-size: 12px; color: #d4d7de; background: #3a3d44; border: 1px solid #4a4e57; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .ide-bar button:hover { background: #474b53; }
+  .ide-bar button.run { background: #2f6f3e; border-color: #3c8a4e; }
+  .ide-scroll { position: relative; overflow: auto; max-height: 460px; }
+  .ide-inner { display: flex; min-width: 100%; width: max-content; }
+  .gutter { position: sticky; left: 0; z-index: 2; background: var(--ide-bg); color: var(--ide-gutter); text-align: right;
+            padding: 10px 10px 10px 12px; user-select: none; border-right: 1px solid var(--ide-line); white-space: pre; }
+  .gutter, .code-area pre, .code-area textarea { font: 13.5px/1.55 Consolas, "Cascadia Mono", "Courier New", monospace; tab-size: 4; }
+  .code-area { position: relative; flex: 1; }
+  .code-area pre, .code-area textarea { margin: 0; padding: 10px 14px; white-space: pre; border: 0; }
+  .code-area pre { color: var(--ide-ink); pointer-events: none; min-height: 100%; }
+  .code-area textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden;
+                        background: transparent; color: transparent; caret-color: #ffffff; outline: none; }
+  .code-area textarea::selection { background: rgba(86, 156, 214, .45); color: transparent; }
+  .tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
+  .tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-tag { color: var(--tk-tag); }
+  .tk-attr { color: var(--tk-attr); } .tk-bi { color: var(--tk-bi); }
+  .preview { border-top: 1px solid var(--ide-line); background: #ffffff; display: none; }
+  .preview.open { display: block; }
+  .preview-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #e9e9ec; color: #333; font-size: 12px; }
+  .preview-bar button { font: inherit; font-size: 12px; border: 1px solid #c8c8cc; background: #fff; border-radius: 5px; padding: 1px 8px; cursor: pointer; }
+  .preview iframe { width: 100%; height: 360px; border: 0; display: block; background: #fff; }
+
+  form { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
+  #input { flex: 1; resize: none; font: inherit; color: var(--ink); background: var(--bg);
+           border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; height: 52px; max-height: 220px; }
+  #input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  form button { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; cursor: pointer; background: var(--panel); color: var(--ink); }
+  form button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  form button:disabled { opacity: .5; cursor: default; }
+  .settings { display: flex; gap: 18px; align-items: center; padding: 6px 20px 12px; font-size: 13px; color: var(--muted); background: var(--panel); flex-wrap: wrap; }
+  .settings label { display: flex; align-items: center; gap: 6px; }
+  .settings input[type=range] { width: 110px; }
+  .num { font-variant-numeric: tabular-nums; min-width: 2.5em; color: var(--ink); }
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>我們的 AI</h1>
+    <span id="status">連線中…</span>
+  </header>
+  <div class="note">第一代自有模型，從隨機權重開始在本機訓練，專長是程式碼。回答全部由模型即時產生，可能有錯，程式請先檢查再使用。程式碼框可以直接編輯、複製、下載，HTML / CSS / JavaScript 可以按「執行」預覽。</div>
+  <div id="log">
+    <div class="empty" id="empty">
+      輸入問題開始對話
+      <div class="chips">
+        <button class="chip">用 Python 寫一個函式，判斷一個整數是不是質數</button>
+        <button class="chip">做一個藍色主題的計數器網頁</button>
+        <button class="chip">JavaScript 怎麼把字串反轉？</button>
+        <button class="chip">你好</button>
+      </div>
+    </div>
+  </div>
+  <form id="form">
+    <textarea id="input" placeholder="輸入訊息，Enter 送出，Shift+Enter 換行（可以貼程式碼）" autofocus></textarea>
+    <button type="submit" class="primary" id="send">送出</button>
+    <button type="button" id="reset" title="清除對話歷史">清除</button>
+  </form>
+  <div class="settings">
+    <label>溫度 <input type="range" id="temp" min="0" max="1.5" step="0.05" value="0.3"><span class="num" id="tempv">0.30</span></label>
+    <label>最長回答 <input type="range" id="maxtok" min="50" max="800" step="10" value="400"><span class="num" id="maxtokv">400</span> tokens</label>
+    <span>寫程式建議溫度低一點（0 = 每次都選機率最高的字）</span>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const API = location.protocol === "file:" ? "http://127.0.0.1:8765" : "";
+const $ = (id) => document.getElementById(id);
+const log = $("log"), input = $("input"), send = $("send"), statusEl = $("status");
+let history = [];
+
+$("temp").oninput = () => $("tempv").textContent = (+$("temp").value).toFixed(2);
+$("maxtok").oninput = () => $("maxtokv").textContent = $("maxtok").value;
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1400);
+}
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/* ---------------- 語法上色（輕量版） ---------------- */
+const LANG_ALIAS = { py: "python", python: "python", js: "javascript", javascript: "javascript", node: "javascript",
+                     html: "html", htm: "html", xml: "html", css: "css", json: "javascript", ts: "javascript" };
+const RULES = {
+  python: [
+    ["tk-com", /#[^\n]*/],
+    ["tk-str", /[rbfu]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/],
+    ["tk-kw", /\b(?:def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|raise|lambda|None|True|False|pass|break|continue|yield|global|nonlocal|is|del|assert|async|await|self)\b/],
+    ["tk-bi", /\b(?:print|len|range|int|str|float|list|dict|set|tuple|sum|min|max|sorted|enumerate|zip|map|filter|open|input|abs|round|isinstance|super|type)\b(?=\s*\()/],
+    ["tk-fn", /\b[A-Za-z_]\w*(?=\s*\()/],
+    ["tk-num", /\b\d[\d_]*(?:\.\d+)?\b/],
+  ],
+  javascript: [
+    ["tk-com", /\/\/[^\n]*|\/\*[\s\S]*?\*\//],
+    ["tk-str", /`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/],
+    ["tk-kw", /\b(?:function|return|if|else|for|while|of|in|const|let|var|new|class|extends|import|export|from|default|try|catch|finally|throw|async|await|true|false|null|undefined|this|typeof|break|continue|switch|case)\b/],
+    ["tk-bi", /\b(?:console|document|window|Math|JSON|Array|Object|String|Number|Set|Map|Promise)\b/],
+    ["tk-fn", /\b[A-Za-z_$][\w$]*(?=\s*\()/],
+    ["tk-num", /\b\d+(?:\.\d+)?\b/],
+  ],
+  css: [
+    ["tk-com", /\/\*[\s\S]*?\*\//],
+    ["tk-str", /"[^"\n]*"|'[^'\n]*'/],
+    ["tk-attr", /[\w-]+(?=\s*:(?!:))/],
+    ["tk-num", /#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|fr|deg)?\b/],
+    ["tk-kw", /@[\w-]+|!important/],
+    ["tk-tag", /[.#]?[A-Za-z_][\w-]*(?=[^{}]*\{)/],
+  ],
+  html: [
+    ["tk-com", /<!--[\s\S]*?-->/],
+    ["tk-tag", /<\/?[A-Za-z][\w-]*|\/?>|<!DOCTYPE[^>]*>/],
+    ["tk-str", /"[^"]*"|'[^']*'/],
+    ["tk-attr", /\b[\w-]+(?==)/],
+  ],
+};
+const COMPILED = {};
+for (const [lang, rules] of Object.entries(RULES)) {
+  COMPILED[lang] = { classes: rules.map((r) => r[0]),
+                     re: new RegExp(rules.map((r) => "(" + r[1].source + ")").join("|"), "g") };
+}
+function highlight(code, lang) {
+  const c = COMPILED[lang];
+  if (!c) return esc(code);
+  let out = "", last = 0;
+  c.re.lastIndex = 0;
+  for (const m of code.matchAll(c.re)) {
+    if (!m[0]) continue;
+    out += esc(code.slice(last, m.index));
+    const gi = m.slice(1).findIndex((g) => g !== undefined);
+    out += `<span class="${c.classes[gi]}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(code.slice(last));
+}
+
+/* ---------------- IDE 元件 ---------------- */
+const FILE_NAME = { python: "main.py", javascript: "script.js", html: "index.html", css: "style.css" };
+function makeIDE(code, rawLang) {
+  const lang = LANG_ALIAS[(rawLang || "").toLowerCase()] || (rawLang ? rawLang.toLowerCase() : "");
+  const runnable = ["html", "css", "javascript"].includes(lang);
+  const box = document.createElement("div");
+  box.className = "ide";
+  box.innerHTML = `
+    <div class="ide-bar">
+      <span class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+      <span class="name">${esc(FILE_NAME[lang] || (lang ? "code." + lang : "code.txt"))}<span class="edited">● 已修改</span></span>
+      <button data-act="copy">複製</button>
+      <button data-act="download">下載</button>
+      <button data-act="revert" title="還原成模型原本的輸出">還原</button>
+      ${runnable ? '<button data-act="run" class="run">▶ 執行</button>' : ""}
+    </div>
+    <div class="ide-scroll"><div class="ide-inner">
+      <div class="gutter"></div>
+      <div class="code-area"><pre></pre><textarea spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea></div>
+    </div></div>
+    <div class="preview"><div class="preview-bar"><span>預覽（沙盒執行，不能存取你的電腦）</span><button data-act="close">關閉</button></div><iframe sandbox="allow-scripts allow-modals allow-forms"></iframe></div>`;
+  const ta = box.querySelector("textarea"), pre = box.querySelector("pre"), gutter = box.querySelector(".gutter");
+  const original = code.replace(/\n$/, "");
+  ta.value = original;
+
+  function refresh() {
+    const v = ta.value;
+    pre.innerHTML = highlight(v, lang) + "\n";
+    const n = v.split("\n").length;
+    gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
+    box.classList.toggle("dirty", v !== original);
+  }
+  ta.addEventListener("input", refresh);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {                       // Tab 縮排 4 格
+      e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(en);
+      ta.selectionStart = ta.selectionEnd = s + 4;
+      refresh();
+    } else if (e.key === "Enter") {              // 換行時保留縮排
+      e.preventDefault();
+      const s = ta.selectionStart;
+      const lineStart = ta.value.lastIndexOf("\n", s - 1) + 1;
+      let indent = ta.value.slice(lineStart, s).match(/^[ \t]*/)[0];
+      if (/[:{\[(]\s*$/.test(ta.value.slice(lineStart, s))) indent += "    ";
+      ta.value = ta.value.slice(0, s) + "\n" + indent + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = s + 1 + indent.length;
+      refresh();
+    }
+  });
+  box.querySelector(".ide-bar").addEventListener("click", async (e) => {
+    const act = e.target.dataset.act;
+    if (act === "copy") {
+      try { await navigator.clipboard.writeText(ta.value); }
+      catch { ta.select(); document.execCommand("copy"); }
+      toast("已複製到剪貼簿");
+    } else if (act === "download") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ta.value + "\n"], { type: "text/plain;charset=utf-8" }));
+      a.download = FILE_NAME[lang] || "code.txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } else if (act === "revert") {
+      ta.value = original; refresh(); toast("已還原");
+    } else if (act === "run") {
+      runPreview(box, ta.value, lang);
+    }
+  });
+  box.querySelector("[data-act=close]").onclick = () => box.querySelector(".preview").classList.remove("open");
+  refresh();
+  return box;
+}
+
+function runPreview(box, code, lang) {
+  let doc = code;
+  if (lang === "css") {
+    doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${code}</style></head><body>
+      <div class="parent"><div class="box card item">預覽元素</div></div><h1>標題</h1><p>段落文字</p><button class="btn">按鈕</button><img alt=""></body></html>`;
+  } else if (lang === "javascript") {
+    const safe = code.replace(/<\/script/gi, "<\\/script");
+    doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font:13px Consolas,monospace;margin:10px}
+      .l{white-space:pre-wrap;border-bottom:1px solid #eee;padding:2px 0}.e{color:#c00}</style></head><body><div id="out"></div><script>
+      const out=document.getElementById("out");
+      const fmt=(a)=>a.map(x=>typeof x==="string"?x:JSON.stringify(x)).join(" ");
+      const add=(t,c)=>{const d=document.createElement("div");d.className="l "+(c||"");d.textContent=t;out.appendChild(d);};
+      console.log=(...a)=>add(fmt(a));console.error=(...a)=>add(fmt(a),"e");
+      window.onerror=(m,s,l)=>{add("錯誤："+m+"（第 "+l+" 行）","e");};
+      <\/script><script>${safe}<\/script><script>if(!out.children.length)add("（程式執行完畢，沒有 console.log 輸出）");<\/script></body></html>`;
+  }
+  const pv = box.querySelector(".preview");
+  pv.querySelector("iframe").srcdoc = doc;
+  pv.classList.add("open");
+}
+
+/* ---------------- 訊息渲染：文字 + 程式碼區塊 ---------------- */
+function renderContent(el, text) {
+  el.innerHTML = "";
+  const re = /```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;   // 沒有收尾的 ``` 也當程式碼（模型可能被截斷）
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    addText(el, text.slice(last, m.index));
+    el.appendChild(makeIDE(m[2], m[1]));
+    last = m.index + m[0].length;
+  }
+  addText(el, text.slice(last));
+}
+function addText(el, t) {
+  t = t.replace(/^\n+|\n+$/g, "");
+  if (!t) return;
+  const d = document.createElement("div");
+  d.className = "txt";
+  d.innerHTML = esc(t).replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  el.appendChild(d);
+}
+function add(cls, text) {
+  $("empty")?.remove();
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  if (cls.includes("pending") || cls.includes("error")) d.textContent = text;
+  else renderContent(d, text);
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+async function loadInfo() {
+  try {
+    const i = await (await fetch(API + "/api/info")).json();
+    statusEl.textContent = `已載入 ${i.params_M}M 參數模型・第 ${i.step} 步・${i.device}・context ${i.block_size}`;
+    statusEl.className = "";
+  } catch {
+    statusEl.textContent = "連不到本機模型伺服器：請雙擊 NEXUX 資料夾裡的「啟動NEXUX.bat」（每 3 秒自動重試）";
+    statusEl.className = "err";
+    setTimeout(loadInfo, 3000);   // 伺服器還在載入模型時自動重試
+  }
+}
+
+async function submit(text) {
+  if (!text || send.disabled) return;
+  add("user", text);
+  history.push({ role: "user", content: text });
+  const bubble = add("bot pending", "思考中…");
+  send.disabled = true;
+  const t0 = performance.now();
+  try {
+    const r = await fetch(API + "/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ history, temperature: +$("temp").value, max_new_tokens: +$("maxtok").value }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    const reply = j.reply || "（模型沒有產生任何文字）";
+    bubble.className = "msg bot";
+    renderContent(bubble, reply);
+    bubble.title = `生成時間 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`;
+    history.push({ role: "assistant", content: j.reply || "" });
+  } catch (err) {
+    bubble.className = "msg error";
+    bubble.textContent = "錯誤：" + err.message;
+    history.pop();
+  } finally {
+    send.disabled = false;
+    input.focus();
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); const t = input.value.trim(); input.value = ""; submit(t); };
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); }
+});
+document.querySelectorAll(".chip").forEach((c) => c.onclick = () => submit(c.textContent));
+$("reset").onclick = () => {
+  history = [];
+  log.innerHTML = '<div class="empty" id="empty">對話已清除</div>';
+  input.focus();
+};
+loadInfo();
+</script>
+</body>
+</html>

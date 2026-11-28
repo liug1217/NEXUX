@@ -1,0 +1,51 @@
+{
+  "run_name": "kaggle_v1",
+  "data": {
+    "raw_dir": "data/standard",
+    "processed_dir": "data/processed_kaggle",
+    "tokenizer_path": "data/tokenizer_kaggle/tokenizer.json",
+    "vocab_size": 32000,
+    "min_frequency": 2,
+    "val_ratio": 0.005,
+    "seed": 1337,
+    "repeat": {
+      "zh_general_sample": 20,
+      "zh_code_concepts": 30,
+      "zh_code_instruct_synth": 4,
+      "code_python_local": 1,
+      "code_js_npm": 2,
+      "docs_python_en": 2
+    }
+  },
+  "model": {
+    "block_size": 1024,
+    "n_layer": 12,
+    "n_head": 8,
+    "n_embd": 512,
+    "dropout": 0.0,
+    "bias": false
+  },
+  "train": {
+    "batch_size": 16,
+    "grad_accum_steps": 4,
+    "max_steps": 100000,
+    "lr": 6e-4,
+    "min_lr": 6e-5,
+    "warmup_steps": 500,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 500,
+    "eval_batches": 40,
+    "save_interval": 500,
+    "log_interval": 50,
+    "amp": true,
+    "seed": 1337,
+    "num_workers": 2,
+    "train_stride": 1024,
+    "out_dir": "/kaggle/working/runs",
+    "time_budget_min": 600,
+    "init_from": ""
+  }
+}

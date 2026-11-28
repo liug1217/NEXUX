@@ -1,3944 +1,827 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<link rel="icon" type="image/png" href="/NEXUX.png">
-<link rel="apple-touch-icon" href="/NEXUX.png">
-<title>NEXUX</title>
-<!-- 程式碼編輯器面板用:CodeMirror 5(classic UMD 版本,不需要ESM/打包工具,
-     跟這個檔案「單一inline script」的寫法相容)。不額外載入主題CSS,
-     改用專案自己的 --bg/--ink/--panel 變數覆寫樣式(見下面 .CodeMirror 相關規則)。 -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXUXAI</title>
 <style>
   :root {
-    --bg: #212121;
-    --panel: #2a2a2a;
-    --panel-border: rgba(255, 255, 255, 0.1);
-    --ink: #ece8de;
-    --ink-dim: #9b9b9b;
-    --accent: #6f9a6e;
-    --accent-soft: rgba(111, 154, 110, 0.16);
-    --user-bubble: #2f2f2f;
-    --error: #c97b63;
-    --pill-bg: rgba(113, 112, 112, 0.2);
-    --pill-border: rgba(255, 255, 255, 0.08);
-    --serif: "Noto Serif TC", "Songti TC", serif;
-    --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --bg: #f7f7f5; --side: #efeee9; --panel: #ffffff; --ink: #1d1d1b; --muted: #6f6e69; --faint: #9a9993;
+    --line: #e2e0d9; --hover: rgba(0,0,0,.05); --active: rgba(0,0,0,.08);
+    --accent: #3b5bdb; --accent-ink: #ffffff; --accent-soft: #e7ecff; --user: #ececea; --warn: #c2410c; --ok: #15803d;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+    --ide-bg: #1e1f22; --ide-bar: #2b2d31; --ide-gutter: #6c7086; --ide-ink: #d4d4d4; --ide-line: #3a3c42;
+    --tk-kw: #c586c0; --tk-str: #ce9178; --tk-com: #6a9955; --tk-num: #b5cea8; --tk-fn: #dcdcaa;
+    --tk-tag: #569cd6; --tk-attr: #9cdcfe; --tk-bi: #4ec9b0;
+    --fs: 15.5px;
   }
-
+  :root[data-theme="dark"] {
+    --bg: #1a1a19; --side: #141413; --panel: #232322; --ink: #ecebe6; --muted: #a3a29c; --faint: #75746f;
+    --line: #34332f; --hover: rgba(255,255,255,.06); --active: rgba(255,255,255,.1);
+    --accent: #7c95ff; --accent-ink: #10131f; --accent-soft: #232a45; --user: #2c2c2a; --warn: #f0905f; --ok: #4ade80;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
   * { box-sizing: border-box; }
-
-  html, body {
-    margin: 0;
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--sans);
-  }
-
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  @media (min-width: 721px) {
-    body { padding-left: 52px; }
-  }
-
-  .streamlit-iframe-wrap {
-    display: none;
-    flex-direction: column;
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    background: var(--bg);
-  }
-  .streamlit-iframe-wrap.active { display: flex; }
-  .streamlit-iframe-wrap iframe {
-    width: 100%;
-    flex: 1;
-    border: none;
-    background: var(--bg);
-  }
-  .streamlit-iframe-back {
-    padding: 8px 16px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--panel-border);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--ink-dim);
-  }
-  .streamlit-iframe-back button {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 4px 12px;
-    cursor: pointer;
-    font-size: 13px;
-  }
-
-  /* 左側細窄導覽軌,呼應設計稿裡收合狀態的側欄。跟輸入框/快速按鈕同一套
-     液態玻璃數值,但這裡是貼齊畫面左邊的細長條,只留右邊界一條邊框
-     (跟主內容區的分界線),不像輸入框/按鈕是四邊都要有玻璃感的完整
-     容器,左/上/下三邊没有邊框。 */
-  .side-rail {
-    position: fixed;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 52px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 6px -6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset -6px 6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset 0 0 2px rgba(0, 0, 0, 0.5);
-    overflow: hidden;
-    z-index: 2;
-  }
-
-  .side-rail::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(3px);
-  }
-
-  .side-rail-logo {
-    display: block;
-    width: 52px;
-    height: 52px;
-    object-fit: cover;
-  }
-
-  @media (max-width: 720px) {
-    .side-rail { display: none; }
-  }
-
-  /* Rectangle 29:預留的頂部區域,跟頁面背景同色(目前沒有內容,
-     只是先佔位),寬度撐滿側邊欄以外的空間。因為佔掉 80px 高度,
-     .app 的高度要跟著扣掉,不然輸入框會被推到畫面外。 */
-  .top-bar {
-    width: 100%;
-    height: 80px;
-    flex-shrink: 0;
-    background: #212121;
-  }
-
-  /* 包住 .app 跟新的程式碼編輯器面板,取代原本 body 對 .app 的置中職責
-     (body 本身的 align-items:center 保持不動,只是現在置中的對象是
-     .main-row 而不是 .app 直接的父層)。單欄(沒開編輯器)時靠
-     justify-content:center 維持原本置中的樣子;body.editor-open 時
-     改成靠左貼齊、讓編輯器面板佔右邊剩餘空間。 */
-  .main-row {
-    width: 100%;
-    height: calc(100vh - 80px);
-    min-height: 0;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .app {
-    width: 100%;
-    max-width: 771.5px;
-    height: 100%;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    z-index: 1;
-    transition: max-width 0.3s ease;
-  }
-
-  /* 程式碼編輯器面板:預設隱藏,只有偵測到 AI 回覆裡有 ```程式碼``` 區塊
-     才會自動開啟(見 script 裡的 maybeOpenCodeEditorFromReply)。純瀏覽器端
-     本地編輯,不會執行程式碼、也不會把編輯後的內容存回對話紀錄或後端,
-     只有「複製」這個匯出動作。 */
-  .code-editor-panel {
-    position: relative;
-    display: none;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    margin: 12px 15px 0 15px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    border-radius: 15px 15px 0 0;
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 6px -6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset -6px 6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 4px 8px rgba(0, 0, 0, 0.25);
-    overflow: hidden;
-  }
-
-  /* 跟 .composer-pill 同一套玻璃效果,對角線光澤,pointer-events: none
-     不擋工具列按鈕/CodeMirror 的點擊。 */
-  .code-editor-panel::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(3px);
-  }
-
-
-  body.editor-open .main-row { justify-content: flex-start; }
-  /* Figma Frame 3(node 2008:8)裡,輸入框(Rectangle 21)是 x=67, width=400,
-     跟側邊欄右緣(x=52)之間留 15px,右邊的15px則是靠 .code-editor-panel
-     自己的 margin-left(見下面)撐出來,不需要 .app 自己也留右邊padding。
-     所以 .app 收窄後只需要左邊15px內距:400(輸入框內容寬度) + 15(左) = 415px。
-     (box-sizing: border-box,max-width 已經包含 padding。) */
-  body.editor-open .app {
-    max-width: 415px;
-    padding-left: 15px;
-  }
-  body.editor-open .code-editor-panel { display: flex; }
-
-  /* 手機螢幕太窄,雙欄擠壓聊天區沒有意義,改成比照 .image-lightbox 的
-     做法:面板變成蓋滿全螢幕的疊層,聊天欄位維持原本寬度不縮小(反正
-     被蓋住看不到)。z-index 選在 .app(1)/.messages(2)之上、
-     .image-lightbox(100)之下。這個媒體查詢刻意寫在上面兩條
-     body.editor-open 規則「之後」——同一個選擇器,優先權(specificity)
-     完全相同時,CSS 靠原始碼順序決定誰贏,寫在前面反而會被後面的桌機版
-     規則蓋掉(這個坑真的踩過一次)。 */
-  @media (max-width: 720px) {
-    .code-editor-panel { position: fixed; inset: 0; margin: 0; border-radius: 0; z-index: 60; }
-    body.editor-open .main-row { justify-content: center; }
-    body.editor-open .app { max-width: 771.5px; }
-  }
-
-  .code-editor-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--panel-border);
-    font-size: 12px;
-    color: var(--ink-dim);
-  }
-
-  .code-editor-actions { display: flex; gap: 8px; }
-
-  .code-editor-actions button {
-    background: var(--pill-bg);
-    border: 1px solid var(--pill-border);
-    border-radius: 12px;
-    color: var(--ink);
-    padding: 4px 10px;
-    cursor: pointer;
-    font-size: 12px;
-  }
-
-  .code-editor-actions button:hover { background: rgba(113, 112, 112, 0.35); }
-
-  .code-editor-body { flex: 1; min-height: 0; }
-
-  /* Python按「▶ 執行」的文字輸出(stdout/stderr),或HTML/JS/CSS按
-     「👁 預覽」的 iframe,共用這個區塊,平常是空的不佔空間
-     (:empty讓沒有內容時不會留下一條多餘的分隔線)。 */
-  .code-editor-output {
-    flex-shrink: 0;
-    max-height: 40%;
-    overflow: auto;
-    border-top: 1px solid var(--panel-border);
-    padding: 10px 14px;
-    font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    font-size: 12px;
-    color: var(--ink);
-    white-space: pre-wrap;
-  }
-  .code-editor-output:empty { display: none; }
-
-  .code-editor-output iframe {
-    width: 100%;
-    height: 200px;
-    border: none;
-    background: #fff;
-    border-radius: 8px;
-  }
-
-  /* CodeMirror 預設是淺色主題,這裡不額外載入主題CSS檔案,直接用
-     專案既有的深色變數覆寫,維持風格一致。 */
-  .CodeMirror {
-    height: 100%;
-    background: transparent;
-    color: var(--ink);
-    font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    font-size: 13px;
-  }
-  .CodeMirror-gutters { background: transparent; border-right: 1px solid var(--panel-border); }
-  .CodeMirror-linenumber { color: var(--ink-dim); }
-  .CodeMirror-selected { background: rgba(255, 255, 255, 0.15); }
-
-  /* 打字游標改成跟主輸入框(form.composer textarea,白色文字/白色游標)
-     一樣顯眼,不用前一版的強調色綠(對比不夠、不容易注意到),加粗一點
-     寬度也是同樣原因。 */
-  .CodeMirror-cursor { border-left-color: #FFFFFF; border-left-width: 2px; }
-
-  /* CodeMirror 預設的語法上色是設計給淺色背景用的(例如註解是暗紅棕色
-     #a50,字串是暗紅色#a11),疊在我們的深色背景上對比度不夠、顏色看起來
-     很混濁。這裡改用一般深色主題常見的配色(One Dark 風格),字串刻意
-     選跟品牌 --accent 同色系的綠,其餘顏色互相區隔清楚、對比也夠。 */
-  .cm-s-default .cm-keyword { color: #c678dd; }
-  .cm-s-default .cm-atom { color: #d19a66; }
-  .cm-s-default .cm-number { color: #d19a66; }
-  .cm-s-default .cm-def { color: #61afef; }
-  .cm-s-default .cm-variable { color: var(--ink); }
-  .cm-s-default .cm-variable-2 { color: #e5c07b; }
-  .cm-s-default .cm-variable-3,
-  .cm-s-default .cm-type { color: #e5c07b; }
-  .cm-s-default .cm-property { color: #61afef; }
-  .cm-s-default .cm-operator { color: #56b6c2; }
-  .cm-s-default .cm-comment { color: #7f848e; font-style: italic; }
-  .cm-s-default .cm-string,
-  .cm-s-default .cm-string-2 { color: #98c379; }
-  .cm-s-default .cm-meta { color: var(--ink-dim); }
-  .cm-s-default .cm-qualifier { color: #e5c07b; }
-  .cm-s-default .cm-builtin { color: #56b6c2; }
-  .cm-s-default .cm-bracket { color: var(--ink-dim); }
-  .cm-s-default .cm-tag { color: #e06c75; }
-  .cm-s-default .cm-attribute { color: #d19a66; }
-  .cm-s-default .cm-header { color: #e06c75; }
-  .cm-s-default .cm-link { color: #61afef; }
-  .cm-s-default .cm-error { color: #e06c75; }
-
-  .messages {
-    position: relative;
-    z-index: 2;
-    /* 一開始(還沒有任何訊息、輸入框置中)這裡會視覺上跟輸入框重疊,
-       用「滑鼠穿透」避免空白區域擋住輸入框按鈕。送出第一則訊息、
-       輸入框滑到底部後,兩者不再重疊,JS(slideComposerToBottom)
-       會把這裡改回 pointer-events:auto,滾動才能正常運作。 */
-    pointer-events: none;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    /* 隱藏捲軸但保留可以滾動的功能 */
-    scrollbar-width: none;      /* Firefox */
-    -ms-overflow-style: none;   /* 舊版 Edge / IE */
-  }
-
-  .messages::-webkit-scrollbar {
-    display: none;              /* Chrome / Safari / 新版 Edge */
-  }
-
-  .msg {
-    max-width: 82%;
-    padding: 12px 16px;
-    border-radius: 14px;
-    font-size: 15px;
-    line-height: 1.75;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
-  /* 使用者訊息泡泡,跟輸入框/快速按鈕/左側導覽軌同一套液態玻璃數值,
-     不再是原本的半透明灰底+實線邊框。 */
-  .msg.user {
-    position: relative;
-    align-self: flex-end;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 13px 15px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 6px -6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset -6px 6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset 0 0 2px rgba(0, 0, 0, 0.5);
-    color: #FFFFFF;
-    font-family: 'Inter', var(--sans);
-    line-height: 18px;
-    border-radius: 22px;
-    overflow: hidden;
-    /* .messages 容器左右各有 24px padding,但設計稿裡送出的訊息泡泡
-       右邊界要跟輸入框右邊界切齊,用負邊距抵銷掉這裡多出來的 24px。 */
-    margin-right: -24px;
-  }
-
-  .msg.user::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(3px);
-  }
-
-  .msg.assistant {
-    align-self: flex-start;
-    padding: 0;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    font-family: 'Inter', var(--sans);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 15px;
-    line-height: 18px;
-    color: #FFFFFF;
-    /* 跟 .msg.user 同樣的道理:.messages 容器左邊有24px padding,
-       但設計稿裡AI回覆文字的左邊界要跟輸入框左邊界切齊,用負邊距抵銷。 */
-    margin-left: -24px;
-  }
-
-  /* NexoraAI 團隊模式(composer 角色選擇,見 ai_roles.py):每個角色的
-     回覆沿用 .msg.assistant 的無邊框純文字風格,只在上方加一行
-     icon+角色名稱的標籤。核心AI整合建議則刻意做成有邊框的卡片,用白色
-     標示,跟一般角色回覆區隔開來,呼應它是「整合大家意見」的角色,
-     不是眾多角色之一。 */
-  .team-role-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #FFFFFF;
-    opacity: 0.7;
-    margin-bottom: 4px;
-  }
-
-  .team-role-label .role-menu-icon {
-    opacity: 1;
-  }
-
-  .team-role-msg {
-    margin-bottom: 12px;
-  }
-
-  .team-integration-msg {
-    margin-left: -24px;
-    margin-top: 4px;
-    padding: 14px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-  }
-
-  .team-integration-msg .team-role-label {
-    margin-bottom: 6px;
-  }
-
-  /* 串流生成時,即時顯示目前已產生的 token 數量,生成完成後保留最終總數。
-     跟 .msg.assistant 用同樣的負邊距對齊方式,但字體更小、顏色更淡,
-     視覺上是次要資訊,不搶主要回覆文字的焦點。 */
-  .token-counter {
-    align-self: flex-start;
-    margin-top: -8px;
-    margin-left: -24px;
-    font-family: 'Inter', var(--sans);
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.4);
-  }
-
-  /* Rectangle 7:使用者問「現在幾點」時,回覆文字上方額外顯示的
-     大時鐘卡片,寬度固定 329.5px、圓角 15px。 */
-  .time-card {
-    position: relative;
-    width: 329.5px;
-    height: 120px;
-    margin: 0 0 50px -24px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    border-radius: 15px;
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 6px -6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset -6px 6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 4px 8px rgba(0, 0, 0, 0.25);
-  }
-
-  /* 跟 .composer-pill 同一套玻璃效果的對角線光澤。 */
-  .time-card::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(3px);
-  }
-
-  .time-card-display {
-    position: absolute;
-    left: 31px;
-    top: 23px;
-    width: 240px;
-    height: 72px;
-    font-family: 'SF Pro', 'Inter', var(--sans);
-    font-weight: 274;
-    font-size: 60px;
-    line-height: 72px;
-    color: #FFFFFF;
-    font-variant-numeric: tabular-nums;
-    /* 數字從框的中間往外對齊,不是靠左排列。 */
-    text-align: center;
-  }
-
-  /* Rectangle 30:12/24小時制的垂直滑動開關,拿掉整張卡片可點的做法,
-     改成只有這個開關能點,滑塊(Rectangle 31)用 top 動畫在上下兩個
-     位置之間滑動。 */
-  .time-card-switch {
-    position: absolute;
-    left: 303px;
-    top: 4px;
-    width: 20px;
-    height: 64px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    border-radius: 10px;
-    box-shadow:
-      inset 1px -1px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -1px 1px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 4px 4px rgba(0, 0, 0, 0.25);
-    cursor: pointer;
-    user-select: none;
-    box-sizing: border-box;
-  }
-
-  .time-card-switch-thumb {
-    position: absolute;
-    left: 1px;
-    top: 1px;
-    width: 16px;
-    height: 30px;
-    background: #FFFFFF;
-    border-radius: 8px;
-    transition: top 0.2s ease;
-  }
-
-  /* 開關切到24小時制時,滑塊滑到軌道下方(64 - 2 inset*2 - 30 高 = 32px)。 */
-  .time-card-switch.is-24h .time-card-switch-thumb {
-    top: 31px;
-  }
-
-  .time-card-switch-label {
-    position: absolute;
-    left: 303px;
-    top: 68px;
-    width: 20px;
-    font-family: 'SF Pro', 'Inter', var(--sans);
-    font-weight: 274;
-    font-size: 5px;
-    line-height: 6px;
-    color: #FFFFFF;
-    text-align: center;
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
-  .msg.error {
-    align-self: flex-start;
-    background: transparent;
-    border: 1px solid var(--error);
-    color: var(--error);
-    font-size: 13px;
-  }
-
-  form.composer {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    margin: 0 auto;
-    padding: 16px 0 30px;
-    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* 想好怎麼準備了嗎?我本都很期待呢!:輸入框正上方的標題文字,
-     只在還沒開始對話(輸入框置中)時顯示,送出第一則訊息後跟著輸入框一起淡出。 */
-  .composer-heading {
-    margin: 0 0 20px;
-    max-height: 60px;
-    overflow: hidden;
-    text-align: center;
-    white-space: nowrap;
-    font-family: 'Inter', var(--sans);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 25px;
-    line-height: 30px;
-    color: #FFFFFF;
-    transition: opacity 0.3s ease, max-height 0.3s ease, margin 0.3s ease;
-  }
-
-  /* Rectangle 14/23/24/25/26:輸入框上方的快速提示按鈕列,
-     只在還沒開始對話(輸入框置中)時顯示,送出第一則訊息後跟著輸入框一起收合。
-     用 max-height 過渡取代直接 display:none,避免版面高度瞬間跳動造成畫面抖動。 */
-  .quick-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-top: 20px;
-    /* 桌機版寬度夠,5個按鈕排成一行,60px 剛好夠高;但手機版螢幕窄,
-       會自動換成兩行甚至更多行,原本寫死 60px 會把超出的行硬生生用
-       overflow:hidden 切掉,看起來像一塊被裁切的怪東西。改成夠大的
-       高度(200px,兩三行都放得下),送出第一則訊息收合時一樣會動畫
-       過渡到 0,不影響原本的收合效果。 */
-    max-height: 200px;
-    overflow: hidden;
-    transition: opacity 0.3s ease, max-height 0.3s ease, margin 0.3s ease;
-  }
-
-  /* 跟輸入框(.composer-pill)同一套液態玻璃數值,套用到「聊天/故事/
-     Python/HTML/問答」這幾個快速提示按鈕上,視覺風格統一。 */
-  .quick-actions button {
-    position: relative;
-    width: 100px;
-    height: 40px;
-    flex-shrink: 0;
-    border: none;
-    border-radius: 19.5px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 6px -6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset -6px 6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 4px 8px rgba(0, 0, 0, 0.25);
-    overflow: hidden;
-    color: #FFFFFF;
-    font-family: 'Inter', var(--sans);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-
-  .quick-actions button::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(3px);
-  }
-
-  .quick-actions button:hover {
-    background: rgba(255, 255, 255, 0.10);
-  }
-
-  /* NexoraAI 角色選擇:跟 add-btn/mic-btn 一樣是輸入框工具列裡的圖示
-     按鈕,本體只是個小圖示,不佔用輸入框版面,點了才彈出 .role-menu
-     下拉選單(見 ai_roles.py)。 */
-  .role-menu-wrap {
-    position: relative;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-  }
-
-  .role-menu-btn {
-    position: relative;
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: #FFFFFF;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: opacity 0.15s ease;
-  }
-
-  .role-menu-btn:hover { opacity: 0.75; }
-
-  /* 選了至少一個角色時用badge數字標示,跟下拉選單裡單一角色的「選取中」
-     狀態呼應,讓使用者收合選單後還是看得出目前有選角色。圖示本身維持
-     白色線條,不用另外變色。 */
-  .role-menu-badge {
-    position: absolute;
-    top: -6px;
-    right: -8px;
-    min-width: 14px;
-    height: 14px;
-    padding: 0 3px;
-    border-radius: 7px;
-    background: #FFFFFF;
-    color: #000000;
-    font-family: 'Inter', var(--sans);
-    font-size: 10px;
-    line-height: 14px;
-    text-align: center;
-  }
-
-  /* 下拉選單本體:液態玻璃配方跟 .composer-pill 一致。.composer-pill
-     本身有 overflow:hidden(拿來遮住對角線玻璃光澤的溢出範圍),如果選單
-     還是 .composer-pill 的子元素、用 position:absolute 定位,會被這個
-     overflow:hidden 從中間硬生生切掉一截——所以改成 position:fixed,
-     並且在JS開啟選單時把這個元素整個搬到 <body> 底下(見script區塊),
-     徹底脫離 .composer-pill 的裁切範圍,位置用 JS 算好的
-     top/left(其實用 bottom/right 從按鈕位置往上展開)蓋掉。 */
-  .role-menu {
-    position: fixed;
-    z-index: 1000;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px;
-    min-width: 120px;
-    border-radius: 16px;
-    background: rgba(40, 40, 40, 0.9);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 4px 8px rgba(0, 0, 0, 0.35);
-  }
-
-  .role-menu-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding: 0 12px;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #FFFFFF;
-    font-family: 'Inter', var(--sans);
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-  }
-
-  .role-menu-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .role-menu-item:hover {
-    background: rgba(255, 255, 255, 0.10);
-  }
-
-  .role-menu-item.is-selected {
-    border-color: #FFFFFF;
-    background: rgba(255, 255, 255, 0.14);
-  }
-
-  .role-menu-divider {
-    height: 1px;
-    margin: 2px 4px;
-    background: rgba(255, 255, 255, 0.12);
-  }
-
-  /* 「設定AI角色人員」選單最上面的返回鈕,點了收合整個選單(跟點選單外面
-     效果一樣,只是給一個明確的關閉入口)。 */
-  .role-menu-back-btn {
-    height: 30px;
-    padding: 0 8px;
-    border: none;
-    border-radius: 10px;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.7);
-    font-family: 'Inter', var(--sans);
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .role-menu-back-btn:hover {
-    background: rgba(255, 255, 255, 0.10);
-    color: #FFFFFF;
-  }
-
-  /* 角色選單分區標題(「預設角色」/「我的角色」),純文字小標籤,
-     不能點擊/選取。 */
-  .role-menu-section-label {
-    padding: 2px 8px;
-    font-family: 'Inter', var(--sans);
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.45);
-  }
-
-  .role-menu-section {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  /* 「我的角色」區塊裡的「+ 建立角色」按鈕,用虛線邊框跟一般角色
-     按鈕區隔,點了彈出 #roleFormModalOverlay。 */
-  .role-menu-add-btn {
-    border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.25);
-    color: rgba(255, 255, 255, 0.75);
-  }
-
-  /* 成員列表：頭像 + 姓名，純展示不可點擊 */
-  .member-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 12px;
-  }
-
-  .member-avatar {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Inter', var(--sans);
-    font-size: 11px;
-    font-weight: 600;
-    color: #FFFFFF;
-    overflow: hidden;
-  }
-
-  .member-avatar-ai {
-    background: var(--accent);
-  }
-
-  .member-name {
-    font-family: 'Inter', var(--sans);
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.85);
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* 頭像顏色選擇器（設定 profile / 邀請成員視窗） */
-  .modal-avatar-picker {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin: 6px 0 0;
-  }
-
-  .modal-avatar-color {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-    outline: none;
-    transition: border-color 0.15s ease;
-  }
-
-  .modal-avatar-color.selected {
-    border-color: #FFFFFF;
-  }
-
-  .member-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .modal-upload-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 6px;
-  }
-
-  .modal-upload-btn {
-    height: 28px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 10px;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.75);
-    font-family: 'Inter', var(--sans);
-    font-size: 12px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s ease;
-  }
-
-  .modal-upload-btn:hover {
-    background: rgba(255, 255, 255, 0.10);
-    color: #FFFFFF;
-  }
-
-  .modal-upload-preview {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    object-fit: cover;
-    display: none;
-    flex-shrink: 0;
-  }
-
-  .modal-upload-preview.visible {
-    display: block;
-  }
-
-  .modal-invite-link-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-  }
-
-  .modal-invite-link-input {
-    flex: 1;
-    min-width: 0;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.55);
-    cursor: default;
-  }
-
-  .invite-toast {
-    position: fixed;
-    bottom: 110px;
-    left: 50%;
-    transform: translateX(-50%) translateY(8px);
-    background: rgba(35, 35, 35, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: #fff;
-    font-family: 'Inter', var(--sans);
-    font-size: 13px;
-    padding: 9px 18px;
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    opacity: 0;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    pointer-events: none;
-    z-index: 2000;
-  }
-
-  .invite-toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  /* 角色名稱撐滿剩餘空間,把鉛筆/移除按鈕推到最右邊。 */
-  .role-menu-item-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* 角色框框右邊的鉛筆圖示:預設角色點了直接開啟提示語編輯視窗
-     (含恢復預設),我的角色點了開啟名稱/身份/任務/回答風格編輯視窗。 */
-  .role-menu-item-edit {
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    color: rgba(255, 255, 255, 0.5);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .role-menu-item-edit:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: #FFFFFF;
-  }
-
-  /* 使用者新增的自訂角色項目右邊多一個「移除」的×,把這個自訂角色從
-     選單裡整個刪掉(不只是取消選取)。跟鉛筆選單裡的「刪除」是同一個
-     動作,兩種操作方式並存,方便使用者。 */
-  .role-menu-item-remove {
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .role-menu-item-remove:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: #FFFFFF;
-  }
-
-  /* .role-menu / .role-menu-section 的 display:flex 特異度會蓋掉瀏覽器
-     預設的 [hidden]{display:none},這裡補上明確的覆寫規則,靠 hidden
-     屬性(JS 直接切換)正常收合/展開,不用額外自己維護 is-open class。
-     #roleMenuEntryPage 是 .role-menu-section,兩頁式選單(第一頁只有
-     「設定AI角色人員」,第二頁才是完整清單)靠這條規則正確隱藏第一頁。 */
-  .role-menu[hidden],
-  .role-menu-section[hidden] {
-    display: none;
-  }
-
-  /* role-menu-btn 用原生 disabled 屬性,瀏覽器本身就不會對 disabled 的
-     按鈕觸發click事件,選單自然打不開,這裡只需要處理視覺上的變暗。 */
-  .role-menu-btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
-  /* 角色提示語視窗、建立/編輯我的角色視窗共用的 modal 樣式。 */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.55);
-  }
-
-  .modal-overlay[hidden] {
-    display: none;
-  }
-
-  .modal-box {
-    width: min(420px, calc(100vw - 40px));
-    max-height: calc(100vh - 80px);
-    overflow-y: auto;
-    padding: 20px;
-    border-radius: 20px;
-    background: rgba(30, 30, 30, 0.95);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 8px 24px rgba(0, 0, 0, 0.45);
-  }
-
-  .modal-title {
-    margin: 0 0 14px;
-    font-family: 'Inter', var(--sans);
-    font-size: 16px;
-    font-weight: 600;
-    color: #FFFFFF;
-  }
-
-  .modal-field-label {
-    display: block;
-    margin: 12px 0 6px;
-    font-family: 'Inter', var(--sans);
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.6);
-  }
-
-  .modal-field-label:first-of-type {
-    margin-top: 0;
-  }
-
-  .modal-input,
-  .modal-textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #FFFFFF;
-    font-family: 'Inter', var(--sans);
-    font-size: 14px;
-    outline: none;
-  }
-
-  .modal-textarea {
-    resize: vertical;
-    line-height: 1.6;
-  }
-
-  .modal-textarea:disabled {
-    color: rgba(255, 255, 255, 0.6);
-    cursor: default;
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 18px;
-  }
-
-  .modal-btn-primary,
-  .modal-btn-secondary {
-    height: 36px;
-    padding: 0 16px;
-    border: none;
-    border-radius: 12px;
-    font-family: 'Inter', var(--sans);
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .modal-btn-primary {
-    background: #FFFFFF;
-    color: #000000;
-  }
-
-  .modal-btn-primary:hover { opacity: 0.85; }
-
-  .modal-btn-secondary {
-    background: rgba(255, 255, 255, 0.10);
-    color: #FFFFFF;
-  }
-
-  .modal-btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
-
-  /* Rectangle 12:圓角膠囊容器,寬度用100%取代原本固定771px,
-     內部改成「上方文字區 / 下方工具列」的直向排列,
-     這樣工具列才能像設計稿一樣貼齊底部,文字區則可以向上長高 */
-  /* 液態玻璃效果:回到今天第一版調暗過的數值(使用者確認這版的亮度
-     感覺是對的),拿掉後來加的 :before 暗邊、.pill-overlay 內側邊框,
-     以及原本的 border,只保留 backdrop-filter 霧化 + inset 高光模擬
-     玻璃邊緣反光 + 45度對角線光澤疊層這三層。 */
-  .composer-pill {
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    min-height: 130px;
-    width: 100%;
-    padding: 0;
-    border-radius: 29px;
-    box-shadow:
-      inset 2px -2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -2px 2px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 6px -6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset -6px 6px 1px -6px rgba(255, 255, 255, 0.12),
-      inset 0 0 2px rgba(0, 0, 0, 0.5),
-      0px 4px 8px rgba(0, 0, 0, 0.25);
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    overflow: hidden;
-    transition: box-shadow 0.15s ease;
-  }
-
-  /* 對角線玻璃光澤,z-index 疊在內容之上但 pointer-events: none,
-     不會擋到底下 textarea 的點擊/輸入或工具列按鈕。 */
-  .composer-pill::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(3px);
-  }
-
-  .composer-disclaimer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 8px;
-    margin: 0;
-    text-align: center;
-    font-family: 'Inter', var(--sans);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 12px;
-    line-height: 15px;
-    color: #B6B6B6;
-  }
-
-  .composer-disclaimer a {
-    color: inherit;
-    text-decoration: underline;
-  }
-
-  /* own 模型的額度顯示:輸入框工具列裡、模型選單左邊的小型玻璃徽章,
-     裡面是空心圓環(填充比例代表剩餘額度百分比)+ 百分比文字,套用跟
-     .composer-pill 同一套玻璃效果。滑鼠移上去(title tooltip)顯示更
-     詳細的重置時間。沒設定 Upstash(本機開發預設狀態)時 JS 會保持
-     hidden,不顯示假徽章。 */
-  .quota-ring {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-    padding: 3px 8px;
-    border-radius: 12px;
-    cursor: default;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    box-shadow:
-      inset 1px -1px 1px -1px rgba(255, 255, 255, 0.25),
-      inset -1px 1px 1px -1px rgba(255, 255, 255, 0.25),
-      inset 0 0 2px rgba(0, 0, 0, 0.5);
-    font-family: 'Inter', var(--sans);
-    font-size: 11px;
-    color: #B6B6B6;
-  }
-
-  .quota-ring::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.10) 100%
-    );
-    filter: blur(2px);
-  }
-
-  .quota-ring-track {
-    fill: none;
-    stroke: rgba(255, 255, 255, 0.15);
-    stroke-width: 2;
-  }
-
-  .quota-ring-fill {
-    fill: none;
-    stroke: #5b9bd5;
-    stroke-width: 2;
-    stroke-linecap: round;
-    transform: rotate(-90deg);
-    transform-origin: 50% 50%;
-    transition: stroke-dashoffset 0.3s ease, stroke 0.3s ease;
-  }
-
-  .quota-ring.is-exhausted .quota-ring-fill { stroke: var(--error); }
-  .quota-ring.is-exhausted .quota-percent-text { color: var(--error); }
-
-
-  form.composer textarea {
-    width: 100%;
-    flex: 1 0 44px;
-    resize: none;
-    max-height: 200px;
-    padding: 22px 22px 0 22px;
-    border: none;
-    background: transparent;
-    color: #FFFFFF;
-    font-family: var(--sans);
-    font-size: 15px;
-    line-height: 1.4;
-    outline: none;
-  }
-
-  form.composer textarea::placeholder {
-    font-family: 'Inter', var(--sans);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 15px;
-    line-height: 18px;
-    color: #B6B6B6;
-  }
-
-  /* 工具列:add 靠左,模型標籤 / Mic / 送出鍵一組靠右,
-     對齊方式完全比照設計稿(add / Arrow up 同高、Model 5 / Mic 同高,
-     Ellipse 2 的圓心與其餘元件的中心線對齊) */
-  .composer-toolbar {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px 11px 17px;
-  }
-
-  .toolbar-right {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-  }
-
-  /* add:24x24,純圖示、無背景圓,內縮 20.83% / 20.83%,實心白色「+」 */
-  .add-btn {
-    position: relative;
-    flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--ink);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Ellipse 6:+ 按鈕背後原本的黑色圓形背景,先隱藏(display: none),
-     跟輸入框的玻璃質感放在一起太突兀。保留規則本身,之後想恢復
-     只要拿掉 display: none 即可。 */
-  .add-btn::before {
-    content: "";
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 36px;
-    height: 36px;
-    background: #000000;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    z-index: -1;
-  }
-
-  /* 模型 5:Inter, 12px/15px, 純白色文字。
-     改成真正可以選擇模型來源的下拉選單(自己的模型 / 暫時借用的第三方API)。 */
-  .model-tag {
-    flex-shrink: 0;
-    box-sizing: content-box;
-    height: 15px;
-    margin: 0;
-    border: none;
-    outline: none;
-    background: transparent;
-    appearance: none;
-    -webkit-appearance: none;
-    padding: 0 14px 0 0;
-    font-family: 'Inter', var(--sans);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 12px;
-    line-height: 15px;
-    vertical-align: middle;
-    color: #FFFFFF;
-    white-space: nowrap;
-    cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23B6B6B6' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right center;
-  }
-
-  .model-tag option {
-    background: #2a2a2a;
-    color: #FFFFFF;
-  }
-
-  .tts-btn {
-    position: relative;
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: #FFFFFF;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0.45;
-  }
-  .tts-btn.active { opacity: 1; }
-  .tts-btn:hover { opacity: 0.75; }
-
-  /* Mic:16x16，內縮 20.83%(左右)/ 4.17%(上下)，1.6px白色線條 */
-  .mic-btn {
-    position: relative;
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: #FFFFFF;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Ellipse 5:麥克風按鈕背後原本的黑色圓形背景,先隱藏(display: none),
-     跟輸入框的玻璃質感放在一起太突兀。保留規則本身,之後想恢復
-     只要拿掉 display: none 即可。 */
-  .mic-btn::before {
-    content: "";
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 36px;
-    height: 36px;
-    background: #000000;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    z-index: -1;
-  }
-
-  /* Ellipse 2 + Arrow up:36x36 白底圓形送出鍵,內含 24x24 黑色線條的上箭頭圖示 */
-  .send-btn {
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    border: none;
-    background: #FFFFFF;
-    color: #000000;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: opacity 0.15s ease, transform 0.1s ease;
-  }
-
-  /* Rectangle 27:AI 生成回覆的過程中,送出按鈕改顯示這個黑色方形,
-     取代原本的向上箭頭,提示使用者目前正在生成中。 */
-  .send-icon-stop {
-    display: none;
-    width: 12px;
-    height: 12px;
-    background: #000000;
-    border-radius: 1px;
-  }
-
-  .send-btn.generating .send-icon-arrow { display: none; }
-  .send-btn.generating .send-icon-stop { display: block; }
-
-  .add-btn:hover,
-  .mic-btn:hover { opacity: 0.75; }
-
-  /* 錄音中的視覺狀態:圖示變紅色 + 淡淡的脈動動畫,讓使用者清楚知道
-     現在正在聽、還沒結束錄音。 */
-  .mic-btn.is-recording #micIconPath {
-    stroke: #e74c3c;
-    animation: mic-pulse 1.2s ease-in-out infinite;
-  }
-
-  @keyframes mic-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-  }
-
-  /* 附件圖片預覽小卡:點「新增附件」選好圖片後,顯示在輸入框上方,
-     讓使用者送出前能確認選對圖、也能點 x 取消。 */
-  .attachment-preview {
-    display: none;
-    align-items: center;
-    gap: 8px;
-    margin: 12px 22px 0;
-    padding: 6px 10px;
-    background: var(--pill-bg);
-    border: 1px solid var(--pill-border);
-    border-radius: 12px;
-    width: fit-content;
-  }
-
-  .attachment-preview.visible { display: flex; }
-
-  .attachment-preview img {
-    width: 36px;
-    height: 36px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .attachment-preview .attachment-name {
-    font-size: 12px;
-    color: var(--ink-dim);
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .attachment-preview .attachment-remove {
-    border: none;
-    background: transparent;
-    color: var(--ink-dim);
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 2px 4px;
-  }
-
-  .attachment-preview .attachment-remove:hover { color: #FFFFFF; }
-
-  /* 拼豆對照圖的回覆結果:圖片本身 + 下方色號用量表 + 調整格數重新產生。 */
-  .bead-result {
-    align-self: flex-start;
-    max-width: 82%;
-    margin-left: -24px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .bead-result img {
-    max-width: 100%;
-    border-radius: 12px;
-    border: 1px solid var(--pill-border);
-    background: #f8f8f8;
-    cursor: zoom-in;
-  }
-
-  /* 點拼豆對照圖後的全螢幕放大檢視,點任何地方(圖片或背景)關閉。 */
-  .image-lightbox {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: rgba(0, 0, 0, 0.85);
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    cursor: zoom-out;
-  }
-
-  .image-lightbox.visible { display: flex; }
-
-  .image-lightbox img {
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: 8px;
-  }
-
-  .bead-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    font-size: 13px;
-    color: var(--ink-dim);
-  }
-
-  .bead-legend .swatch {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    margin-right: 4px;
-    vertical-align: middle;
-    border: 1px solid rgba(255,255,255,0.2);
-  }
-
-  .bead-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--ink-dim);
-  }
-
-  .bead-controls input[type="number"] {
-    width: 56px;
-    padding: 4px 6px;
-    background: var(--pill-bg);
-    border: 1px solid var(--pill-border);
-    border-radius: 6px;
-    color: #FFFFFF;
-  }
-
-  .bead-controls button {
-    padding: 4px 12px;
-    background: var(--pill-bg);
-    border: 1px solid var(--pill-border);
-    border-radius: 12px;
-    color: #FFFFFF;
-    cursor: pointer;
-  }
-
-  .bead-controls button:hover { background: rgba(113, 112, 112, 0.35); }
-
-  .send-btn:hover { opacity: 0.85; }
-  .send-btn:active { transform: scale(0.95); }
-
-  .add-btn:focus,
-  .mic-btn:focus,
-  .send-btn:focus,
-  form.composer textarea:focus,
-  .add-btn:focus-visible,
-  .mic-btn:focus-visible,
-  .send-btn:focus-visible,
-  form.composer textarea:focus-visible {
-    outline: none;
-  }
-
-  @media (max-width: 480px) {
-    .messages { padding: 15px; }
-    form.composer { padding: 12px 15px 30px; }
-    /* iOS 對 font-size 小於16px的輸入欄位,聚焦時會自動放大整個畫面,
-       這裡把手機上的輸入框字級調到16px,避免打字時畫面突然被放大。 */
-    form.composer textarea { font-size: 16px; }
-    /* 手機空間較窄,標題文字改成永遠不換行,改用 clamp() 讓字級
-       隨螢幕寬度自動縮小,確保整句話都能維持在同一行內顯示。 */
-    .composer-heading {
-      font-size: clamp(14px, 5vw, 25px);
-      line-height: 1.3;
-      max-height: 40px;
-    }
-    /* 手機版維持原本的左右留白(靠 .messages 的 15px padding 撐開),
-       不套用桌機版那種跟輸入框邊界切齊的負邊距,取消掉即可。 */
-    .msg.user { margin-right: 0; }
-    .msg.assistant { margin-left: 0; }
-    .token-counter { margin-left: 0; }
-    .time-card { margin-left: 0; }
-    .bead-result { margin-left: 0; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: var(--fs)/1.7 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+         display: flex; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  svg { display: block; }
+  .icon-btn { background: none; border: 0; padding: 7px; border-radius: 8px; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .icon-btn:hover { background: var(--hover); color: var(--ink); }
+  .icon-btn:disabled { opacity: .4; cursor: default; background: none; }
+
+  /* ---------- 側邊欄 ---------- */
+  aside { width: 272px; flex: none; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+          transition: margin-left .2s ease; z-index: 30; }
+  body.side-closed aside { margin-left: -272px; }
+  .side-top { display: flex; align-items: center; gap: 8px; padding: 12px 12px 6px 14px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .5px; font-size: 16px; margin-right: auto; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #3b5bdb, #22b8cf); display: grid; place-items: center; color: #fff; flex: none; }
+  .new-chat { margin: 6px 12px 8px; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+              background: var(--panel); cursor: pointer; font-weight: 600; box-shadow: 0 1px 1px rgba(0,0,0,.03); }
+  .new-chat:hover { border-color: var(--accent); }
+  .new-chat kbd { margin-left: auto; }
+  kbd { font: 11px Consolas, monospace; color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .search { margin: 0 12px 8px; position: relative; }
+  .search input { width: 100%; font: inherit; font-size: 14px; padding: 7px 10px 7px 32px; border-radius: 9px; border: 1px solid transparent; background: var(--hover); color: var(--ink); outline: none; }
+  .search input:focus { border-color: var(--accent); background: var(--panel); }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+  .conv-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .conv-group { font-size: 12px; color: var(--faint); padding: 12px 8px 4px; font-weight: 600; }
+  .conv { display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--ink); }
+  .conv:hover { background: var(--hover); }
+  .conv.active { background: var(--active); }
+  .conv .t { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .conv .acts { display: none; }
+  .conv:hover .acts, .conv.active .acts { display: flex; }
+  .conv .acts button { padding: 3px; }
+  .conv input { flex: 1; font: inherit; font-size: 14px; border: 1px solid var(--accent); border-radius: 5px; padding: 1px 5px; background: var(--panel); color: var(--ink); }
+  .side-empty { color: var(--faint); font-size: 13px; padding: 16px 10px; }
+  .side-bottom { border-top: 1px solid var(--line); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .model-card { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+  .dot.off { background: var(--warn); }
+  .model-card .m1 { font-weight: 700; font-size: 13px; }
+  .model-card .m2 { color: var(--muted); }
+  .side-row { display: flex; gap: 4px; }
+  .side-row .icon-btn { flex: 1; justify-content: center; font-size: 13px; }
+
+  /* ---------- 主區域 ---------- */
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .topbar { height: 54px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+  .topbar .title { font-weight: 600; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 50vw; margin-left: 4px; }
+  .topbar .spacer { flex: 1; }
+  .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 2px 9px; border-radius: 999px; background: var(--panel); }
+  .scroller { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+  .thread { max-width: 780px; margin: 0 auto; padding: 8px 24px 40px; }
+
+  /* 空白首頁 */
+  .hero { max-width: 780px; margin: 0 auto; padding: 12vh 24px 24px; text-align: center; }
+  .hero .logo { width: 52px; height: 52px; border-radius: 15px; margin: 0 auto 18px; }
+  .hero h1 { font-size: 30px; margin: 0 0 6px; font-weight: 700; letter-spacing: .5px; }
+  .hero p { color: var(--muted); margin: 0 0 28px; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: left; margin-top: 18px; }
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px 14px; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .card .k { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 2px; display: flex; gap: 6px; align-items: center; }
+  .card .q { font-size: 14px; color: var(--ink); }
+
+  /* 訊息 */
+  .turn { margin: 22px 0; }
+  .turn.user { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble { background: var(--user); padding: 10px 16px; border-radius: 18px; max-width: 85%; white-space: pre-wrap; word-break: break-word; }
+  .turn.ai { display: flex; gap: 14px; }
+  .turn.ai .avatar { width: 30px; height: 30px; border-radius: 9px; flex: none; margin-top: 2px; }
+  .turn.ai .body { flex: 1; min-width: 0; }
+  .md { word-break: break-word; }
+  .md > :first-child { margin-top: 0; }
+  .md p { margin: 0 0 .75em; }
+  .md h1, .md h2, .md h3 { margin: 1.1em 0 .5em; line-height: 1.35; }
+  .md h1 { font-size: 1.35em; } .md h2 { font-size: 1.2em; } .md h3 { font-size: 1.07em; }
+  .md ul, .md ol { margin: 0 0 .75em; padding-left: 1.5em; }
+  .md li { margin: .2em 0; }
+  .md blockquote { margin: 0 0 .75em; padding: 2px 14px; border-left: 3px solid var(--line); color: var(--muted); }
+  .md code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .88em; background: var(--hover); padding: 1px 6px; border-radius: 5px; }
+  .md a { color: var(--accent); }
+  .md table { border-collapse: collapse; margin: 0 0 .75em; font-size: .93em; }
+  .md th, .md td { border: 1px solid var(--line); padding: 5px 10px; }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
+  .msg-acts { display: flex; gap: 2px; align-items: center; margin-top: 6px; opacity: 0; transition: opacity .15s; }
+  .turn:hover .msg-acts, .turn.last .msg-acts { opacity: 1; }
+  .msg-acts .icon-btn { padding: 5px; }
+  .msg-acts .icon-btn.on { color: var(--accent); }
+  .msg-acts .meta { font-size: 12px; color: var(--faint); margin-left: 8px; }
+  .turn.user .msg-acts { justify-content: flex-end; }
+  .edit-box { width: min(85%, 640px); background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; padding: 10px 12px; }
+  .edit-box textarea { width: 100%; border: 0; outline: none; resize: none; font: inherit; background: none; color: var(--ink); min-height: 60px; }
+  .edit-box .row { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 5px 14px; cursor: pointer; font-size: 14px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .thinking { display: flex; gap: 5px; padding: 10px 0; }
+  .thinking i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); animation: blink 1.2s infinite ease-in-out; }
+  .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: scale(.85); } 40% { opacity: 1; transform: scale(1); } }
+  .caret::after { content: "▍"; color: var(--accent); animation: caret 1s steps(1) infinite; margin-left: 1px; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .err-box { color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent);
+             padding: 8px 12px; border-radius: 10px; font-size: 14px; }
+
+  /* 輸入框 */
+  .composer-wrap { flex: none; padding: 0 24px 14px; }
+  .hero + .composer-wrap, body.empty .composer-wrap { position: static; }
+  .composer { max-width: 780px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
+              padding: 10px 10px 8px 16px; transition: border-color .15s; }
+  .composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .composer textarea { width: 100%; border: 0; outline: none; resize: none; background: none; color: var(--ink); font: inherit;
+                       max-height: 240px; min-height: 28px; padding: 4px 0; display: block; }
+  .composer textarea::placeholder { color: var(--faint); }
+  .composer .row { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .composer .row .hint { font-size: 12px; color: var(--faint); margin-left: 4px; }
+  .composer .row .spacer { flex: 1; }
+  .chip-set { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; background: none; }
+  .chip-set:hover { background: var(--hover); color: var(--ink); }
+  .send { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; flex: none; }
+  .send:disabled { background: var(--line); color: var(--faint); cursor: default; }
+  .send.stop { background: var(--ink); color: var(--bg); }
+  .foot-note { max-width: 780px; margin: 8px auto 0; text-align: center; font-size: 12px; color: var(--faint); }
+  .to-bottom { position: absolute; left: 50%; transform: translateX(-50%); bottom: 150px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+               background: var(--panel); box-shadow: var(--shadow); display: none; place-items: center; cursor: pointer; color: var(--muted); z-index: 5; }
+  .to-bottom.show { display: grid; }
+
+  /* 設定視窗 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; place-items: center; z-index: 50; padding: 20px; }
+  .modal-bg.open { display: grid; }
+  .modal { width: min(560px, 100%); max-height: 90vh; overflow: auto; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .modal header { display: flex; align-items: center; padding: 16px 18px 10px; }
+  .modal header h2 { margin: 0; font-size: 17px; flex: 1; }
+  .tabs { display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--line); }
+  .tabs button { background: none; border: 0; padding: 8px 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-size: 14px; }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .pane { padding: 14px 18px 18px; display: none; }
+  .pane.on { display: block; }
+  .field { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .field:last-child { border-bottom: 0; }
+  .field .lab { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; }
+  .field .lab .v { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+  .field .desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .field input[type=range] { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+  .seg { display: inline-flex; background: var(--hover); border-radius: 9px; padding: 3px; margin-top: 8px; }
+  .seg button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13.5px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .danger { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+
+  /* ---------- IDE 程式碼框（沿用舊版功能） ---------- */
+  .ide { margin: 12px 0; border-radius: 12px; overflow: hidden; background: var(--ide-bg); border: 1px solid var(--ide-line); color: var(--ide-ink); }
+  .ide-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: var(--ide-bar); color: #b8bcc6; font-size: 12.5px; }
+  .ide-bar .dots { display: flex; gap: 5px; margin-right: 6px; }
+  .ide-bar .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .ide-bar .name { font-family: Consolas, monospace; margin-right: auto; }
+  .ide-bar .edited { color: #e5c07b; margin-left: 6px; display: none; }
+  .ide.dirty .ide-bar .edited { display: inline; }
+  .ide-bar button { font: inherit; font-size: 12px; color: #d4d7de; background: #3a3d44; border: 1px solid #4a4e57; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .ide-bar button:hover { background: #474b53; }
+  .ide-bar button.run { background: #2f6f3e; border-color: #3c8a4e; }
+  .ide-scroll { position: relative; overflow: auto; max-height: 460px; }
+  .ide-inner { display: flex; min-width: 100%; width: max-content; }
+  .gutter { position: sticky; left: 0; z-index: 2; background: var(--ide-bg); color: var(--ide-gutter); text-align: right;
+            padding: 10px 10px 10px 12px; user-select: none; border-right: 1px solid var(--ide-line); white-space: pre; }
+  .gutter, .code-area pre, .code-area textarea { font: 13.5px/1.55 Consolas, "Cascadia Mono", "Courier New", monospace; tab-size: 4; }
+  .code-area { position: relative; flex: 1; }
+  .code-area pre, .code-area textarea { margin: 0; padding: 10px 14px; white-space: pre; border: 0; }
+  .code-area pre { color: var(--ide-ink); pointer-events: none; min-height: 100%; }
+  .code-area textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden;
+                        background: transparent; color: transparent; caret-color: #ffffff; outline: none; }
+  .code-area textarea::selection { background: rgba(86, 156, 214, .45); color: transparent; }
+  .tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
+  .tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-tag { color: var(--tk-tag); }
+  .tk-attr { color: var(--tk-attr); } .tk-bi { color: var(--tk-bi); }
+  .preview { border-top: 1px solid var(--ide-line); background: #ffffff; display: none; }
+  .preview.open { display: block; }
+  .preview-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #e9e9ec; color: #333; font-size: 12px; }
+  .preview-bar button { font: inherit; font-size: 12px; border: 1px solid #c8c8cc; background: #fff; border-radius: 5px; padding: 1px 8px; cursor: pointer; }
+  .preview iframe { width: 100%; height: 360px; border: 0; display: block; background: #fff; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--ink); color: var(--bg); padding: 7px 16px;
+           border-radius: 10px; font-size: 13px; opacity: 0; transition: .2s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .scrim { display: none; }
+
+  @media (max-width: 860px) {
+    aside { position: fixed; inset: 0 auto 0 0; box-shadow: var(--shadow); }
+    body:not(.side-closed) .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 25; }
+    .cards { grid-template-columns: 1fr; }
+    .thread, .composer-wrap { padding-left: 14px; padding-right: 14px; }
+    .hero { padding-top: 8vh; }
   }
 </style>
 </head>
-<body>
-  <div class="side-rail"><img class="side-rail-logo" src="/NEXUX.png" alt="NEXUX"></div>
-  <div class="top-bar"></div>
-  <div class="main-row" id="mainRow">
-  <div class="app">
-    <div class="streamlit-iframe-wrap" id="streamlitWrap">
-      <div class="streamlit-iframe-back">
-        <button id="streamlitBackBtn">← 返回</button>
-        <span>NEXUX 345M 雲端推理（Streamlit Cloud）</span>
-      </div>
-      <iframe id="streamlitFrame" src="about:blank" allow="clipboard-write"></iframe>
-    </div>
-    <div class="messages" id="messages"></div>
-
-    <form class="composer" id="composer">
-      <p class="composer-heading" id="composerHeading">想好怎麼準備了嗎 ? 我們都很期待呢 !</p>
-
-      <!-- 附件圖片預覽:選好圖片後顯示在輸入框上方,送出前可確認或點 x 取消。 -->
-      <div class="attachment-preview" id="attachmentPreview">
-        <img id="attachmentThumb" alt="附件預覽">
-        <span class="attachment-name" id="attachmentName"></span>
-        <button type="button" class="attachment-remove" id="attachmentRemove" aria-label="移除附件">×</button>
-      </div>
-
-      <div class="composer-pill">
-        <textarea
-          id="prompt"
-          placeholder="想問啥就問啥"
-          maxlength="200"
-          rows="1"
-        ></textarea>
-
-        <div class="composer-toolbar">
-          <!-- 隱藏的檔案選擇器,點「新增附件」觸發,目前只接受圖片。 -->
-          <input type="file" id="imageInput" accept="image/*" style="display:none">
-          <!-- add:24x24,內縮20.83%/20.83%,實心白色「+」 -->
-          <button type="button" class="add-btn" aria-label="新增附件" id="addBtn">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M11 13H5V11H11V5H13V11H19V13H13V19H11V13Z" fill="white"/>
-            </svg>
-          </button>
-
-          <div class="toolbar-right">
-            <div class="quota-ring" id="quotaRing" hidden>
-              <svg width="14" height="14" viewBox="0 0 18 18">
-                <circle class="quota-ring-track" cx="9" cy="9" r="7"></circle>
-                <circle class="quota-ring-fill" id="quotaRingFill" cx="9" cy="9" r="7"></circle>
-              </svg>
-              <span class="quota-percent-text" id="quotaPercentText"></span>
-            </div>
-
-            <select class="model-tag" id="providerSelect" aria-label="選擇模型來源">
-              <option value="own">模型</option>
-              <option value="streamlit">345M 雲端</option>
-              <option value="openai">GPT</option>
-              <option value="anthropic">Claude</option>
-              <option value="google">Gemini</option>
-              <option value="groq">Groq</option>
-            </select>
-
-            <!-- NexoraAI「設定AI角色人員」:composer 角色管理(見 ai_roles.py)。
-                 跟 add-btn/mic-btn 一樣是輸入框工具列裡的圖示按鈕,點開才
-                 顯示角色選單,不佔用輸入框本身版面。選單最上面是「返回」
-                 (收合選單),接著分兩區:預設角色(系統內建,見
-                 /api/roles)、我的角色(使用者自己建立,存在瀏覽器
-                 localStorage)。角色框框右邊有個鉛筆圖示,點了直接開啟
-                 提示語編輯視窗,預設角色跟我的角色是同一套編輯格式(都是
-                 直接編輯提示語原文),只有預設角色多一顆「恢復預設」按鈕;
-                 4欄位表單(名稱/身份/任務/回答風格)只在「建立」我的角色
-                 時用來組出初始提示語。
-                 【目前狀態】這裡目前還是「管理+選取」合一(點角色框框
-                 本身會加進 selectedRoles,送出訊息時用來決定團隊模式要
-                 帶哪些角色)。使用者已經確認之後要把「選取要送出的角色」
-                 拆成獨立於這個管理選單之外的介面,「設定AI角色人員」屆時會變成
-                 純管理(建立/編輯/刪除),但選取介面實際要長怎樣還沒決定
-                 (使用者說「等等再說」),所以先不要在這裡拿掉選取邏輯,
-                 避免團隊模式暫時失去唯一的選取入口。
-                 跟「核心AI自動決定哪些角色參與協作」是不同功能(後者還
-                 沒實作)。
-                 只支援own模型,切到其他 provider 時會被停用並清空選取
-                 (見下方script)。 -->
-            <div class="role-menu-wrap">
-              <button type="button" class="role-menu-btn" id="roleMenuBtn" aria-label="設定AI角色人員" aria-haspopup="true" aria-expanded="false">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M5.667 7.333a2 2 0 100-4 2 2 0 000 4zM10.333 7.333a2 2 0 100-4 2 2 0 000 4zM1.333 13.333c0-2.209 1.94-4 4.334-4s4.333 1.791 4.333 4M8 9.454c.36-.087.749-.121 1.333-.121 2.394 0 4.334 1.791 4.334 4" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="role-menu-badge" id="roleMenuBadge" hidden>0</span>
-              </button>
-              <div class="role-menu" id="roleMenu" hidden>
-                <!-- 第一頁:選單一打開只顯示這一顆「設定AI角色人員」項目,點了
-                     才切換到下面的角色清單頁(#roleMenuListPage)。 -->
-                <div class="role-menu-section" id="roleMenuEntryPage">
-                  <button type="button" class="role-menu-item" id="roleMenuEntryBtn">
-                    <span class="role-menu-icon">
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M5.667 7.333a2 2 0 100-4 2 2 0 000 4zM10.333 7.333a2 2 0 100-4 2 2 0 000 4zM1.333 13.333c0-2.209 1.94-4 4.334-4s4.333 1.791 4.333 4M8 9.454c.36-.087.749-.121 1.333-.121 2.394 0 4.334 1.791 4.334 4" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                      </svg>
-                    </span>
-                    <span class="role-menu-item-label">設定AI角色人員</span>
-                  </button>
-                  <button type="button" class="role-menu-item" id="inviteMemberBtn">
-                    <span class="role-menu-icon">
-                      <!-- person with + sign -->
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="6" cy="5.2" r="2.3" stroke="white" stroke-width="1.3"/>
-                        <path d="M1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4" stroke="white" stroke-width="1.3" stroke-linecap="round"/>
-                        <path d="M12.5 5v4M10.5 7h4" stroke="white" stroke-width="1.3" stroke-linecap="round"/>
-                      </svg>
-                    </span>
-                    <span class="role-menu-item-label">邀請</span>
-                  </button>
-                  <div class="role-menu-divider"></div>
-                  <div class="role-menu-section-label">成員</div>
-                  <div id="membersList"></div>
-                </div>
-
-                <!-- 第二頁:點了「設定AI角色人員」才會顯示,最上面有返回鈕
-                     可以回到第一頁。 -->
-                <div id="roleMenuListPage" hidden>
-                  <button type="button" class="role-menu-back-btn" id="roleMenuBackBtn">‹ 返回</button>
-                  <div class="role-menu-divider"></div>
-                  <div class="role-menu-section-label">預設角色</div>
-                  <div class="role-menu-section" id="roleMenuPresetSection"></div>
-                  <div class="role-menu-divider"></div>
-                  <div class="role-menu-section-label">我的角色</div>
-                  <div class="role-menu-section" id="roleMenuCustomSection"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Mic:16x16,內縮20.83%(左右)/4.17%(上下),1.6px白色線條。
-                 用瀏覽器內建的 Web Speech API(SpeechRecognition)做語音
-                 輸入,不需要任何後端服務或第三方API,錄到的文字直接填進
-                 輸入框(見下面script區塊的語音輸入邏輯)。 -->
-            <button type="button" class="tts-btn" id="ttsBtn" aria-label="語音朗讀" title="開啟/關閉語音朗讀">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M19.07 4.93C20.9447 6.80528 21.9979 9.34836 21.9979 12C21.9979 14.6516 20.9447 17.1947 19.07 19.07M15.54 8.46C16.4774 9.39764 17.0039 10.6692 17.0039 11.995C17.0039 13.3208 16.4774 14.5924 15.54 15.53" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-
-            <button type="button" class="mic-btn" id="micBtn" aria-label="語音輸入">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <g clip-path="url(#clip0_78_23)">
-                  <path id="micIconPath" d="M3.33337 6.66669V8.00002C3.33337 9.2377 3.82504 10.4247 4.70021 11.2999C5.57538 12.175 6.76236 12.6667 8.00004 12.6667C9.23772 12.6667 10.4247 12.175 11.2999 11.2999C12.175 10.4247 12.6667 9.2377 12.6667 8.00002V6.66669M8.00004 12.6667V15.3334M5.33337 15.3334H10.6667M8.00004 0.666687C7.46961 0.666687 6.9609 0.877401 6.58583 1.25247C6.21075 1.62755 6.00004 2.13625 6.00004 2.66669V8.00002C6.00004 8.53045 6.21075 9.03916 6.58583 9.41423C6.9609 9.78931 7.46961 10 8.00004 10C8.53047 10 9.03918 9.78931 9.41425 9.41423C9.78933 9.03916 10 8.53045 10 8.00002V2.66669C10 2.13625 9.78933 1.62755 9.41425 1.25247C9.03918 0.877401 8.53047 0.666687 8.00004 0.666687Z" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </g>
-                <defs>
-                  <clipPath id="clip0_78_23">
-                    <rect width="16" height="16" fill="white"/>
-                  </clipPath>
-                </defs>
-              </svg>
-            </button>
-
-            <!-- Ellipse 2(36x36 白底圓)+ Arrow up(24x24,內縮20.83%/20.83%,2.5px黑色線條) -->
-            <button type="submit" class="send-btn" id="sendBtn" aria-label="送出">
-              <svg class="send-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 19V5M19 12L12 5L5 12" stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <!-- Rectangle 27:12x12 黑色方形,AI 生成中顯示,取代箭頭圖示 -->
-              <span class="send-icon-stop" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="quick-actions" id="quickActions">
-        <button type="button" data-prompt="從前有一座山">聊天</button>
-        <button type="button" data-prompt="說一個從前有一座山的故事">故事</button>
-        <button type="button" data-prompt="用 Python 寫一個計算兩個數字總和的函式">Python</button>
-        <button type="button" data-prompt="寫一個最基本的網頁結構">HTML</button>
-        <button type="button" data-prompt="什麼是人工智慧?">問答</button>
-      </div>
-    </form>
-
-    <p class="composer-disclaimer">本AI可能會出錯,請使用者謹慎使用。 <a href="/download.html">下載桌面版</a></p>
+<body class="empty">
+<!-- 側邊欄 -->
+<aside id="side">
+  <div class="side-top">
+    <div class="brand"><div class="logo" id="brandLogo"></div><span id="brandName">NEXUXAI</span></div>
+    <button class="icon-btn" id="closeSide" title="收合側邊欄"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
   </div>
-
-  <!-- 預設角色的提示語編輯視窗:查看+編輯合併成同一個視窗(不用分兩
-       步),點角色框框右邊的鉛筆圖示直接開啟。「恢復預設」放在視窗裡,
-       點了只是把預設值填回輸入框,還要按「儲存」才會真的存檔,不會
-       不小心就把編輯內容蓋掉。見 script 裡的 openRolePromptModal()。 -->
-  <div class="modal-overlay" id="rolePromptModalOverlay" hidden>
-    <div class="modal-box">
-      <p class="modal-title" id="rolePromptModalTitle">編輯提示詞</p>
-      <textarea class="modal-textarea" id="rolePromptModalTextarea" rows="8"></textarea>
-      <div class="modal-actions">
-        <button type="button" class="modal-btn-secondary" id="rolePromptModalRestore">恢復預設</button>
-        <button type="button" class="modal-btn-secondary" id="rolePromptModalCancel">取消</button>
-        <button type="button" class="modal-btn-primary" id="rolePromptModalSave">儲存</button>
-      </div>
+  <button class="new-chat" id="newChat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>新對話<kbd>Ctrl+⇧+O</kbd></button>
+  <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" placeholder="搜尋對話"></div>
+  <div class="conv-list" id="convList"></div>
+  <div class="side-bottom">
+    <div class="model-card"><span class="dot" id="dot"></span><div><div class="m1" id="m1">連線中…</div><div class="m2" id="m2">正在尋找本機模型伺服器</div></div></div>
+    <div class="side-row">
+      <button class="icon-btn" id="openSettings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+      <button class="icon-btn" id="themeBtn" title="切換深淺色"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>主題</button>
     </div>
   </div>
+</aside>
+<div class="scrim" id="scrim"></div>
 
-  <!-- 我的角色建立視窗:名稱+身份+任務+回答風格4個欄位,只用來組出
-       建立時的初始提示語。建立後一律用上面 #rolePromptModalOverlay
-       編輯,跟預設角色是同一套編輯格式,不會因為角色來源不同而有兩套
-       不一樣的編輯方式。見 script 裡的 openRoleFormModal()。 -->
-  <div class="modal-overlay" id="roleFormModalOverlay" hidden>
-    <div class="modal-box">
-      <p class="modal-title" id="roleFormModalTitle">建立我的角色</p>
-      <label class="modal-field-label">角色名稱</label>
-      <input type="text" class="modal-input" id="roleFormName" maxlength="20" placeholder="例如:行銷、法務">
-      <label class="modal-field-label">身份</label>
-      <input type="text" class="modal-input" id="roleFormIdentity" maxlength="60" placeholder="這個角色的身份設定">
-      <label class="modal-field-label">任務</label>
-      <input type="text" class="modal-input" id="roleFormTask" maxlength="60" placeholder="主要負責回答什麼類型的問題">
-      <label class="modal-field-label">回答風格</label>
-      <input type="text" class="modal-input" id="roleFormStyle" maxlength="60" placeholder="例如:簡潔直接、專業嚴謹">
-      <div class="modal-actions">
-        <button type="button" class="modal-btn-secondary" id="roleFormCancel">取消</button>
-        <button type="button" class="modal-btn-primary" id="roleFormSave">儲存</button>
+<!-- 主區域 -->
+<main>
+  <div class="topbar">
+    <button class="icon-btn" id="openSide" title="展開側邊欄"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+    <span class="title" id="convTitle"></span>
+    <span class="spacer"></span>
+    <span class="badge" id="modelBadge">本機模型</span>
+    <button class="icon-btn" id="exportBtn" title="匯出這段對話（Markdown）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+  </div>
+  <div class="scroller" id="scroller">
+    <div class="hero" id="hero">
+      <div class="logo" id="heroLogo"></div>
+      <h1 id="greet">今天想做什麼？</h1>
+      <p>從零訓練的自有模型・擅長程式碼・所有回答都在你的電腦上產生</p>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div class="thread" id="thread"></div>
+  </div>
+  <button class="to-bottom" id="toBottom" title="捲到最新"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+  <div class="composer-wrap">
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
+      <div class="row">
+        <button class="chip-set" id="quickTemp" title="點一下切換：精準 / 平衡 / 創意"></button>
+        <button class="chip-set" id="quickLen" title="點一下切換回答長度"></button>
+        <span class="hint" id="charHint"></span>
+        <span class="spacer"></span>
+        <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
     </div>
+    <div class="foot-note">模型可能出錯，程式碼請先檢查再使用。對話只存在這台電腦的瀏覽器裡。</div>
   </div>
+</main>
 
-  <!-- 開啟 app 時設定使用者名稱與頭像顏色 -->
-  <div class="modal-overlay" id="profileSetupModalOverlay" hidden>
-    <div class="modal-box">
-      <p class="modal-title">設定你的資料</p>
-      <label class="modal-field-label">顯示名稱</label>
-      <input type="text" class="modal-input" id="profileNameInput" maxlength="20" placeholder="輸入你的名稱">
-      <label class="modal-field-label">頭像顏色</label>
-      <div class="modal-avatar-picker">
-        <button type="button" class="modal-avatar-color selected" data-color="#5a8a5a" style="background:#5a8a5a;" aria-label="綠色"></button>
-        <button type="button" class="modal-avatar-color" data-color="#5a6e8a" style="background:#5a6e8a;" aria-label="藍色"></button>
-        <button type="button" class="modal-avatar-color" data-color="#8a5a5a" style="background:#8a5a5a;" aria-label="紅色"></button>
-        <button type="button" class="modal-avatar-color" data-color="#7a5a8a" style="background:#7a5a8a;" aria-label="紫色"></button>
-        <button type="button" class="modal-avatar-color" data-color="#8a7a5a" style="background:#8a7a5a;" aria-label="橘色"></button>
-        <button type="button" class="modal-avatar-color" data-color="#5a8a80" style="background:#5a8a80;" aria-label="青色"></button>
-      </div>
-      <div class="modal-upload-row">
-        <input type="file" id="profileImageInput" accept="image/*" style="display:none">
-        <button type="button" class="modal-upload-btn" id="profileImageBtn">上傳圖片</button>
-        <img class="modal-upload-preview" id="profileImagePreview" alt="頭像預覽">
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="modal-btn-secondary" id="profileSetupCancel">跳過</button>
-        <button type="button" class="modal-btn-primary" id="profileSetupSave">確認</button>
-      </div>
+<!-- 設定 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-label="設定">
+    <header><h2>設定</h2><button class="icon-btn" id="closeSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="tabs" id="tabs">
+      <button data-p="gen" class="on">生成</button><button data-p="look">外觀</button><button data-p="data">資料</button><button data-p="about">關於模型</button>
     </div>
-  </div>
-
-  <!-- 邀請成員視窗 -->
-  <div class="modal-overlay" id="inviteMemberModalOverlay" hidden>
-    <div class="modal-box">
-      <p class="modal-title">邀請成員</p>
-      <label class="modal-field-label">把以下連結傳給想邀請的人</label>
-      <div class="modal-invite-link-row">
-        <input type="text" class="modal-input modal-invite-link-input" id="inviteLinkInput" readonly>
-        <button type="button" class="modal-btn-secondary" id="inviteCopyBtn" style="white-space:nowrap;flex-shrink:0;">複製</button>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="modal-btn-primary" id="inviteModalCancel">關閉</button>
-      </div>
+    <div class="pane on" id="p-gen">
+      <div class="field"><div class="lab">快速設定</div><div class="presets">
+        <button class="btn" data-preset="exact">精準（寫程式）</button><button class="btn" data-preset="balance">平衡</button><button class="btn" data-preset="creative">創意（寫故事）</button></div></div>
+      <div class="field"><div class="lab">溫度 <span class="v" id="vTemp"></span></div><div class="desc">越低越穩定，0 = 每次都選機率最高的字；越高越有變化，也越容易亂講。</div><input type="range" id="sTemp" min="0" max="1.5" step="0.05"></div>
+      <div class="field"><div class="lab">Top-p <span class="v" id="vTopP"></span></div><div class="desc">只從累積機率前 p 的候選字裡挑。</div><input type="range" id="sTopP" min="0.1" max="1" step="0.05"></div>
+      <div class="field"><div class="lab">Top-k <span class="v" id="vTopK"></span></div><div class="desc">只從機率最高的 k 個字裡挑。</div><input type="range" id="sTopK" min="1" max="100" step="1"></div>
+      <div class="field"><div class="lab">最長回答 <span class="v" id="vMax"></span></div><div class="desc">單次最多產生幾個 token（伺服器上限 800）。</div><input type="range" id="sMax" min="50" max="800" step="10"></div>
+      <div class="field"><div class="lab">記住前面的對話</div><div class="desc">關掉後每次只送出最新一句（小模型記憶短，問新問題時關掉常常比較準）。</div>
+        <div class="seg" id="segCtx"><button data-v="1">開</button><button data-v="0">關</button></div></div>
     </div>
-  </div>
-
-  <!-- 程式碼編輯器面板:AI回覆裡偵測到```程式碼```區塊時自動開啟
-       (見 script 裡的 maybeOpenCodeEditorFromReply),平常隱藏。
-       純瀏覽器端本地編輯,不會執行程式碼或存回對話紀錄。 -->
-  <div class="code-editor-panel" id="codeEditorPanel">
-    <div class="code-editor-header">
-      <span class="code-editor-lang" id="codeEditorLang">code</span>
-      <div class="code-editor-actions">
-        <button type="button" id="codeEditorRunBtn">▶ 執行</button>
-        <button type="button" id="codeEditorCopyBtn">複製</button>
-        <button type="button" id="codeEditorCloseBtn" aria-label="關閉編輯器">×</button>
-      </div>
+    <div class="pane" id="p-look">
+      <div class="field"><div class="lab">主題</div><div class="seg" id="segTheme"><button data-v="auto">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button></div></div>
+      <div class="field"><div class="lab">字體大小</div><div class="seg" id="segFont"><button data-v="14px">小</button><button data-v="15.5px">中</button><button data-v="17px">大</button></div></div>
+      <div class="field"><div class="lab">回答顯示方式</div><div class="desc">模型一次產生完整回答；「逐字顯示」只是把結果用打字效果呈現。</div>
+        <div class="seg" id="segType"><button data-v="1">逐字顯示</button><button data-v="0">一次顯示</button></div></div>
     </div>
-    <div class="code-editor-body">
-      <textarea id="codeEditorTextarea"></textarea>
+    <div class="pane" id="p-data">
+      <div class="field"><div class="lab">匯出回饋資料</div><div class="desc">你按過 👍 / 👎 的回答會記錄下來，可以匯出成 JSON，之後用來改進訓練語料。</div>
+        <div class="presets"><button class="btn" id="exportFb">匯出回饋（<span id="fbCount">0</span> 筆）</button></div></div>
+      <div class="field"><div class="lab">匯出全部對話</div><div class="presets"><button class="btn" id="exportAll">下載 JSON</button></div></div>
+      <div class="field"><div class="lab">清除所有對話</div><div class="desc">刪除這台電腦瀏覽器裡的所有對話紀錄，無法復原。</div><div class="presets"><button class="btn danger" id="wipeAll">全部刪除</button></div></div>
     </div>
-    <div class="code-editor-output" id="codeEditorOutput"></div>
+    <div class="pane" id="p-about"><div class="kv" id="aboutKv"><span>狀態</span><span>連線中…</span></div>
+      <p class="desc" style="margin-top:14px">這個模型由 NEXUXAI 從隨機權重開始自行訓練，沒有使用任何其他公司的預訓練模型或雲端 AI 服務。回答完全在本機產生。</p></div>
   </div>
-  </div>
-
-  <!-- 點拼豆對照圖放大用的全螢幕燈箱,平常隱藏,點圖片時才顯示。 -->
-  <div class="image-lightbox" id="imageLightbox">
-    <img id="lightboxImg" alt="放大檢視">
-  </div>
-
-  <!-- 程式碼編輯器面板用:CodeMirror 5,語言模式對應網站現有的
-       聊天/故事/Python/HTML/問答分類(python/javascript/css/htmlmixed)。 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
-
-  <script>
-    // ===== Colab 後端設定 =====
-    // 把這裡換成你在 Colab 跑 ngrok 拿到的網址,例如 "https://abcd-1234.ngrok-free.app"
-    // 設成空字串 "" 就會退回用原本的 /api/generate（Vercel 本機測試用）
-    const COLAB_API_URL = "";
-
-    // 對話記憶:記錄目前這個分頁裡聊過的每一輪對話,讓後端組 context 時
-    // 能看到之前聊過什麼(例如「我叫小明」->「我叫什麼?」),重新整理頁面就會清空。
-    const conversationHistory = [];
-
-    // 程式碼編輯器面板:AI回覆裡偵測到 ```語言\n程式碼\n``` 這種格式時
-    // 自動開啟(見下面 maybeOpenCodeEditorFromReply),純瀏覽器端本地
-    // 編輯,不會執行程式碼、也不會存回對話紀錄或後端,只有「複製」這個
-    // 匯出動作。目前 data/*.jsonl 語料裡的程式碼回答都沒有用```包起來,
-    // 所以現在的模型幾乎不會自動觸發這個面板,這是預期中的行為——這裡
-    // 先把偵測機制做好,之後如果要讓它更常觸發,需要另外調整語料格式。
-    const codeEditorPanel = document.getElementById("codeEditorPanel");
-    const codeEditorLangEl = document.getElementById("codeEditorLang");
-    const codeEditorCloseBtn = document.getElementById("codeEditorCloseBtn");
-    const codeEditorCopyBtn = document.getElementById("codeEditorCopyBtn");
-    const codeEditorRunBtn = document.getElementById("codeEditorRunBtn");
-    const codeEditorOutput = document.getElementById("codeEditorOutput");
-    const codeEditorTextarea = document.getElementById("codeEditorTextarea");
-
-    const FENCE_LANG_TO_MODE = {
-      python: "python", py: "python",
-      html: "htmlmixed", htm: "htmlmixed",
-      javascript: "javascript", js: "javascript",
-      css: "css",
-    };
-    const CODE_FENCE_RE = /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/;
-
-    function extractFirstCodeBlock(text) {
-      const m = CODE_FENCE_RE.exec(text);
-      if (!m) return null;
-      const code = m[2].replace(/\n$/, "");
-      if (!code.trim()) return null;
-      return { lang: (m[1] || "").toLowerCase().trim(), code };
-    }
-
-    let codeEditorCM = null;
-    function ensureCodeEditorInstance() {
-      if (codeEditorCM) return codeEditorCM;
-      codeEditorCM = CodeMirror.fromTextArea(codeEditorTextarea, {
-        lineNumbers: true,
-        mode: "python",
-        viewportMargin: Infinity,
-      });
-      return codeEditorCM;
-    }
-
-    function openCodeEditorPanel(lang, code) {
-      document.body.classList.add("editor-open");
-      const cm = ensureCodeEditorInstance();
-      cm.setOption("mode", FENCE_LANG_TO_MODE[lang] || "python");
-      cm.setValue(code);
-      codeEditorLangEl.textContent = lang || "code";
-      // 每次重新開啟面板(或換一段新程式碼)都要清掉上一次的執行結果/
-      // 預覽,不然使用者可能會誤以為是這次程式碼跑出來的東西。
-      codeEditorOutput.textContent = "";
-      codeEditorPanel.dataset.lang = (lang || "").toLowerCase();
-      codeEditorRunBtn.textContent = isPythonLang(lang) ? "▶ 執行" : "👁 預覽";
-      // 面板開啟前是 display:none,CodeMirror 算出來的尺寸會是錯的,
-      // 要等瀏覽器畫出正確版位後再重新整理一次。
-      requestAnimationFrame(() => cm.refresh());
-    }
-
-    function isPythonLang(lang) {
-      return lang === "python" || lang === "py";
-    }
-
-    // HTML/JavaScript/CSS「👁 預覽」按鈕用:把程式碼包成一份完整的 HTML,
-    // 放進下面 showPreview() 建立的 sandboxed iframe 裡渲染。JavaScript/CSS
-    // 本身不是完整網頁,包一個最小的殼(CSS 額外補幾個通用示範元素,不然
-    // 光有樣式規則、沒有套用的對象,使用者什麼都看不到)。
-    function buildPreviewHtml(lang, code) {
-      if (lang === "html" || lang === "htm") return code;
-      if (lang === "javascript" || lang === "js") {
-        return `<!DOCTYPE html><html><body><script>${code}<\/script></body></html>`;
-      }
-      if (lang === "css") {
-        return `<!DOCTYPE html><html><head><style>${code}</style></head>
-          <body><h1>標題示範</h1><p>這是一段示範文字,用來預覽這段 CSS 套用後的樣子。</p>
-          <button>按鈕示範</button><ul><li>清單項目一</li><li>清單項目二</li></ul></body></html>`;
-      }
-      return null;
-    }
-
-    function showPreview(lang, code) {
-      const html = buildPreviewHtml(lang, code);
-      codeEditorOutput.innerHTML = "";
-      if (html === null) {
-        codeEditorOutput.textContent = `不支援預覽「${lang || "這個"}」語言。`;
-        return;
-      }
-      const iframe = document.createElement("iframe");
-      // 只開放allow-scripts、不開放allow-same-origin:讓JS/CSS/HTML預覽
-      // 裡的程式碼還是能正常執行,但存取不到外層頁面的cookie/localStorage/
-      // DOM,是瀏覽器原生提供的隔離機制,不是自己刻意做的安全檢查。
-      iframe.setAttribute("sandbox", "allow-scripts");
-      iframe.srcdoc = html;
-      codeEditorOutput.appendChild(iframe);
-    }
-
-    // Python「▶ 執行」按鈕用:Pyodide(CPython 編譯成 WebAssembly),
-    // 完全在使用者自己瀏覽器裡執行,不會把程式碼送到任何伺服器,不分
-    // 本機或正式站行為一致。放在獨立的 Web Worker 裡跑,使用者寫的
-    // 程式碼就算卡住(無窮迴圈),也只會卡住這個 Worker,不會凍結整個
-    // 聊天頁面——用 setTimeout 逾時直接 terminate() 那個 Worker 解決。
-    //
-    // 這個專案是單一 HTML 檔案、沒有打包工具,沒辦法用外部 .js 檔案當
-    // Worker 來源,改用 Blob URL 技巧:把 Worker 程式碼包成字串、轉成
-    // Blob,再用 URL.createObjectURL() 產生可以丟給 new Worker() 的網址。
-    const PYODIDE_WORKER_SRC = `
-      importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
-      let pyodideReadyPromise = loadPyodide();
-
-      self.onmessage = async (event) => {
-        const pyodide = await pyodideReadyPromise;
-        const code = event.data.code;
-        try {
-          pyodide.setStdout({ batched: (msg) => self.postMessage({ type: "stdout", text: msg }) });
-          pyodide.setStderr({ batched: (msg) => self.postMessage({ type: "stderr", text: msg }) });
-          await pyodide.loadPackagesFromImports(code);
-          await pyodide.runPythonAsync(code);
-          self.postMessage({ type: "done" });
-        } catch (err) {
-          self.postMessage({ type: "error", text: String(err) });
-        }
-      };
-    `;
-
-    let pyodideWorker = null;
-    let pyodideWorkerBusy = false;
-
-    function createPyodideWorker() {
-      const blob = new Blob([PYODIDE_WORKER_SRC], { type: "application/javascript" });
-      return new Worker(URL.createObjectURL(blob));
-    }
-
-    // 本機執行代理程式(local_python_agent.py):如果使用者自己電腦有裝
-    // 真正的 Python 並且執行了這個代理程式,就改用它執行(有完整套件、
-    // 可以用 GPU),不再受限於 Pyodide 的純 CPU WASM 沙盒。只監聽
-    // 127.0.0.1,前端每次執行都先探測一次是否存在,沒有就直接 fallback
-    // 回 Pyodide,使用者不用手動切換。詳見 local_python_agent.py 開頭的
-    // 安全性說明(Origin 白名單機制)。
-    const LOCAL_AGENT_URL = "http://127.0.0.1:8799";
-
-    async function tryRunViaLocalAgent(code) {
-      try {
-        const health = await fetch(LOCAL_AGENT_URL + "/health", { signal: AbortSignal.timeout(800) });
-        if (!health.ok) return null; // 代理程式沒在跑,或被 Origin 檢查擋下
-      } catch {
-        return null; // 連不到,一律視為「沒有本機代理程式」,不特別報錯,直接fallback
-      }
-
-      const res = await fetch(LOCAL_AGENT_URL + "/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!data) return "執行失敗,本機執行器回應的內容無法解析。";
-      if (data.error) return data.error;
-      const stdout = data.stdout || "";
-      const stderr = data.stderr ? `\n[錯誤輸出]\n${data.stderr}` : "";
-      return (stdout + stderr) || "(沒有任何輸出)";
-    }
-
-    async function runPython(code) {
-      if (pyodideWorkerBusy) return;
-      codeEditorRunBtn.disabled = true;
-      codeEditorOutput.textContent = "檢查本機執行器...";
-
-      const localResult = await tryRunViaLocalAgent(code);
-      if (localResult !== null) {
-        codeEditorOutput.textContent = localResult + "\n\n(本機 Python 執行)";
-        codeEditorRunBtn.disabled = false;
-        return;
-      }
-
-      codeEditorOutput.textContent = "未偵測到本機執行器,改用瀏覽器內建 Python 執行...";
-      runPythonViaPyodide(code);
-    }
-
-    function runPythonViaPyodide(code) {
-      if (pyodideWorkerBusy) return; // 上一次還在跑,忽略重複點擊(逾時或跑完才會解除)
-      codeEditorOutput.textContent = "載入 Python 執行環境中...(第一次執行需要下載,約幾秒)";
-      codeEditorRunBtn.disabled = true;
-      pyodideWorkerBusy = true;
-
-      if (!pyodideWorker) pyodideWorker = createPyodideWorker();
-
-      let outputText = "";
-      const timeoutId = setTimeout(() => {
-        pyodideWorker.terminate();
-        pyodideWorker = null; // 下次執行會重新建立、重新下載一次Pyodide,這是終止Worker必然的代價
-        codeEditorOutput.textContent = "執行超過15秒逾時,可能是無窮迴圈,已中止。";
-        codeEditorRunBtn.disabled = false;
-        pyodideWorkerBusy = false;
-      }, 15000);
-
-      pyodideWorker.onmessage = (event) => {
-        const { type, text } = event.data;
-        if (type === "stdout" || type === "stderr") {
-          outputText += text + "\n";
-          codeEditorOutput.textContent = outputText;
-        } else if (type === "done" || type === "error") {
-          clearTimeout(timeoutId);
-          if (type === "error") outputText += "\n[錯誤]\n" + text;
-          const hint = "\n\n(瀏覽器內建 Python,功能較受限。若想使用完整套件/GPU,"
-            + "可下載本機執行器:/local_python_agent.exe,下載後雙擊就能啟動"
-            + "(不用先裝 Python、不用開終端機;執行程式碼時還是會用到你電腦上"
-            + "裝好的 Python 環境)。想先看原始碼再執行的話,也可以改用"
-            + "/local_python_agent.py + /start_local_python_agent.bat 這組。"
-            + "下載後之後按執行就會自動改用本機 Python)";
-          codeEditorOutput.textContent = (outputText || "(沒有任何輸出)") + hint;
-          codeEditorRunBtn.disabled = false;
-          pyodideWorkerBusy = false;
-        }
-      };
-      pyodideWorker.postMessage({ code });
-    }
-
-    // 只在回覆文字「完整收到之後」才判斷要不要開啟面板(不是打字動畫
-    // 過程中),因為```的結尾要等整段回覆到齊才判斷得準。沒有偵測到
-    // ```的回覆,不會關掉已經開啟的面板,避免多輪對話中面板一直閃爍;
-    // 使用者按 × 手動關閉後,下一則有程式碼的回覆還是會自動重新打開。
-    function maybeOpenCodeEditorFromReply(replyText) {
-      const block = extractFirstCodeBlock(replyText);
-      if (block) openCodeEditorPanel(block.lang, block.code);
-    }
-
-    codeEditorCloseBtn.addEventListener("click", () => {
-      document.body.classList.remove("editor-open");
-    });
-    codeEditorCopyBtn.addEventListener("click", async () => {
-      if (!codeEditorCM) return;
-      try {
-        await navigator.clipboard.writeText(codeEditorCM.getValue());
-      } catch (err) {
-        // 剪貼簿權限被拒或不支援時靜默失敗,不影響其他功能。
-      }
-    });
-    codeEditorRunBtn.addEventListener("click", () => {
-      if (!codeEditorCM) return;
-      const code = codeEditorCM.getValue();
-      const lang = codeEditorPanel.dataset.lang || "";
-      if (isPythonLang(lang)) {
-        runPython(code);
-      } else {
-        showPreview(lang, code);
-      }
-    });
-
-    // 拼豆對照圖第一次產生時預設的格數(單片拼豆板常見尺寸),
-    // 產生後使用者可以在結果下方自己調整重新產生。
-    const DEFAULT_BEAD_GRID = 29;
-
-    // 生成中時,送出按鈕會變成停止圖示,再按一次會中止目前的生成
-    // (透過 AbortController 取消 fetch),已經吐出來的文字會保留不會消失。
-    let activeAbortController = null;
-
-    const messagesEl = document.getElementById("messages");
-    const form = document.getElementById("composer");
-    const textarea = document.getElementById("prompt");
-    const sendBtn = document.getElementById("sendBtn");
-    const providerSelect = document.getElementById("providerSelect");
-    const micBtn = document.getElementById("micBtn");
-    const roleMenuBtn = document.getElementById("roleMenuBtn");
-    const roleMenu = document.getElementById("roleMenu");
-    const roleMenuBadge = document.getElementById("roleMenuBadge");
-    const roleMenuBackBtn = document.getElementById("roleMenuBackBtn");
-    const roleMenuEntryPage = document.getElementById("roleMenuEntryPage");
-    const roleMenuEntryBtn = document.getElementById("roleMenuEntryBtn");
-    const roleMenuListPage = document.getElementById("roleMenuListPage");
-    const quickActions = document.getElementById("quickActions");
-    const composerHeading = document.getElementById("composerHeading");
-    const quotaRingEl = document.getElementById("quotaRing");
-    const quotaRingFillEl = document.getElementById("quotaRingFill");
-    const quotaPercentTextEl = document.getElementById("quotaPercentText");
-    const QUOTA_RING_CIRCUMFERENCE = 2 * Math.PI * 7; // r=7,見上面svg
-
-    // own 模型的額度系統(見 quota_manager.py):用瀏覽器自己產生、存在
-    // localStorage 的 UUID 識別使用者(比單純用來源IP準確,同一個
-    // 家庭/公司/學校常常共用一個對外IP),沒有登入系統,純粹是這個
-    // 分頁/瀏覽器自己記得自己是誰,清掉 localStorage 就會變成新的身份。
-    function getClientId() {
-      let id = localStorage.getItem("nexux_client_id");
-      if (!id) {
-        id = crypto.randomUUID();
-        localStorage.setItem("nexux_client_id", id);
-      }
-      return id;
-    }
-
-    // 額度顯示用一個空心圓環(輸入框工具列裡、模型選單左邊),圓環填滿
-    // 的比例代表剩餘額度百分比,不用文字/emoji,細節(百分比、重置時間)
-    // 收在滑鼠移上去的 title tooltip 裡,平常保持極簡。
-    async function refreshQuotaDisplay() {
-      try {
-        const res = await fetch(`/api/quota?clientId=${encodeURIComponent(getClientId())}`);
-        const status = await res.json();
-        if (!status.enabled) {
-          quotaRingEl.hidden = true;
-          return;
-        }
-        const percent = Math.round((status.remaining / status.limit) * 100);
-        const exhausted = status.remaining <= 0;
-        const offset = QUOTA_RING_CIRCUMFERENCE * (1 - status.remaining / status.limit);
-        quotaRingFillEl.style.strokeDasharray = String(QUOTA_RING_CIRCUMFERENCE);
-        quotaRingFillEl.style.strokeDashoffset = String(offset);
-
-        if (exhausted) {
-          const minutes = Math.ceil((status.reset_in_seconds || 0) / 60);
-          quotaPercentTextEl.textContent = "已用完";
-          quotaRingEl.title = `額度已用完,約 ${minutes} 分鐘後自動恢復`;
-        } else {
-          const resetMinutes = status.reset_in_seconds != null ? Math.ceil(status.reset_in_seconds / 60) : null;
-          const resetText = resetMinutes != null
-            ? `${Math.floor(resetMinutes / 60)} 小時 ${resetMinutes % 60} 分鐘後重置`
-            : "";
-          quotaPercentTextEl.textContent = `${percent}%`;
-          quotaRingEl.title = `剩餘額度 ${percent}%${resetText ? " · " + resetText : ""}`;
-        }
-        quotaRingEl.classList.toggle("is-exhausted", exhausted);
-        quotaRingEl.hidden = false;
-        sendBtn.disabled = exhausted && providerSelect.value === "own";
-      } catch {
-        // 額度顯示是錦上添花的功能,查詢失敗就保持原樣,不影響聊天本身。
-      }
-    }
-
-    refreshQuotaDisplay();
-    setInterval(refreshQuotaDisplay, 60000);
-
-    // 語音輸入:用瀏覽器內建的 Web Speech API(SpeechRecognition),不需要
-    // 任何後端服務或第三方API金鑰,錄到的文字直接填進輸入框。點一下開始
-    // 錄音、再點一下(或講完自動偵測到停頓)結束錄音,錄音中圖示會變紅色
-    // 並有脈動動畫提示使用者。
-    //
-    // interimResults 開啟:講話的同時就即時把辨識中的文字顯示出來(逐字/
-    // 逐詞更新),不用等整句話講完才一次填入,體驗上更像「即時聽打」而
-    // 不是「講完才出現結果」。每次 result 事件都會帶回「目前這整句從頭
-    // 到尾累積的辨識結果」(包含還沒定案的暫時結果),所以每次都是重新
-    // 整句覆蓋,而不是逐次疊加,避免文字被重複貼上兩次。
-    //
-    // 瀏覽器支援度:Chrome/Edge 完整支援,Safari 較新版本也支援,Firefox
-    // 目前還沒有預設支援。沒支援的瀏覽器,點擊麥克風按鈕會顯示提示訊息,
-    // 不會讓使用者以為按鈕壞掉、點了卻沒有任何反應。
-    const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let speechRecognition = null;
-    let isRecording = false;
-    let textBeforeRecording = "";
-
-    if (SpeechRecognitionClass) {
-      speechRecognition = new SpeechRecognitionClass();
-      speechRecognition.lang = "zh-TW";
-      speechRecognition.continuous = false;
-      speechRecognition.interimResults = true;
-
-      speechRecognition.addEventListener("result", (event) => {
-        let transcript = "";
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        textarea.value = textBeforeRecording ? `${textBeforeRecording} ${transcript}` : transcript;
-        textarea.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-
-      speechRecognition.addEventListener("end", () => {
-        isRecording = false;
-        micBtn.classList.remove("is-recording");
-      });
-
-      speechRecognition.addEventListener("error", (event) => {
-        isRecording = false;
-        micBtn.classList.remove("is-recording");
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          alert("無法使用語音輸入,請確認已允許瀏覽器存取麥克風權限。");
-        } else if (event.error !== "no-speech" && event.error !== "aborted") {
-          alert("語音輸入發生錯誤,請再試一次。");
-        }
-      });
-    }
-
-    micBtn.addEventListener("click", () => {
-      if (!speechRecognition) {
-        alert("這個瀏覽器不支援語音輸入功能,建議改用 Chrome 或 Edge 瀏覽器。");
-        return;
-      }
-      if (isRecording) {
-        speechRecognition.stop();
-        return;
-      }
-      isRecording = true;
-      textBeforeRecording = textarea.value.trim();
-      micBtn.classList.add("is-recording");
-      try {
-        speechRecognition.start();
-      } catch {
-        // 極少數情況下(例如上一次的辨識還沒真的結束)start()會拋出例外,
-        // 靜默還原狀態,讓使用者可以再點一次重試,不要讓整個頁面卡住。
-        isRecording = false;
-        micBtn.classList.remove("is-recording");
-      }
-    });
-
-    // 語音朗讀：AI 回覆完成後用 SpeechSynthesis 念出來
-    const ttsBtn = document.getElementById("ttsBtn");
-    let ttsEnabled = false;
-    try { ttsEnabled = localStorage.getItem("ttsEnabled") === "true"; } catch {}
-    if (ttsEnabled) ttsBtn.classList.add("active");
-
-    ttsBtn.addEventListener("click", () => {
-      ttsEnabled = !ttsEnabled;
-      ttsBtn.classList.toggle("active", ttsEnabled);
-      try { localStorage.setItem("ttsEnabled", ttsEnabled); } catch {}
-      if (!ttsEnabled) window.speechSynthesis.cancel();
-    });
-
-    function speakReply(text) {
-      if (!ttsEnabled || !window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      const clean = text.replace(/```[\s\S]*?```/g, "").replace(/[#*_~`>|]/g, "").trim();
-      if (!clean) return;
-      const toSpeak = clean.length > 200 ? clean.slice(0, 200) + "..." : clean;
-      const utter = new SpeechSynthesisUtterance(toSpeak);
-      utter.lang = "zh-TW";
-      utter.rate = 1;
-      utter.pitch = 1;
-      const voices = window.speechSynthesis.getVoices();
-      const zhVoice = voices.find(v => v.lang.startsWith("zh"));
-      if (zhVoice) utter.voice = zhVoice;
-      window.speechSynthesis.speak(utter);
-    }
-
-    window.speechSynthesis.getVoices();
-
-    // NexoraAI「設定AI角色人員」:composer 角色選擇/管理(見 ai_roles.py / plan
-    // squishy-coalescing-coral.md)。跟 add-btn 的附件選擇器同樣的手法:
-    // 輸入框工具列裡一個小圖示按鈕,點了才彈出角色選單,不佔用輸入框
-    // 版面。角色分兩區:
-    // - 預設角色(presetRoles):系統內建,從 /api/roles 取得初始值,
-    //   角色框框右邊的鉛筆圖示可以「編輯提示詞」直接改這個角色實際送給
-    //   模型的文字,編輯結果存在瀏覽器 localStorage(不會回寫伺服器,
-    //   只影響這個瀏覽器),也可以「恢復預設」丟掉編輯、變回伺服器的
-    //   原始版本。
-    // - 我的角色(customRoles):使用者自己建立,「建立」時用名稱/身份/
-    //   任務/回答風格4個欄位組出初始的 promptTemplate,一樣存在
-    //   localStorage;建立後點鉛筆圖示編輯,用的是跟預設角色同一個
-    //   「編輯提示詞」視窗(直接改提示語原文,不是重新填4個欄位),
-    //   不會因為角色來源不同而有兩套不一樣的編輯格式。刪除用旁邊的
-    //   「×」快速鈕。
-    // 不管哪一種,團隊模式送出的都是同一種格式(見下面 submit handler
-    // 的 roleRequests),後端不需要再區分角色出處(見 ai_roles.py)。
-    // 這個選單純粹是使用者手動查看/選擇/管理角色的介面,跟「核心AI自動
-    // 決定哪些角色參與協作」是不同功能(後者還沒實作)。
-    const MAX_TEAM_ROLES = 6; // 一次團隊請求最多能「選取」幾個角色,跟後端 ai_roles.MAX_TEAM_ROLES 一致
-    const MAX_CUSTOM_ROLES = 8; // 最多能「建立」幾個自訂角色(存起來,不是同時選取)
-    const CUSTOM_LABEL_MAX_LEN = 20;
-    const CUSTOM_FIELD_MAX_LEN = 60;
-    const STORAGE_KEY_CUSTOM_ROLES = "nexux_custom_roles";
-    const STORAGE_KEY_PRESET_OVERRIDES = "nexux_preset_overrides";
-
-    // 每個角色圖示的SVG,固定寫死在程式碼裡(不是使用者輸入),才能安全
-    // 用 innerHTML 插入;角色名稱/提示語一律另外用 textContent 設定,
-    // 使用者輸入的文字不會有機會被當成HTML解析,避免XSS。
-    const ROLE_ICON_SVG = {
-      engineer: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 4L2 8l3 4M11 4l3 4-3 4" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      designer: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 2.5l2.5 2.5L6 12.5l-3 .5.5-3L11 2.5z" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      security: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1.5l5 2v4c0 3.5-2.2 5.8-5 7-2.8-1.2-5-3.5-5-7v-4l5-2z" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      analyst: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2.5 13.5v-4M7 13.5v-8M11.5 13.5v-6M2 13.5h12" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      custom: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="5" r="2.3" stroke="white" stroke-width="1.3"/><path d="M3 13.5c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5" stroke="white" stroke-width="1.3" stroke-linecap="round"/></svg>',
-      integration: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 6l2.5 2L8 4l3.5 4L14 6l-1 6H3L2 6z" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      add: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 2v10M2 7h10" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>',
-      edit: '<svg width="11" height="11" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 1.5l3 3-7 7-3.5.5.5-3.5 7-7z" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    };
-
-    // presetRoles/customRoles:統一的角色資料結構,不管是哪一種都有
-    // {id, kind, icon, label, promptTemplate},預設角色多一個
-    // defaultPromptTemplate(給「恢復預設」用),自訂角色多存
-    // identity/task/style(給之後可能要重新編輯4欄位表單用)。
-    let presetRoles = [];
-    let customRoles = [];
-    const selectedRoles = new Set();
-    let customRoleSeq = 0;
-
-    function loadCustomRolesFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_ROLES);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveCustomRolesToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY_CUSTOM_ROLES, JSON.stringify(customRoles));
-      } catch {
-        // localStorage 滿了或被使用者停用瀏覽器儲存功能,靜默放棄持久化,
-        // 不影響這次對話當下的使用(角色還是能正常選取、送出)。
-      }
-    }
-
-    function loadPresetOverridesFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_PRESET_OVERRIDES);
-        return raw ? JSON.parse(raw) : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function savePresetOverridesToStorage(overrides) {
-      try {
-        localStorage.setItem(STORAGE_KEY_PRESET_OVERRIDES, JSON.stringify(overrides));
-      } catch {
-        // 同上
-      }
-    }
-
-    // 使用者建立「我的角色」時,把4個欄位組成一個含 {prompt} 佔位符的
-    // promptTemplate,跟預設角色的措辭風格(你現在扮演...)呼應。
-    function composeCustomRoleTemplate(name, identity, task, style) {
-      const parts = [`你現在扮演${name || "一位自訂角色"}AI。`];
-      if (identity) parts.push(`身份設定:${identity}`);
-      if (task) parts.push(`主要任務:${task}`);
-      if (style) parts.push(`回答風格:${style}`);
-      parts.push("請針對以下需求給出回覆:\n{prompt}");
-      return parts.join("\n");
-    }
-
-    function findRoleById(id) {
-      return presetRoles.find((r) => r.id === id) || customRoles.find((r) => r.id === id);
-    }
-
-    function buildRoleIconSpan(iconKey) {
-      const span = document.createElement("span");
-      span.className = "role-menu-icon";
-      span.innerHTML = ROLE_ICON_SVG[iconKey] || ROLE_ICON_SVG.custom; // 固定字串,非使用者輸入
-      return span;
-    }
-
-    // .composer-pill 有 overflow:hidden(見CSS說明),浮動選單/視窗如果
-    // 留在裡面用 position:fixed 也還是會被裁切掉一截,乾脆把這些元素
-    // 整個搬到 <body> 底下,徹底脫離 .composer-pill 的裁切範圍。
-    const rolePromptModalOverlay = document.getElementById("rolePromptModalOverlay");
-    const rolePromptModalTitle = document.getElementById("rolePromptModalTitle");
-    const rolePromptModalTextarea = document.getElementById("rolePromptModalTextarea");
-    const rolePromptModalRestore = document.getElementById("rolePromptModalRestore");
-    const rolePromptModalCancel = document.getElementById("rolePromptModalCancel");
-    const rolePromptModalSave = document.getElementById("rolePromptModalSave");
-    const roleFormModalOverlay = document.getElementById("roleFormModalOverlay");
-    const roleFormName = document.getElementById("roleFormName");
-    const roleFormIdentity = document.getElementById("roleFormIdentity");
-    const roleFormTask = document.getElementById("roleFormTask");
-    const roleFormStyle = document.getElementById("roleFormStyle");
-    const roleFormCancel = document.getElementById("roleFormCancel");
-    const roleFormSave = document.getElementById("roleFormSave");
-    document.body.appendChild(roleMenu);
-    document.body.appendChild(rolePromptModalOverlay);
-    document.body.appendChild(roleFormModalOverlay);
-    const profileSetupModalOverlay = document.getElementById("profileSetupModalOverlay");
-    const inviteMemberModalOverlay = document.getElementById("inviteMemberModalOverlay");
-    document.body.appendChild(profileSetupModalOverlay);
-    document.body.appendChild(inviteMemberModalOverlay);
-
-    // ---- 成員系統：個人資料 + 邀請成員 ----
-
-    const STORAGE_KEY_PROFILE = "nexux_profile";
-    const STORAGE_KEY_GROUP_ID = "nexux_group_id";
-
-    function loadProfile() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PROFILE) || "null"); } catch { return null; }
-    }
-    function saveProfile(p) {
-      try { localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(p)); } catch {}
-    }
-
-    function getGroupId() {
-      let id = localStorage.getItem(STORAGE_KEY_GROUP_ID);
-      if (!id) { id = crypto.randomUUID(); localStorage.setItem(STORAGE_KEY_GROUP_ID, id); }
-      return id;
-    }
-    function getInviteUrl() {
-      return `${window.location.origin}${window.location.pathname}?g=${getGroupId()}`;
-    }
-
-    function showInviteToast(msg) {
-      let toast = document.getElementById("inviteToast");
-      if (!toast) {
-        toast = document.createElement("div");
-        toast.id = "inviteToast";
-        toast.className = "invite-toast";
-        document.body.appendChild(toast);
-      }
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
-    }
-
-    // AI 頭像 SVG:上方頭部圓形 + 下方底圓形
-    const AI_AVATAR_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="4.5" fill="rgba(255,255,255,0.9)"/><circle cx="12" cy="21" r="7" fill="rgba(255,255,255,0.9)"/></svg>`;
-
-    // 把圖片檔案縮圖成 64×64 JPEG data URL 再存，避免 localStorage 超額
-    function resizeImageToDataUrl(file, size, cb) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = size; canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const min = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, size, size);
-          cb(canvas.toDataURL("image/jpeg", 0.82));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function makeAvatarEl(cfg) {
-      const el = document.createElement("div");
-      el.className = "member-avatar" + (cfg.aiBase ? " member-avatar-ai" : "");
-      if (cfg.image) {
-        const img = document.createElement("img");
-        img.src = cfg.image;
-        img.alt = "";
-        el.appendChild(img);
-      } else if (cfg.iconSvg) {
-        if (!cfg.aiBase) el.style.background = "var(--accent)";
-        el.innerHTML = cfg.iconSvg; // 固定常數字串，非使用者輸入
-      } else {
-        el.style.background = cfg.color || "#5a8a5a";
-        el.textContent = (cfg.initial || "?").charAt(0).toUpperCase();
-      }
-      return el;
-    }
-
-    function makeMemberItem(avatarCfg, name) {
-      const item = document.createElement("div");
-      item.className = "member-item";
-      item.appendChild(makeAvatarEl(avatarCfg));
-      const nameEl = document.createElement("span");
-      nameEl.className = "member-name";
-      nameEl.textContent = name;
-      item.appendChild(nameEl);
-      return item;
-    }
-
-    function renderMembersList() {
-      const membersList = document.getElementById("membersList");
-      if (!membersList) return;
-      membersList.innerHTML = "";
-
-      // AI 助手（基礎）
-      membersList.appendChild(makeMemberItem({ aiBase: true, iconSvg: AI_AVATAR_SVG }, "AI 助手"));
-
-      // 已選取的 AI 角色（設定AI角色人員選的）
-      if (typeof selectedRoles !== "undefined" && selectedRoles.size > 0) {
-        const allRoles = [
-          ...(typeof presetRoles !== "undefined" ? presetRoles : []),
-          ...(typeof customRoles !== "undefined" ? customRoles : []),
-        ];
-        selectedRoles.forEach((id) => {
-          const role = allRoles.find((r) => r.id === id);
-          if (!role) return;
-          const iconSvg = (typeof ROLE_ICON_SVG !== "undefined" && ROLE_ICON_SVG[role.icon])
-            ? ROLE_ICON_SVG[role.icon] : (ROLE_ICON_SVG || {}).custom || "";
-          membersList.appendChild(makeMemberItem({ iconSvg }, role.label));
-        });
-      }
-
-      // 使用者自己
-      const profile = loadProfile();
-      if (profile && profile.name) {
-        membersList.appendChild(makeMemberItem(
-          { image: profile.image, color: profile.color, initial: profile.name.charAt(0) },
-          profile.name
-        ));
-      }
-
-    }
-
-    // ---- Profile setup modal ----
-
-    let profileImageDataUrl = null;
-
-    function openProfileSetupModal() {
-      profileImageDataUrl = null;
-      const prev = document.getElementById("profileImagePreview");
-      prev.src = ""; prev.classList.remove("visible");
-      profileSetupModalOverlay.removeAttribute("hidden");
-      document.getElementById("profileNameInput").focus();
-    }
-    function closeProfileSetupModal() {
-      profileSetupModalOverlay.setAttribute("hidden", "");
-    }
-
-    document.getElementById("profileImageBtn").addEventListener("click", () => {
-      document.getElementById("profileImageInput").click();
-    });
-    document.getElementById("profileImageInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      resizeImageToDataUrl(file, 64, (dataUrl) => {
-        profileImageDataUrl = dataUrl;
-        const prev = document.getElementById("profileImagePreview");
-        prev.src = dataUrl; prev.classList.add("visible");
-      });
-    });
-
-    document.getElementById("profileSetupCancel").addEventListener("click", closeProfileSetupModal);
-
-    document.getElementById("profileSetupSave").addEventListener("click", () => {
-      const name = document.getElementById("profileNameInput").value.trim();
-      if (!name) { document.getElementById("profileNameInput").focus(); return; }
-      const sel = profileSetupModalOverlay.querySelector(".modal-avatar-color.selected");
-      const color = sel ? sel.dataset.color : "#5a8a5a";
-      saveProfile({ name, color, image: profileImageDataUrl || null });
-      closeProfileSetupModal();
-      renderMembersList();
-    });
-
-    profileSetupModalOverlay.querySelectorAll(".modal-avatar-color").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        profileSetupModalOverlay.querySelectorAll(".modal-avatar-color").forEach((b) => b.classList.remove("selected"));
-        btn.classList.add("selected");
-      });
-    });
-
-    // ---- Invite member modal ----
-
-    document.getElementById("inviteMemberBtn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeRoleMenu();
-      document.getElementById("inviteLinkInput").value = getInviteUrl();
-      inviteMemberModalOverlay.removeAttribute("hidden");
-    });
-
-    document.getElementById("inviteCopyBtn").addEventListener("click", () => {
-      const url = document.getElementById("inviteLinkInput").value;
-      navigator.clipboard.writeText(url).then(() => {
-        showInviteToast("邀請連結已複製");
-      }).catch(() => {
-        const input = document.getElementById("inviteLinkInput");
-        input.select();
-        document.execCommand("copy");
-        showInviteToast("邀請連結已複製");
-      });
-    });
-
-    document.getElementById("inviteModalCancel").addEventListener("click", () => {
-      inviteMemberModalOverlay.setAttribute("hidden", "");
-    });
-
-    // 被邀請者開啟連結時，個人資料設定標題改成「你收到邀請」
-    (function detectInviteJoin() {
-      if (new URLSearchParams(window.location.search).has("g")) {
-        const titleEl = profileSetupModalOverlay.querySelector(".modal-title");
-        if (titleEl) titleEl.textContent = "你收到群組邀請，請設定你的資料";
-      }
-    })();
-
-    // init
-    renderMembersList();
-    if (!loadProfile()) openProfileSetupModal();
-
-    // ---- 角色選單(#roleMenu)開關/定位 ----
-
-    function positionRoleMenu() {
-      const rect = roleMenuBtn.getBoundingClientRect();
-      roleMenu.style.bottom = `${window.innerHeight - rect.top + 10}px`;
-      roleMenu.style.right = `${window.innerWidth - rect.right}px`;
-    }
-
-    function updateRoleMenuBadge() {
-      const count = selectedRoles.size;
-      roleMenuBadge.hidden = count === 0;
-      roleMenuBadge.textContent = String(count);
-      roleMenuBtn.classList.toggle("has-selection", count > 0);
-    }
-
-    // 選單分兩頁:第一頁只有一顆「設定AI角色人員」項目,點了才切到第二頁
-    // (返回+預設角色+我的角色+建立角色的完整清單)。每次選單整個
-    // 重新打開時都固定從第一頁開始,「返回」是回到第一頁,不是直接
-    // 關掉整個選單(關閉選單要點選單外面,或再點一次工具列上的按鈕)。
-    function showRoleMenuEntryPage() {
-      roleMenuEntryPage.hidden = false;
-      roleMenuListPage.hidden = true;
-    }
-
-    function showRoleMenuListPage() {
-      roleMenuEntryPage.hidden = true;
-      roleMenuListPage.hidden = false;
-    }
-
-    function closeRoleMenu() {
-      roleMenu.hidden = true;
-      roleMenuBtn.setAttribute("aria-expanded", "false");
-    }
-
-    roleMenuBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = roleMenu.hidden;
-      if (willOpen) {
-        showRoleMenuEntryPage();
-        positionRoleMenu();
-        roleMenu.hidden = false;
-        roleMenuBtn.setAttribute("aria-expanded", "true");
-      } else {
-        closeRoleMenu();
-      }
-    });
-
-    roleMenuEntryBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showRoleMenuListPage();
-      positionRoleMenu();
-    });
-
-    roleMenuBackBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showRoleMenuEntryPage();
-      positionRoleMenu();
-    });
-
-    // 點選單以外的地方自動收合,跟一般下拉選單的慣例行為一致。#roleMenu
-    // 已經搬到 <body> 底下,不再是 .role-menu-wrap 的子元素,這裡要多
-    // 判斷 #roleMenu 本身,不然點裡面的按鈕會被誤判成「點了選單外面」
-    // 而瞬間關掉。
-    document.addEventListener("click", (e) => {
-      const insideRoleMenu = e.target.closest(".role-menu-wrap") || e.target.closest("#roleMenu");
-      if (!roleMenu.hidden && !insideRoleMenu) {
-        closeRoleMenu();
-      }
-    });
-
-    // ---- 選取/toggle ----
-
-    function toggleRoleSelection(id, itemEl) {
-      if (selectedRoles.has(id)) {
-        selectedRoles.delete(id);
-        itemEl.classList.remove("is-selected");
-      } else {
-        if (selectedRoles.size >= MAX_TEAM_ROLES) {
-          alert(`一次最多只能選 ${MAX_TEAM_ROLES} 個角色。`);
-          return;
-        }
-        selectedRoles.add(id);
-        itemEl.classList.add("is-selected");
-      }
-      updateRoleMenuBadge();
-      renderMembersList();
-    }
-
-    // ---- 角色選單項目渲染 ----
-
-    function buildRoleMenuItem(role) {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "role-menu-item";
-      if (selectedRoles.has(role.id)) item.classList.add("is-selected");
-      item.dataset.role = role.id;
-      item.appendChild(buildRoleIconSpan(role.icon));
-      const textSpan = document.createElement("span");
-      textSpan.className = "role-menu-item-label";
-      textSpan.textContent = role.label; // 使用者輸入的文字,一律走textContent,不經過innerHTML
-      item.appendChild(textSpan);
-
-      item.addEventListener("click", (e) => {
-        e.stopPropagation();
-        toggleRoleSelection(role.id, item);
-      });
-
-      // 角色框框右邊的鉛筆圖示:點了直接開啟「編輯提示詞」視窗(查看跟
-      // 編輯合併成同一個視窗,不用分兩步),預設角色在視窗裡多一顆
-      // 「恢復預設」按鈕。刪除(僅我的角色)維持用旁邊的「×」快速鈕,
-      // 不需要另外做選單。用 <span role="button"> 而不是 <button>:
-      // item 本身已經是 <button>,HTML 規格不允許互動元素互相巢狀。
-      const editBtn = document.createElement("span");
-      editBtn.className = "role-menu-item-edit";
-      editBtn.setAttribute("role", "button");
-      editBtn.setAttribute("tabindex", "0");
-      editBtn.setAttribute("aria-label", `編輯${role.label}的提示詞`);
-      editBtn.appendChild(buildRoleIconSpan("edit"));
-      editBtn.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          editBtn.click();
-        }
-      });
-      // 預設角色跟我的角色的編輯用同一個提示語視窗(格式一致,不會
-      // 因為角色來源不同而有兩套不一樣的編輯方式),差別只在預設角色
-      // 才有「恢復預設」按鈕(見 openRolePromptModal)。名稱/身份/任務/
-      // 回答風格4個欄位只在「建立」我的角色時用來組出提示語,建立後
-      // 一律用這個視窗直接編輯組好的提示語原文。
-      editBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openRolePromptModal(role);
-      });
-      item.appendChild(editBtn);
-
-      if (role.kind === "custom") {
-        // 這個快速刪除鈕是「刪除」這個角色,跟鉛筆圖示開的「編輯」是
-        // 不同動作,兩者並存。
-        const removeBtn = document.createElement("span");
-        removeBtn.className = "role-menu-item-remove";
-        removeBtn.setAttribute("role", "button");
-        removeBtn.setAttribute("tabindex", "0");
-        removeBtn.setAttribute("aria-label", "移除這個自訂角色");
-        removeBtn.textContent = "×";
-        removeBtn.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            removeBtn.click();
-          }
-        });
-        removeBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          deleteCustomRole(role.id);
-        });
-        item.appendChild(removeBtn);
-      }
-
-      return item;
-    }
-
-    function renderRoleMenu() {
-      const presetSection = document.getElementById("roleMenuPresetSection");
-      const customSection = document.getElementById("roleMenuCustomSection");
-      presetSection.innerHTML = "";
-      customSection.innerHTML = "";
-
-      presetRoles.forEach((role) => presetSection.appendChild(buildRoleMenuItem(role)));
-      customRoles.forEach((role) => customSection.appendChild(buildRoleMenuItem(role)));
-
-      const addBtn = document.createElement("button");
-      addBtn.type = "button";
-      addBtn.className = "role-menu-item role-menu-add-btn";
-      addBtn.appendChild(buildRoleIconSpan("add"));
-      const addLabel = document.createElement("span");
-      addLabel.textContent = "建立角色";
-      addBtn.appendChild(addLabel);
-      addBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openRoleFormModal();
-      });
-      customSection.appendChild(addBtn);
-
-      updateRoleMenuBadge();
-    }
-
-    function deleteCustomRole(id) {
-      selectedRoles.delete(id);
-      customRoles = customRoles.filter((r) => r.id !== id);
-      saveCustomRolesToStorage();
-      updateRoleMenuBadge();
-      renderRoleMenu();
-    }
-
-    // ---- 提示語視窗(預設角色/我的角色共用同一個編輯格式,不會因為
-    // 角色來源不同而有兩套不一樣的編輯方式)。查看+編輯合併成同一個
-    // 視窗,「恢復預設」直接放在視窗裡(只有預設角色會顯示這顆按鈕,
-    // 我的角色沒有「預設值」可以恢復)。 ----
-
-    let rolePromptModalRoleId = null;
-
-    function openRolePromptModal(role) {
-      rolePromptModalRoleId = role.id;
-      rolePromptModalTitle.textContent = "編輯提示詞 - " + role.label;
-      rolePromptModalTextarea.value = role.promptTemplate;
-      rolePromptModalRestore.hidden = role.kind !== "preset";
-      rolePromptModalOverlay.hidden = false;
-    }
-
-    function closeRolePromptModal() {
-      rolePromptModalOverlay.hidden = true;
-      rolePromptModalRoleId = null;
-    }
-
-    rolePromptModalCancel.addEventListener("click", closeRolePromptModal);
-    rolePromptModalOverlay.addEventListener("click", (e) => {
-      if (e.target === rolePromptModalOverlay) closeRolePromptModal();
-    });
-
-    // 只是把預設值填回textarea裡讓使用者看/繼續改,還沒真的存檔,
-    // 要點「儲存」才會真的生效——避免不小心點到「恢復預設」就直接
-    // 沒得反悔地蓋掉原本的編輯內容。
-    rolePromptModalRestore.addEventListener("click", () => {
-      const role = presetRoles.find((r) => r.id === rolePromptModalRoleId);
-      if (role) rolePromptModalTextarea.value = role.defaultPromptTemplate;
-    });
-
-    rolePromptModalSave.addEventListener("click", () => {
-      const id = rolePromptModalRoleId;
-      const newTemplate = rolePromptModalTextarea.value.trim();
-      if (!newTemplate) {
-        alert("提示詞不能是空的。");
-        return;
-      }
-      const role = findRoleById(id);
-      if (!role) {
-        closeRolePromptModal();
-        return;
-      }
-      role.promptTemplate = newTemplate;
-      if (role.kind === "preset") {
-        const overrides = loadPresetOverridesFromStorage();
-        if (newTemplate === role.defaultPromptTemplate) {
-          delete overrides[id]; // 改回跟預設一樣,不用再當作「有覆寫」存著
-        } else {
-          overrides[id] = newTemplate;
-        }
-        savePresetOverridesToStorage(overrides);
-      } else {
-        saveCustomRolesToStorage();
-      }
-      closeRolePromptModal();
-      renderRoleMenu();
-    });
-
-    // ---- 我的角色建立視窗(名稱+身份+任務+回答風格,只用來組出建立
-    // 時的初始提示語;建立後一律用上面同一個提示語視窗編輯,不會再
-    // 回頭用這4個欄位的表單,格式才能跟預設角色的編輯方式一致)。 ----
-
-    function openRoleFormModal() {
-      roleFormName.value = "";
-      roleFormIdentity.value = "";
-      roleFormTask.value = "";
-      roleFormStyle.value = "";
-      roleFormModalOverlay.hidden = false;
-      roleFormName.focus();
-    }
-
-    function closeRoleFormModal() {
-      roleFormModalOverlay.hidden = true;
-    }
-
-    roleFormCancel.addEventListener("click", closeRoleFormModal);
-    roleFormModalOverlay.addEventListener("click", (e) => {
-      if (e.target === roleFormModalOverlay) closeRoleFormModal();
-    });
-
-    roleFormSave.addEventListener("click", () => {
-      const name = roleFormName.value.trim().slice(0, CUSTOM_LABEL_MAX_LEN);
-      if (!name) {
-        alert("請輸入角色名稱。");
-        return;
-      }
-      if (customRoles.length >= MAX_CUSTOM_ROLES) {
-        alert(`最多只能建立 ${MAX_CUSTOM_ROLES} 個自訂角色。`);
-        return;
-      }
-      const identity = roleFormIdentity.value.trim().slice(0, CUSTOM_FIELD_MAX_LEN);
-      const task = roleFormTask.value.trim().slice(0, CUSTOM_FIELD_MAX_LEN);
-      const style = roleFormStyle.value.trim().slice(0, CUSTOM_FIELD_MAX_LEN);
-      const promptTemplate = composeCustomRoleTemplate(name, identity, task, style);
-
-      customRoleSeq += 1;
-      const id = `custom_${Date.now()}_${customRoleSeq}`;
-      customRoles.push({ id, kind: "custom", icon: "custom", label: name, promptTemplate, identity, task, style });
-      if (selectedRoles.size < MAX_TEAM_ROLES) {
-        selectedRoles.add(id);
-      }
-      saveCustomRolesToStorage();
-      closeRoleFormModal();
-      renderRoleMenu();
-    });
-
-    // ---- provider 切換時的連動 ----
-
-    const streamlitWrap = document.getElementById("streamlitWrap");
-    const streamlitFrame = document.getElementById("streamlitFrame");
-    const streamlitBackBtn = document.getElementById("streamlitBackBtn");
-    const STREAMLIT_URL = "https://5ppbvj4beamfp33ebqzjmt.streamlit.app";
-
-    function syncRoleSelectorWithProvider() {
-      const val = providerSelect.value;
-      const isOwn = val === "own";
-      roleMenuBtn.disabled = !isOwn && val !== "streamlit";
-      if (!isOwn && val !== "streamlit" && selectedRoles.size > 0) {
-        selectedRoles.clear();
-        renderRoleMenu();
-        closeRoleMenu();
-      }
-      if (val === "streamlit") {
-        if (streamlitFrame.src === "about:blank") {
-          streamlitFrame.src = STREAMLIT_URL + "/?embed=true";
-        }
-        streamlitWrap.classList.add("active");
-      } else {
-        streamlitWrap.classList.remove("active");
-      }
-    }
-    providerSelect.addEventListener("change", syncRoleSelectorWithProvider);
-
-    streamlitBackBtn.addEventListener("click", () => {
-      providerSelect.value = "own";
-      streamlitWrap.classList.remove("active");
-      syncRoleSelectorWithProvider();
-    });
-
-    // ---- 初始化:先讀localStorage的我的角色/預設角色覆寫,
-    // 再向後端要預設角色的原始清單(給「恢復預設」當還原目標)。 ----
-
-    async function initRoleSystem() {
-      customRoles = loadCustomRolesFromStorage();
-      const overrides = loadPresetOverridesFromStorage();
-      try {
-        const res = await fetch("/api/roles");
-        const data = await res.json();
-        presetRoles = (data.roles || []).map((r) => ({
-          id: r.id,
-          kind: "preset",
-          icon: r.icon,
-          label: r.label,
-          defaultPromptTemplate: r.promptTemplate,
-          promptTemplate: overrides[r.id] || r.promptTemplate,
-        }));
-      } catch {
-        // 抓不到預設角色清單(伺服器還沒起來/網路問題),選單裡「預設
-        // 角色」區塊會是空的,不影響「我的角色」正常建立/選取/使用。
-        presetRoles = [];
-      }
-      renderRoleMenu();
-      syncRoleSelectorWithProvider();
-    }
-    initRoleSystem();
-
-    // 首頁歡迎文案:集中管理在這裡,之後要新增/刪除文案,只要改
-    // WELCOME_MESSAGE_POOLS.default 這個陣列即可。目前只實作「每次開啟
-    // /重新整理首頁時隨機選一則」,不做輪播動畫或定時切換。
-    //
-    // 預留擴充性:之後如果要依時段(早上/下午/晚上)或節日(聖誕節/新年)
-    // 顯示不同文案,可以在這個物件裡比照 default 的格式加上對應的陣列
-    // (例如 morning: [...]、christmas: [...]),再修改 pickWelcomeMessage()
-    // 內部選取要用哪個陣列的邏輯即可,不用動到下面呼叫的地方。
-    const WELCOME_MESSAGE_POOLS = {
-      default: [
-        "今天想學點什麼?",
-        "有任何問題,直接問吧!",
-        "今天一起打造更聰明的 AI。",
-        "歡迎回來,準備開始了嗎?",
-        "有什麼想探索的嗎?",
-        "把你的想法交給我吧。",
-        "今天想完成什麼目標?",
-        "開始聊天,看看能激發什麼靈感。",
-        "需要幫忙嗎?我在這裡。",
-        "不知道從哪開始?隨便問一個問題吧。",
-        "一起把想法變成成果。",
-        "今天想寫程式、聊天,還是學新東西?",
-        "每個問題,都是新的開始。",
-        "試著問我任何事情。",
-        "你的下一個靈感,也許就從這裡開始。",
-        "今天也一起進步吧!",
-        "準備好了嗎?開始吧!",
-        "歡迎回來,很高興再次見到你。",
-        "有什麼計畫?一起完成它。",
-        "把困難交給我,一起找答案。",
-        "今天想挑戰點什麼?",
-        "聊天、創作、學習,都可以。",
-        "想到什麼,就直接說吧。",
-        "新的對話,新的可能。",
-        "讓我們一起完成今天的任務。",
-        "每一次提問,都值得認真回答。",
-        "開始今天的第一個問題吧。",
-        "需要靈感?我們一起想。",
-        "今天也會是充滿收穫的一天。",
-        "準備好開始了嗎?",
-      ],
-    };
-
-    function pickWelcomeMessage() {
-      const pool = WELCOME_MESSAGE_POOLS.default;
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    composerHeading.textContent = pickWelcomeMessage();
-    const addBtn = document.getElementById("addBtn");
-    const imageInput = document.getElementById("imageInput");
-    const attachmentPreview = document.getElementById("attachmentPreview");
-    const attachmentThumb = document.getElementById("attachmentThumb");
-    const attachmentName = document.getElementById("attachmentName");
-    const attachmentRemove = document.getElementById("attachmentRemove");
-
-    // 點快速提示按鈕,直接把範例文字填進輸入框並聚焦,不自動送出
-    quickActions.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-prompt]");
-      if (!btn) return;
-      textarea.value = btn.dataset.prompt;
-      textarea.focus();
-    });
-
-    // ---- 附件圖片(目前唯一用途:拼豆對照圖) ----
-    // 選好的圖片先轉成 data URL 存在記憶體裡,送出訊息時才一起打包送出,
-    // 不會在選圖的當下就先發請求。
-    let attachedImageDataUrl = null;
-
-    addBtn.addEventListener("click", () => imageInput.click());
-
-    imageInput.addEventListener("change", () => {
-      const file = imageInput.files && imageInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        attachedImageDataUrl = reader.result;
-        attachmentThumb.src = attachedImageDataUrl;
-        attachmentName.textContent = file.name;
-        attachmentPreview.classList.add("visible");
-      };
-      reader.readAsDataURL(file);
-    });
-
-    function clearAttachment() {
-      attachedImageDataUrl = null;
-      imageInput.value = "";
-      attachmentPreview.classList.remove("visible");
-      attachmentThumb.src = "";
-      attachmentName.textContent = "";
-    }
-
-    attachmentRemove.addEventListener("click", clearAttachment);
-
-    // 判斷這次送出是不是「拼豆對照圖」請求:必須同時有附件圖片,
-    // 而且文字裡有提到「拼豆」,兩個條件都符合才會走這條路,
-    // 避免使用者只是隨口附了張圖聊天,卻被誤判成要生成拼豆圖。
-    // 「拚豆」是實際觀察到的常見打字/選字變體(拚 vs 拼,注音打字容易
-    // 選錯同音字),一併認得。
-    function isBeadPatternRequest(promptText) {
-      return Boolean(attachedImageDataUrl) &&
-        (promptText.includes("拼豆") || promptText.includes("拚豆"));
-    }
-
-    // 把色號用量表渲染成一排排小色塊 + 文字,由多到少排序(後端已經排好序)。
-    function renderBeadLegend(colors) {
-      const legend = document.createElement("div");
-      legend.className = "bead-legend";
-      colors.forEach((c) => {
-        const item = document.createElement("span");
-        const [r, g, b] = c.rgb;
-        item.innerHTML =
-          `<span class="swatch" style="background: rgb(${r},${g},${b})"></span>` +
-          `${c.code} ${c.name} × ${c.count}`;
-        legend.appendChild(item);
-      });
-      return legend;
-    }
-
-    // 拼豆結果訊息:圖片 + 色號表 + 一個可以調整格數重新產生的小工具。
-    // sourceImageDataUrl 是原始上傳的圖片,調整格數時要用同一張圖重打一次。
-    // 圖片(data URI)是非同步解碼的,appendChild 當下瀏覽器還不知道
-    // 圖片實際撐開後的高度,這時候捲到底其實捲得不夠,會讓圖片下半部
-    // (色號表、調整格數的控制項)被輸入框擋住看不到。除了等 img 的
-    // load 事件,再加兩層 requestAnimationFrame 確保瀏覽器真的完成
-    // 這次 reflow/paint 之後才捲動,比只聽 load 事件更保險。
-    function scrollMessagesToBottomAfterImage(containerEl) {
-      const scrollToBottom = () => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            messagesEl.scrollTop = messagesEl.scrollHeight;
-          });
-        });
-      };
-      scrollToBottom();
-      const img = containerEl.querySelector("img");
-      if (img && !img.complete) {
-        img.addEventListener("load", scrollToBottom, { once: true });
-      } else {
-        scrollToBottom();
-      }
-    }
-
-    function renderBeadResult(data, sourceImageDataUrl) {
-      const wrap = document.createElement("div");
-      wrap.className = "bead-result";
-
-      const img = document.createElement("img");
-      img.src = data.image;
-      img.alt = "拼豆對照圖(點擊放大)";
-      img.addEventListener("click", () => openLightbox(data.image));
-      wrap.appendChild(img);
-
-      const summary = document.createElement("div");
-      summary.className = "bead-legend";
-      summary.style.color = "#FFFFFF";
-      summary.textContent = `${data.gridWidth} × ${data.gridHeight} 格,共 ${data.totalBeads} 顆珠子`;
-      wrap.appendChild(summary);
-
-      wrap.appendChild(renderBeadLegend(data.colors));
-
-      const controls = document.createElement("div");
-      controls.className = "bead-controls";
-      controls.innerHTML =
-        '<span>調整寬度(格數):</span>' +
-        `<input type="number" min="5" max="100" value="${data.gridWidth}">` +
-        '<button type="button">重新產生</button>';
-      const input = controls.querySelector("input");
-      const regenBtn = controls.querySelector("button");
-      regenBtn.addEventListener("click", async () => {
-        regenBtn.disabled = true;
-        regenBtn.textContent = "產生中...";
-        try {
-          const newData = await requestBeadPattern(sourceImageDataUrl, Number(input.value));
-          const newResult = renderBeadResult(newData, sourceImageDataUrl);
-          wrap.replaceWith(newResult);
-          scrollMessagesToBottomAfterImage(newResult);
-        } catch (err) {
-          regenBtn.disabled = false;
-          regenBtn.textContent = "重新產生";
-          addMessage("拼豆對照圖產生失敗,請稍後再試一次。", "error");
-        }
-      });
-      wrap.appendChild(controls);
-
-      return wrap;
-    }
-
-    // ---- 圖片放大燈箱:目前只有拼豆對照圖會用到,但寫成通用函式,
-    // 之後如果有其他地方要顯示圖片也能直接複用。 ----
-    const imageLightbox = document.getElementById("imageLightbox");
-    const lightboxImg = document.getElementById("lightboxImg");
-
-    function openLightbox(src) {
-      lightboxImg.src = src;
-      imageLightbox.classList.add("visible");
-    }
-
-    function closeLightbox() {
-      imageLightbox.classList.remove("visible");
-      lightboxImg.src = "";
-    }
-
-    imageLightbox.addEventListener("click", closeLightbox);
-
-    async function requestBeadPattern(imageDataUrl, gridWidth) {
-      const res = await fetch("/api/bead_pattern", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: imageDataUrl, gridWidth }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || "拼豆對照圖產生失敗");
-      }
-      return data;
-    }
-
-    function addMessage(text, role) {
-      const el = document.createElement("div");
-      el.className = "msg " + role;
-      el.textContent = text;
-      messagesEl.appendChild(el);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      return el;
-    }
-
-    // 統一的 token 計數器文字格式(一般單一回覆的串流模式、NexoraAI團隊
-    // 模式都共用):「{分}m {秒}s {token數} tokens」,例如「2m 56s 312 tokens」。
-    function formatElapsedTokens(elapsedMs, tokens) {
-      const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
-      const m = Math.floor(totalSeconds / 60);
-      const s = totalSeconds % 60;
-      return `${m}m ${s}s ${tokens} tokens`;
-    }
-
-    // NexoraAI 團隊模式(composer 選了角色時):後端改成 NDJSON 串流,
-    // 每個角色的文字一生成出來就送過來(見 server.py/api/generate.py 的
-    // team_stream()),不用等所有角色+整合都生成完才第一次看到任何內容。
-    // 角色圖示一律用固定SVG(見上面 ROLE_ICON_SVG),角色名稱(不管是預設
-    // 4種還是使用者自訂)一律走 textContent,不會被當成HTML解析,避免
-    // 使用者自訂角色名稱夾帶標籤造成XSS。
-    function buildTeamRoleLabel(iconKey, labelText) {
-      const label = document.createElement("div");
-      label.className = "team-role-label";
-      label.appendChild(buildRoleIconSpan(iconKey));
-      const textSpan = document.createElement("span");
-      textSpan.textContent = labelText;
-      label.appendChild(textSpan);
-      return label;
-    }
-
-    // 讀取團隊模式的 NDJSON 串流,逐段把文字打進對應角色的泡泡裡。因為
-    // 後端是依序處理每個角色(不是同時平行生成),同一時間永遠只有一個
-    // 角色在收 delta,這裡用單一佇列 + 固定節奏吐字(跟一般單一問答模式
-    // 的打字機效果同一套手法),就能讓每個角色泡泡看起來依序逐字打出來。
-    async function streamTeamReply(res, elapsedStartTime) {
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-      let lineBuffer = "";
-      let streamDone = false;
-      let finalTokenCount = null;
-      const queue = []; // {ch, el}
-      const roleBodyEls = new Map(); // role id -> 該角色回覆文字所在的元素
-
-      function ensureRoleBubble(msg) {
-        if (roleBodyEls.has(msg.role)) return roleBodyEls.get(msg.role);
-        const el = document.createElement("div");
-        if (msg.role === "integration") {
-          el.className = "msg assistant team-integration-msg";
-        } else if (msg.role === "error") {
-          el.className = "msg error";
-        } else {
-          el.className = "msg assistant team-role-msg";
-        }
-        if (msg.role !== "error") {
-          el.appendChild(buildTeamRoleLabel(msg.icon, msg.label));
-        }
-        const body = document.createElement("div");
-        el.appendChild(body);
-        messagesEl.appendChild(el);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-        roleBodyEls.set(msg.role, body);
-        return body;
-      }
-
-      function handleLine(line) {
-        line = line.trim();
-        if (!line) return;
-        let msg;
-        try {
-          msg = JSON.parse(line);
-        } catch {
-          return; // 協定固定是一行一個JSON,理論上不該發生
-        }
-        if (msg.done) {
-          finalTokenCount = msg.total_tokens;
-          return;
-        }
-        if (msg.role_start) {
-          ensureRoleBubble(msg);
-          return;
-        }
-        if (typeof msg.delta === "string") {
-          const bodyEl = roleBodyEls.get(msg.role);
-          if (!bodyEl) return; // 保底:理論上role_start一定先送到
-          for (const ch of msg.delta) {
-            queue.push({ ch, el: bodyEl });
-          }
-        }
-        // role_done 只是給後端內部組整合提示語用,文字本身已經透過delta
-        // 進到佇列了,前端不用再另外處理。
-      }
-
-      const pump = (async () => {
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            lineBuffer += decoder.decode(value, { stream: true });
-            let idx;
-            while ((idx = lineBuffer.indexOf("\n")) !== -1) {
-              handleLine(lineBuffer.slice(0, idx));
-              lineBuffer = lineBuffer.slice(idx + 1);
-            }
-          }
-          if (lineBuffer) handleLine(lineBuffer);
-        } catch (err) {
-          if (err.name !== "AbortError") throw err;
-        } finally {
-          streamDone = true;
-        }
-      })();
-
-      while (!streamDone || queue.length > 0) {
-        if (queue.length > 0) {
-          const { ch, el } = queue.shift();
-          el.textContent += ch;
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-        }
-        await new Promise((r) => setTimeout(r, 12));
-      }
-      await pump;
-
-      const tokenCounterEl = document.createElement("div");
-      tokenCounterEl.className = "token-counter";
-      tokenCounterEl.textContent = formatElapsedTokens(Date.now() - elapsedStartTime, finalTokenCount || 0);
-      messagesEl.appendChild(tokenCounterEl);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-
-      const integrationBodyEl = roleBodyEls.get("integration");
-      return integrationBodyEl ? integrationBodyEl.textContent : "";
-    }
-
-    // 把文字一個字一個字打進指定的訊息元素裡,固定節奏顯示,
-    // 不管文字是一次到齊(Vercel 的 JSON 回應)還是分批到齊(本機串流),
-    // 畫面上看起來都會是穩定的打字機效果。
-    function typeOutText(el, text, delayMs = 12, signal = null) {
-      return new Promise((resolve) => {
-        let i = 0;
-        function step() {
-          // 打字動畫進行中被按下停止,直接顯示目前已經打出來的部分就好,
-          // 不用把剩下的文字硬吐完。
-          if (signal && signal.aborted) {
-            resolve();
-            return;
-          }
-          if (i < text.length) {
-            el.textContent += text[i];
-            i++;
-            messagesEl.scrollTop = messagesEl.scrollHeight;
-            setTimeout(step, delayMs);
-          } else {
-            resolve();
-          }
-        }
-        step();
-      });
-    }
-
-    // 使用者問「現在幾點」時,在回覆文字上方插入一張時鐘卡片(Rectangle 7),
-    // 顯示即時更新的 HH:MM:SS,讓回覆不只是一句話,而是像小工具一樣。
-    function renderTimeCard() {
-      const card = document.createElement("div");
-      card.className = "time-card";
-
-      const display = document.createElement("span");
-      display.className = "time-card-display";
-      card.appendChild(display);
-
-      // 垂直滑動開關:只有這個開關能點/拖曳,不是整張卡片。
-      const switchEl = document.createElement("div");
-      switchEl.className = "time-card-switch";
-      switchEl.title = "點一下或拖曳切換 12 / 24 小時制";
-      const thumb = document.createElement("div");
-      thumb.className = "time-card-switch-thumb";
-      switchEl.appendChild(thumb);
-      card.appendChild(switchEl);
-
-      const label = document.createElement("span");
-      label.className = "time-card-switch-label";
-      card.appendChild(label);
-
-      messagesEl.appendChild(card);
-
-      // 預設 12 小時制,點開關切換成 24 小時制,再點一次切回去。
-      let use24Hour = false;
-      const pad = (n) => String(n).padStart(2, "0");
-
-      function render() {
-        switchEl.classList.toggle("is-24h", use24Hour);
-        label.textContent = use24Hour ? "24小時制" : "12小時制";
-      }
-
-      function tick() {
-        const now = new Date();
-        const seconds = pad(now.getSeconds());
-        if (use24Hour) {
-          display.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${seconds}`;
-        } else {
-          const hour12 = now.getHours() % 12 || 12;
-          display.textContent = `${pad(hour12)}:${pad(now.getMinutes())}:${seconds}`;
-        }
-      }
-      render();
-      tick();
-      setInterval(tick, 1000);
-
-      // 滑塊可以直接拖曳,放開時依最後停的位置吸附到12/24小時制;
-      // 單純點一下(沒有拖曳位移)效果等同直接觸發一次吸附判斷,
-      // 所以不需要另外寫一個點擊事件。
-      const THUMB_TOP_MIN = 1;   // 12小時制(靠上)
-      const THUMB_TOP_MAX = 31;  // 24小時制(靠下)
-      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-
-      let dragging = false;
-      let trackTop = 0;
-
-      function onPointerDown(e) {
-        dragging = true;
-        trackTop = switchEl.getBoundingClientRect().top;
-        thumb.style.transition = "none";
-        switchEl.setPointerCapture(e.pointerId);
-        onPointerMove(e);
-      }
-
-      function onPointerMove(e) {
-        if (!dragging) return;
-        const y = e.clientY - trackTop - thumb.offsetHeight / 2;
-        thumb.style.top = `${clamp(y, THUMB_TOP_MIN, THUMB_TOP_MAX)}px`;
-      }
-
-      function onPointerUp() {
-        if (!dragging) return;
-        dragging = false;
-        const droppedTop = parseFloat(thumb.style.top || THUMB_TOP_MIN);
-        thumb.style.transition = "";
-        thumb.style.top = "";
-        use24Hour = droppedTop > (THUMB_TOP_MIN + THUMB_TOP_MAX) / 2;
-        render();
-        tick();
-      }
-
-      switchEl.addEventListener("pointerdown", onPointerDown);
-      switchEl.addEventListener("pointermove", onPointerMove);
-      switchEl.addEventListener("pointerup", onPointerUp);
-      switchEl.addEventListener("pointercancel", onPointerUp);
-
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    // 還沒有任何訊息時,把輸入框往上移到畫面偏中央的位置(比照設計稿 Rectangle 12),
-    // 送出第一則訊息後,再讓它滑動回到底部(比照設計稿 Rectangle 13)。
-    const CENTERED_VERTICAL_RATIO = 720 / 1440; // Rectangle 12 垂直中心 / 畫布高度(top:655 之後剛好是畫面正中央)
-
-    function centerComposerIfEmpty() {
-      if (messagesEl.children.length > 0) return;
-      form.style.transition = "none";
-      form.style.transform = "translateY(0px)";
-      // 用膠囊本身(.composer-pill)的中心點來對齊,而不是整個 form 的中心點,
-      // 因為 form 裡面還包含下方的快速提示按鈕列,用 form 整體的中心點會算偏。
-      const rect = document.querySelector(".composer-pill").getBoundingClientRect();
-      const currentCenterY = rect.top + rect.height / 2;
-      const targetCenterY = window.innerHeight * CENTERED_VERTICAL_RATIO;
-      const delta = targetCenterY - currentCenterY;
-      // 關鍵順序:transition 仍是 none 的狀態下先把 transform 套到最終位置,
-      // 這樣「跳到中間」這個動作本身不會被動畫包住,
-      // 強制 reflow 讓瀏覽器把這個瞬間跳動畫面畫出來之後,才把 transition 復原,
-      // 讓「復原 transition」這件事只影響之後(送出第一則訊息)的變化。
-      form.style.transform = `translateY(${delta}px)`;
-      void form.offsetHeight;
-      form.style.transition = "";
-    }
-
-    function slideComposerToBottom() {
-      form.style.transform = "translateY(0px)";
-      // 輸入框已經滑到底部,跟訊息區不會再視覺重疊,不需要再讓訊息區
-      // 滑鼠穿透,改回 auto 讓滾輪/觸控可以正常在訊息區滾動。
-      messagesEl.style.pointerEvents = "auto";
-      // 標題文字和快速提示按鈕只在還沒開始對話時出現,送出第一則訊息後
-      // 平滑收合(透明度 + 高度 + margin 一起動畫),避免版面高度瞬間跳動造成畫面抖動。
-      composerHeading.style.opacity = "0";
-      composerHeading.style.maxHeight = "0px";
-      composerHeading.style.marginBottom = "0px";
-      quickActions.style.opacity = "0";
-      quickActions.style.maxHeight = "0px";
-      quickActions.style.marginTop = "0px";
-
-      // 動畫結束後徹底移出版面(display:none),避免留下 0 高度的空殼元素。
-      // 用 transitionend 抓精確時機,並保留一個跟 CSS transition 秒數一致的
-      // 備援 timeout,避免極少數瀏覽器情境(例如分頁在背景)transitionend 沒觸發時卡住。
-      let collapsed = false;
-      function collapseQuickStart() {
-        if (collapsed) return;
-        collapsed = true;
-        composerHeading.style.display = "none";
-        quickActions.style.display = "none";
-      }
-      composerHeading.addEventListener("transitionend", collapseQuickStart, { once: true });
-      setTimeout(collapseQuickStart, 350);
-    }
-
-    // 立刻同步執行(不等 load 事件),避免先在底部畫面停留一下才跳到中間、
-    // 看起來像多了一次「往上滑」的動作。使用者只會看到它一開始就在中間位置。
-    centerComposerIfEmpty();
-    window.addEventListener("resize", centerComposerIfEmpty);
-
-    // Enter 送出,Shift+Enter 換行
-    textarea.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        form.requestSubmit();
-      }
-    });
-
-    form.addEventListener("submit", async (e) => {
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 基本設定 ================= */
+const BRAND = "NEXUXAI";
+const API = location.protocol === "file:" ? "http://127.0.0.1:8790" : "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const LOGO = `<svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5l14 14V5"/><circle cx="5" cy="5" r="1.2" fill="#fff"/><circle cx="19" cy="19" r="1.2" fill="#fff"/></svg>`;
+["brandLogo", "heroLogo"].forEach((id) => $(id).innerHTML = LOGO);
+document.title = BRAND; $("brandName").textContent = BRAND;
+
+const ICON = {
+  copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  redo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>',
+  up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>',
+  down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 14V3h3v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/></svg>',
+  edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  pen: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  send: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+};
+
+const SUGGEST = [
+  ["程式", "用 Python 寫一個函式，判斷一個整數是不是質數"],
+  ["網頁", "做一個藍色主題的計數器網頁，有加一、減一和歸零按鈕"],
+  ["知識", "為什麼天空是藍色的？"],
+  ["聊天", "我今天好累"],
+  ["SQL", "資料表 students(name TEXT, class TEXT, score INTEGER)，請寫 SQL：找出分數大於 80 的學生"],
+  ["觀念", "什麼是遞迴？"],
+];
+$("cards").innerHTML = SUGGEST.map(([k, q]) => `<div class="card" data-q="${esc(q)}"><div class="k">${k}</div><div class="q">${esc(q)}</div></div>`).join("");
+
+/* ================= 設定與儲存 ================= */
+const DEF = { temp: 0.3, topP: 0.9, topK: 40, max: 400, ctx: "1", theme: "auto", font: "15.5px", type: "1", side: "1" };
+const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("nx.settings") || "{}"));
+const saveS = () => localStorage.setItem("nx.settings", JSON.stringify(S));
+let convs = JSON.parse(localStorage.getItem("nx.convs") || "[]");   // [{id,title,created,updated,messages:[{role,content,meta,fb}]}]
+let curId = localStorage.getItem("nx.cur") || null;
+const saveC = () => { localStorage.setItem("nx.convs", JSON.stringify(convs)); localStorage.setItem("nx.cur", curId || ""); };
+const cur = () => convs.find((c) => c.id === curId);
+
+function applyLook() {
+  const dark = S.theme === "dark" || (S.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.style.setProperty("--fs", S.font);
+  document.body.classList.toggle("side-closed", S.side === "0" || (innerWidth <= 860 && !applyLook.opened));
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyLook);
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1500);
+}
+
+/* ================= 語法上色 + IDE（沿用舊版） ================= */
+const LANG_ALIAS = { py: "python", python: "python", js: "javascript", javascript: "javascript", node: "javascript",
+                     html: "html", htm: "html", xml: "html", css: "css", json: "javascript", ts: "javascript" };
+const RULES = {
+  python: [
+    ["tk-com", /#[^\n]*/],
+    ["tk-str", /[rbfu]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/],
+    ["tk-kw", /\b(?:def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|raise|lambda|None|True|False|pass|break|continue|yield|global|nonlocal|is|del|assert|async|await|self)\b/],
+    ["tk-bi", /\b(?:print|len|range|int|str|float|list|dict|set|tuple|sum|min|max|sorted|enumerate|zip|map|filter|open|input|abs|round|isinstance|super|type)\b(?=\s*\()/],
+    ["tk-fn", /\b[A-Za-z_]\w*(?=\s*\()/],
+    ["tk-num", /\b\d[\d_]*(?:\.\d+)?\b/],
+  ],
+  javascript: [
+    ["tk-com", /\/\/[^\n]*|\/\*[\s\S]*?\*\//],
+    ["tk-str", /`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/],
+    ["tk-kw", /\b(?:function|return|if|else|for|while|of|in|const|let|var|new|class|extends|import|export|from|default|try|catch|finally|throw|async|await|true|false|null|undefined|this|typeof|break|continue|switch|case)\b/],
+    ["tk-bi", /\b(?:console|document|window|Math|JSON|Array|Object|String|Number|Set|Map|Promise)\b/],
+    ["tk-fn", /\b[A-Za-z_$][\w$]*(?=\s*\()/],
+    ["tk-num", /\b\d+(?:\.\d+)?\b/],
+  ],
+  css: [
+    ["tk-com", /\/\*[\s\S]*?\*\//],
+    ["tk-str", /"[^"\n]*"|'[^'\n]*'/],
+    ["tk-attr", /[\w-]+(?=\s*:(?!:))/],
+    ["tk-num", /#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|fr|deg)?\b/],
+    ["tk-kw", /@[\w-]+|!important/],
+    ["tk-tag", /[.#]?[A-Za-z_][\w-]*(?=[^{}]*\{)/],
+  ],
+  html: [
+    ["tk-com", /<!--[\s\S]*?-->/],
+    ["tk-tag", /<\/?[A-Za-z][\w-]*|\/?>|<!DOCTYPE[^>]*>/],
+    ["tk-str", /"[^"]*"|'[^']*'/],
+    ["tk-attr", /\b[\w-]+(?==)/],
+  ],
+};
+const COMPILED = {};
+for (const [lang, rules] of Object.entries(RULES)) {
+  COMPILED[lang] = { classes: rules.map((r) => r[0]), re: new RegExp(rules.map((r) => "(" + r[1].source + ")").join("|"), "g") };
+}
+function highlight(code, lang) {
+  const c = COMPILED[lang];
+  if (!c) return esc(code);
+  let out = "", last = 0;
+  c.re.lastIndex = 0;
+  for (const m of code.matchAll(c.re)) {
+    if (!m[0]) continue;
+    out += esc(code.slice(last, m.index));
+    const gi = m.slice(1).findIndex((g) => g !== undefined);
+    out += `<span class="${c.classes[gi]}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(code.slice(last));
+}
+const FILE_NAME = { python: "main.py", javascript: "script.js", html: "index.html", css: "style.css" };
+function makeIDE(code, rawLang) {
+  const lang = LANG_ALIAS[(rawLang || "").toLowerCase()] || (rawLang ? rawLang.toLowerCase() : "");
+  const runnable = ["html", "css", "javascript"].includes(lang);
+  const box = document.createElement("div");
+  box.className = "ide";
+  box.innerHTML = `
+    <div class="ide-bar">
+      <span class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+      <span class="name">${esc(FILE_NAME[lang] || (lang ? "code." + lang : "code.txt"))}<span class="edited">● 已修改</span></span>
+      <button data-act="copy">複製</button>
+      <button data-act="download">下載</button>
+      <button data-act="revert" title="還原成模型原本的輸出">還原</button>
+      ${runnable ? '<button data-act="run" class="run">▶ 執行</button>' : ""}
+    </div>
+    <div class="ide-scroll"><div class="ide-inner">
+      <div class="gutter"></div>
+      <div class="code-area"><pre></pre><textarea spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea></div>
+    </div></div>
+    <div class="preview"><div class="preview-bar"><span>預覽（沙盒執行，不能存取你的電腦）</span><button data-act="close">關閉</button></div><iframe sandbox="allow-scripts allow-modals allow-forms"></iframe></div>`;
+  const ta = box.querySelector("textarea"), pre = box.querySelector("pre"), gutter = box.querySelector(".gutter");
+  const original = code.replace(/\n$/, "");
+  ta.value = original;
+  function refresh() {
+    const v = ta.value;
+    pre.innerHTML = highlight(v, lang) + "\n";
+    gutter.textContent = Array.from({ length: v.split("\n").length }, (_, i) => i + 1).join("\n");
+    box.classList.toggle("dirty", v !== original);
+  }
+  ta.addEventListener("input", refresh);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
       e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(en);
+      ta.selectionStart = ta.selectionEnd = s + 4; refresh();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const s = ta.selectionStart, lineStart = ta.value.lastIndexOf("\n", s - 1) + 1;
+      let indent = ta.value.slice(lineStart, s).match(/^[ \t]*/)[0];
+      if (/[:{\[(]\s*$/.test(ta.value.slice(lineStart, s))) indent += "    ";
+      ta.value = ta.value.slice(0, s) + "\n" + indent + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = s + 1 + indent.length; refresh();
+    }
+  });
+  box.querySelector(".ide-bar").addEventListener("click", async (e) => {
+    const act = e.target.dataset.act;
+    if (act === "copy") { await copyText(ta.value); }
+    else if (act === "download") { download(FILE_NAME[lang] || "code.txt", ta.value + "\n"); }
+    else if (act === "revert") { ta.value = original; refresh(); toast("已還原"); }
+    else if (act === "run") { runPreview(box, ta.value, lang); }
+  });
+  box.querySelector("[data-act=close]").onclick = () => box.querySelector(".preview").classList.remove("open");
+  refresh();
+  return box;
+}
+function runPreview(box, code, lang) {
+  let doc = code;
+  if (lang === "css") {
+    doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${code}</style></head><body>
+      <div class="parent"><div class="box card item">預覽元素</div></div><h1>標題</h1><p>段落文字</p><button class="btn">按鈕</button></body></html>`;
+  } else if (lang === "javascript") {
+    const safe = code.replace(/<\/script/gi, "<\\/script");
+    doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font:13px Consolas,monospace;margin:10px}
+      .l{white-space:pre-wrap;border-bottom:1px solid #eee;padding:2px 0}.e{color:#c00}</style></head><body><div id="out"></div><script>
+      const out=document.getElementById("out");
+      const fmt=(a)=>a.map(x=>typeof x==="string"?x:JSON.stringify(x)).join(" ");
+      const add=(t,c)=>{const d=document.createElement("div");d.className="l "+(c||"");d.textContent=t;out.appendChild(d);};
+      console.log=(...a)=>add(fmt(a));console.error=(...a)=>add(fmt(a),"e");
+      window.onerror=(m,s,l)=>{add("錯誤："+m+"（第 "+l+" 行）","e");};
+      <\/script><script>${safe}<\/script><script>if(!out.children.length)add("（程式執行完畢，沒有 console.log 輸出）");<\/script></body></html>`;
+  }
+  const pv = box.querySelector(".preview");
+  pv.querySelector("iframe").srcdoc = doc;
+  pv.classList.add("open");
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("已複製");
+}
+function download(name, text, type = "text/plain") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
-      // 生成中(送出按鈕顯示停止圖示)再按一次,代表要中止目前的生成,
-      // 而不是送出新訊息。
-      if (activeAbortController) {
-        activeAbortController.abort();
-        return;
-      }
+/* ================= Markdown（輕量、安全：先跳脫再轉換） ================= */
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function mdBlock(text) {
+  const lines = text.split("\n"), out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,3})\s+(.*)/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
+    if (/^(-{3,}|\*{3,})$/.test(l.trim())) { out.push("<hr>"); i++; continue; }
+    if (/^\s*>/.test(l)) { const b = []; while (i < lines.length && /^\s*>/.test(lines[i])) b.push(lines[i++].replace(/^\s*>\s?/, "")); out.push(`<blockquote>${b.map(inline).join("<br>")}</blockquote>`); continue; }
+    if (/^\s*[-*+]\s+/.test(l)) { const b = []; while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) b.push(lines[i++].replace(/^\s*[-*+]\s+/, "")); out.push(`<ul>${b.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`); continue; }
+    if (/^\s*\d+[.)]\s+/.test(l)) { const b = []; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) b.push(lines[i++].replace(/^\s*\d+[.)]\s+/, "")); out.push(`<ol>${b.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`); continue; }
+    if (/^\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+      const row = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const head = row(l); i += 2; const body = [];
+      while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) body.push(row(lines[i++]));
+      out.push(`<table><tr>${head.map((h) => `<th>${inline(h)}</th>`).join("")}</tr>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</table>`);
+      continue;
+    }
+    const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\|)/.test(lines[i])) p.push(lines[i++]);
+    if (!p.length) p.push(lines[i++]);
+    out.push(`<p>${p.map(inline).join("<br>")}</p>`);
+  }
+  return out.join("");
+}
+function renderContent(el, text) {
+  el.innerHTML = "";
+  const re = /```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;   // 沒有收尾的 ``` 也當程式碼（模型可能被截斷）
+  let last = 0;
+  const addMd = (t) => { t = t.replace(/^\n+|\n+$/g, ""); if (!t) return; const d = document.createElement("div"); d.className = "md"; d.innerHTML = mdBlock(t); el.appendChild(d); };
+  for (const m of text.matchAll(re)) { addMd(text.slice(last, m.index)); el.appendChild(makeIDE(m[2], m[1])); last = m.index + m[0].length; }
+  addMd(text.slice(last));
+}
 
-      const prompt = textarea.value.trim();
-      if (!prompt) return;
+/* ================= 側邊欄：對話清單 ================= */
+function groupOf(ts) {
+  const d = new Date(ts), now = new Date(), day = 864e5;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (ts >= start) return "今天";
+  if (ts >= start - day) return "昨天";
+  if (ts >= start - 7 * day) return "過去 7 天";
+  return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`;
+}
+function renderList() {
+  const q = $("search").value.trim().toLowerCase();
+  const list = convs.filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)))
+                    .sort((a, b) => b.updated - a.updated);
+  const box = $("convList");
+  if (!list.length) { box.innerHTML = `<div class="side-empty">${q ? "找不到符合的對話" : "還沒有對話，開始問第一個問題吧"}</div>`; return; }
+  let html = "", lastG = "";
+  for (const c of list) {
+    const g = groupOf(c.updated);
+    if (g !== lastG) { html += `<div class="conv-group">${g}</div>`; lastG = g; }
+    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}"><span class="t">${esc(c.title)}</span>
+      <span class="acts"><button class="icon-btn" data-a="rename" title="重新命名">${ICON.pen}</button><button class="icon-btn" data-a="del" title="刪除">${ICON.trash}</button></span></div>`;
+  }
+  box.innerHTML = html;
+}
+$("convList").addEventListener("click", (e) => {
+  const row = e.target.closest(".conv"); if (!row) return;
+  const id = row.dataset.id, a = e.target.closest("[data-a]")?.dataset.a;
+  const c = convs.find((x) => x.id === id);
+  if (a === "del") {
+    if (!confirm(`刪除「${c.title}」？`)) return;
+    convs = convs.filter((x) => x.id !== id);
+    if (curId === id) curId = null;
+    saveC(); renderList(); renderThread(); return;
+  }
+  if (a === "rename") {
+    const t = row.querySelector(".t"); const inp = document.createElement("input"); inp.value = c.title; t.replaceWith(inp); inp.focus(); inp.select();
+    const done = () => { c.title = inp.value.trim() || c.title; saveC(); renderList(); renderThread(); };
+    inp.onkeydown = (ev) => { if (ev.key === "Enter") done(); if (ev.key === "Escape") renderList(); };
+    inp.onblur = done; return;
+  }
+  curId = id; saveC(); renderList(); renderThread();
+  if (innerWidth <= 860) closeSide();
+});
+$("search").oninput = renderList;
 
-      const isFirstMessage = messagesEl.children.length === 0;
+/* ================= 對話區 ================= */
+function fmtMeta(meta) { return meta ? `${meta.sec.toFixed(1)} 秒・${meta.chars} 字` : ""; }
+function aiTurn(msg, idx, isLast) {
+  const t = document.createElement("div");
+  t.className = "turn ai" + (isLast ? " last" : "");
+  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body"><div class="content"></div>
+    <div class="msg-acts">
+      <button class="icon-btn" data-a="copy" title="複製">${ICON.copy}</button>
+      <button class="icon-btn" data-a="regen" title="重新生成">${ICON.redo}</button>
+      <button class="icon-btn${msg.fb === 1 ? " on" : ""}" data-a="up" title="好回答">${ICON.up}</button>
+      <button class="icon-btn${msg.fb === -1 ? " on" : ""}" data-a="down" title="不好的回答">${ICON.down}</button>
+      <span class="meta">${fmtMeta(msg.meta)}</span></div></div>`;
+  t.dataset.idx = idx;
+  if (msg.error) t.querySelector(".content").innerHTML = `<div class="err-box">${esc(msg.content)}</div>`;
+  else renderContent(t.querySelector(".content"), msg.content);
+  return t;
+}
+function userTurn(msg, idx) {
+  const t = document.createElement("div");
+  t.className = "turn user"; t.dataset.idx = idx;
+  t.innerHTML = `<div class="bubble"></div><div class="msg-acts">
+    <button class="icon-btn" data-a="copy" title="複製">${ICON.copy}</button>
+    <button class="icon-btn" data-a="edit" title="編輯後重新送出">${ICON.edit}</button></div>`;
+  t.querySelector(".bubble").textContent = msg.content;
+  return t;
+}
+function renderThread() {
+  const c = cur(), th = $("thread");
+  th.innerHTML = "";
+  const empty = !c || !c.messages.length;
+  document.body.classList.toggle("empty", empty);
+  $("hero").style.display = empty ? "" : "none";
+  $("convTitle").textContent = c && !empty ? c.title : "";
+  if (empty) return;
+  c.messages.forEach((m, i) => th.appendChild(m.role === "user" ? userTurn(m, i) : aiTurn(m, i, i === c.messages.length - 1)));
+  scrollBottom(false);
+}
+$("thread").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-a]"); if (!btn || busy) return;
+  const turn = btn.closest(".turn"), idx = +turn.dataset.idx, c = cur(), m = c.messages[idx], a = btn.dataset.a;
+  if (a === "copy") return copyText(m.content);
+  if (a === "up" || a === "down") {
+    const v = a === "up" ? 1 : -1;
+    m.fb = m.fb === v ? 0 : v;
+    const q = c.messages[idx - 1]?.content || "";
+    const fb = JSON.parse(localStorage.getItem("nx.feedback") || "[]").filter((f) => !(f.conv === c.id && f.idx === idx));
+    if (m.fb) fb.push({ conv: c.id, idx, rating: m.fb, prompt: q, reply: m.content, time: new Date().toISOString(), settings: { temp: S.temp, topP: S.topP, topK: S.topK } });
+    localStorage.setItem("nx.feedback", JSON.stringify(fb));
+    saveC(); renderThread(); toast(m.fb ? "已記錄回饋，可在設定匯出" : "已取消回饋"); return;
+  }
+  if (a === "regen") { c.messages.splice(idx); saveC(); renderThread(); return generate(); }
+  if (a === "edit") {
+    const box = document.createElement("div"); box.className = "edit-box";
+    box.innerHTML = `<textarea></textarea><div class="row"><button class="btn" data-x="cancel">取消</button><button class="btn primary" data-x="ok">送出</button></div>`;
+    const ta = box.querySelector("textarea"); ta.value = m.content;
+    turn.replaceChildren(box); ta.focus(); autoGrow(ta);
+    ta.oninput = () => autoGrow(ta);
+    box.onclick = (ev) => {
+      const x = ev.target.dataset.x;
+      if (x === "cancel") renderThread();
+      if (x === "ok" && ta.value.trim()) { c.messages.splice(idx); saveC(); send(ta.value.trim()); }
+    };
+  }
+});
 
-      // 送出前先把「目前為止」的歷史記下來,不包含這一句新輸入,
-      // 這樣後端才能分清楚「已經聊過的內容」跟「這次的新問題」。
-      const historyForRequest = conversationHistory.slice();
+/* ================= 送出與生成 ================= */
+let busy = false, ctrl = null;
+const input = $("input"), sendBtn = $("send");
+function autoGrow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 240) + "px"; }
+function updateSend() {
+  sendBtn.classList.toggle("stop", busy);
+  sendBtn.innerHTML = busy ? ICON.stop : ICON.send;
+  sendBtn.title = busy ? "停止（Esc）" : "送出";
+  sendBtn.disabled = !busy && !input.value.trim();
+  const n = input.value.length; $("charHint").textContent = n > 0 ? `${n} 字` : "";
+}
+input.addEventListener("input", () => { autoGrow(input); updateSend(); });
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) send(input.value.trim()); }
+});
+sendBtn.onclick = () => busy ? stop() : send(input.value.trim());
+function stop() { ctrl?.abort(); }
+function newConv(firstText) {
+  const c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: firstText.replace(/\s+/g, " ").slice(0, 28) || "新對話",
+              created: Date.now(), updated: Date.now(), messages: [] };
+  convs.push(c); curId = c.id; return c;
+}
+function send(text) {
+  if (!text || busy) return;
+  const c = cur() || newConv(text);
+  c.messages.push({ role: "user", content: text });
+  c.updated = Date.now();
+  input.value = ""; autoGrow(input);
+  saveC(); renderList(); renderThread(); generate();
+}
+async function generate() {
+  const c = cur(); if (!c) return;
+  busy = true; updateSend();
+  const th = $("thread");
+  th.querySelectorAll(".turn.last").forEach((x) => x.classList.remove("last"));
+  const t = document.createElement("div");
+  t.className = "turn ai last";
+  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body"><div class="content"><div class="thinking"><i></i><i></i><i></i></div></div></div>`;
+  th.appendChild(t); scrollBottom(true);
+  const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m) => !m.error).map(({ role, content }) => ({ role, content }));
+  ctrl = new AbortController();
+  const t0 = performance.now();
+  let msg;
+  try {
+    const r = await fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
+      body: JSON.stringify({ history: hist, temperature: +S.temp, top_p: +S.topP, top_k: +S.topK, max_new_tokens: +S.max }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+    const reply = j.reply || "（模型沒有產生任何文字）";
+    msg = { role: "assistant", content: reply, meta: { sec: (performance.now() - t0) / 1000, chars: reply.length } };
+    if (S.type === "1") await typeOut(t.querySelector(".content"), reply);
+  } catch (err) {
+    const aborted = err.name === "AbortError";
+    msg = { role: "assistant", error: true, content: aborted ? "已停止產生。" : "發生錯誤：" + err.message + "（請確認本機模型伺服器有在執行）" };
+  }
+  c.messages.push(msg); c.updated = Date.now();
+  busy = false; ctrl = null; updateSend();
+  saveC(); renderList(); renderThread(); input.focus();
+}
+function typeOut(el, text) {
+  // 只是顯示效果：完整回答已經產生好，逐段顯示出來
+  return new Promise((resolve) => {
+    let i = 0; const step = Math.max(2, Math.round(text.length / 120));
+    const tick = () => {
+      if (ctrl?.signal.aborted) return resolve();
+      i = Math.min(text.length, i + step);
+      el.innerHTML = `<div class="md caret">${esc(text.slice(0, i)).replace(/\n/g, "<br>")}</div>`;
+      scrollBottom(false, true);
+      if (i < text.length) setTimeout(tick, 16); else resolve();
+    };
+    tick();
+  });
+}
 
-      // 判斷要不要走拼豆對照圖這條路,要在附件被 clearAttachment() 清掉
-      // 之前先記錄下來,不然送出後圖片就沒了。
-      const beadRequest = isBeadPatternRequest(prompt);
-      const sourceImageForBead = attachedImageDataUrl;
+/* ================= 捲動 ================= */
+const scroller = $("scroller");
+function nearBottom() { return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120; }
+function scrollBottom(smooth, onlyIfNear) {
+  if (onlyIfNear && !nearBottom()) return;
+  scroller.style.scrollBehavior = smooth ? "smooth" : "auto";
+  scroller.scrollTop = scroller.scrollHeight;
+}
+scroller.addEventListener("scroll", () => $("toBottom").classList.toggle("show", !nearBottom() && !document.body.classList.contains("empty")));
+$("toBottom").onclick = () => scrollBottom(true);
+$("cards").onclick = (e) => { const c = e.target.closest(".card"); if (c) send(c.dataset.q); };
 
-      addMessage(prompt, "user");
-      conversationHistory.push({ role: "user", text: prompt });
-      textarea.value = "";
-      clearAttachment();
-      sendBtn.classList.add("generating");
-      sendBtn.setAttribute("aria-label", "停止生成");
-      activeAbortController = new AbortController();
+/* ================= 側邊欄開關、新對話、匯出 ================= */
+function closeSide() { applyLook.opened = false; S.side = innerWidth <= 860 ? S.side : "0"; saveS(); document.body.classList.add("side-closed"); }
+function openSide() { applyLook.opened = true; if (innerWidth > 860) { S.side = "1"; saveS(); } document.body.classList.remove("side-closed"); }
+$("closeSide").onclick = closeSide; $("openSide").onclick = () => document.body.classList.contains("side-closed") ? openSide() : closeSide();
+$("scrim").onclick = closeSide;
+function newChat() { if (busy) return; curId = null; saveC(); renderList(); renderThread(); input.focus(); if (innerWidth <= 860) closeSide(); }
+$("newChat").onclick = newChat;
+$("exportBtn").onclick = () => {
+  const c = cur(); if (!c) return toast("目前沒有對話可以匯出");
+  const md = `# ${c.title}\n\n` + c.messages.map((m) => `**${m.role === "user" ? "使用者" : BRAND}：**\n\n${m.content}\n`).join("\n---\n\n");
+  download(`${c.title.slice(0, 20)}.md`, md, "text/markdown");
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if ($("modalBg").classList.contains("open")) closeSettings(); else if (busy) stop(); }
+  if (e.ctrlKey && e.shiftKey && (e.key === "O" || e.key === "o")) { e.preventDefault(); newChat(); }
+});
 
-      if (isFirstMessage) {
-        slideComposerToBottom();
-      }
+/* ================= 設定視窗 ================= */
+const PRESET = { exact: { temp: 0, topP: 0.9, topK: 40 }, balance: { temp: 0.3, topP: 0.9, topK: 40 }, creative: { temp: 0.8, topP: 0.95, topK: 60 } };
+function syncSettingsUI() {
+  $("sTemp").value = S.temp; $("vTemp").textContent = (+S.temp).toFixed(2);
+  $("sTopP").value = S.topP; $("vTopP").textContent = (+S.topP).toFixed(2);
+  $("sTopK").value = S.topK; $("vTopK").textContent = S.topK;
+  $("sMax").value = S.max; $("vMax").textContent = S.max + " tokens";
+  for (const [seg, key] of [["segCtx", "ctx"], ["segTheme", "theme"], ["segFont", "font"], ["segType", "type"]])
+    $(seg).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(S[key])));
+  const mode = +S.temp <= 0.1 ? "精準" : +S.temp >= 0.7 ? "創意" : "平衡";
+  $("quickTemp").textContent = `◎ ${mode}・溫度 ${(+S.temp).toFixed(2)}`;
+  $("quickLen").textContent = `≡ 最長 ${S.max}`;
+  $("fbCount").textContent = JSON.parse(localStorage.getItem("nx.feedback") || "[]").length;
+}
+[["sTemp", "temp"], ["sTopP", "topP"], ["sTopK", "topK"], ["sMax", "max"]].forEach(([id, k]) =>
+  $(id).oninput = () => { S[k] = +$(id).value; saveS(); syncSettingsUI(); });
+for (const [seg, key] of [["segCtx", "ctx"], ["segTheme", "theme"], ["segFont", "font"], ["segType", "type"]])
+  $(seg).onclick = (e) => { if (!e.target.dataset.v) return; S[key] = e.target.dataset.v; saveS(); applyLook(); syncSettingsUI(); };
+document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => { Object.assign(S, PRESET[b.dataset.preset]); saveS(); syncSettingsUI(); toast("已套用：" + b.textContent); });
+$("quickTemp").onclick = () => { const order = ["exact", "balance", "creative"]; const curP = +S.temp <= 0.1 ? 0 : +S.temp >= 0.7 ? 2 : 1;
+  Object.assign(S, PRESET[order[(curP + 1) % 3]]); saveS(); syncSettingsUI(); };
+$("quickLen").onclick = () => { const order = [200, 400, 800]; S.max = order[(order.indexOf(+S.max) + 1) % 3] || 400; saveS(); syncSettingsUI(); };
+$("themeBtn").onclick = () => { S.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; saveS(); applyLook(); syncSettingsUI(); };
+function openSettings() { syncSettingsUI(); $("modalBg").classList.add("open"); }
+function closeSettings() { $("modalBg").classList.remove("open"); }
+$("openSettings").onclick = openSettings; $("closeSettings").onclick = closeSettings;
+$("modalBg").onclick = (e) => { if (e.target === $("modalBg")) closeSettings(); };
+$("tabs").onclick = (e) => {
+  const p = e.target.dataset.p; if (!p) return;
+  $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
+  document.querySelectorAll(".pane").forEach((x) => x.classList.toggle("on", x.id === "p-" + p));
+};
+$("exportFb").onclick = () => download("nexuxai_feedback.json", localStorage.getItem("nx.feedback") || "[]", "application/json");
+$("exportAll").onclick = () => download("nexuxai_conversations.json", JSON.stringify(convs, null, 1), "application/json");
+$("wipeAll").onclick = () => { if (!confirm("確定刪除所有對話？這個動作無法復原。")) return; convs = []; curId = null; saveC(); renderList(); renderThread(); toast("已刪除所有對話"); };
 
-      // 拼豆對照圖是完全獨立的一條路:打 /api/bead_pattern,不經過
-      // /api/generate、不用語言模型,回覆也是圖片+色號表而不是文字。
-      if (beadRequest) {
-        try {
-          const data = await requestBeadPattern(sourceImageForBead, DEFAULT_BEAD_GRID);
-          const resultEl = renderBeadResult(data, sourceImageForBead);
-          messagesEl.appendChild(resultEl);
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-          scrollMessagesToBottomAfterImage(resultEl);
-          conversationHistory.push({ role: "assistant", text: "(已產生拼豆對照圖)" });
-        } catch (err) {
-          addMessage(err.message || "拼豆對照圖產生失敗,請稍後再試一次。", "error");
-        } finally {
-          sendBtn.classList.remove("generating");
-          sendBtn.setAttribute("aria-label", "送出");
-          activeAbortController = null;
-          textarea.focus();
-        }
-        return;
-      }
+/* ================= 模型狀態 ================= */
+async function loadInfo() {
+  try {
+    const i = await (await fetch(API + "/api/info")).json();
+    $("dot").className = "dot on";
+    $("m1").textContent = `${BRAND} ${(i.params_M).toFixed ? i.params_M.toFixed(1) : i.params_M}M`;
+    $("m2").textContent = `第 ${i.step} 步・${i.device.toUpperCase()}・上下文 ${i.block_size}`;
+    $("modelBadge").textContent = `${i.params_M}M・${i.device.toUpperCase()}`;
+    const ck = (i.ckpt || "").split(/[\\/]/).slice(-2).join("/");
+    $("aboutKv").innerHTML = `<span>狀態</span><span>已連線</span><span>參數量</span><span>${i.params_M} M</span><span>訓練步數</span><span>${i.step}</span>
+      <span>上下文長度</span><span>${i.block_size} tokens</span><span>詞彙表</span><span>${i.vocab_size}</span><span>驗證損失</span><span>${(+i.best_val).toFixed(3)}</span>
+      <span>運算裝置</span><span>${i.device}</span><span>模型檔</span><span>${esc(ck)}</span>`;
+  } catch {
+    $("dot").className = "dot off";
+    $("m1").textContent = "未連線";
+    $("m2").textContent = "請執行「啟動NEXUX.bat」，每 3 秒自動重試";
+    $("modelBadge").textContent = "未連線";
+    setTimeout(loadInfo, 3000);
+  }
+}
 
-      // NexoraAI 團隊模式:composer 選了角色,改送 roleRequests(每個
-      // 角色完整的 id/label/icon/promptTemplate,不管預設還是自訂角色
-      // 都是同一種格式,包含使用者編輯過的內容)給後端,後端會用
-      // NDJSON 串流依序回傳每個角色的文字(見 server.py/api/generate.py
-      // 的 team_stream())。只支援own模型(切到其他provider時角色按鈕
-      // 已經被停用並清空選取,syncRoleSelectorWithProvider()),這裡
-      // 不用再另外判斷 provider。
-      if (selectedRoles.size > 0) {
-        const roleRequests = [...selectedRoles]
-          .map((id) => findRoleById(id))
-          .filter(Boolean)
-          .map((role) => ({ id: role.id, label: role.label, icon: role.icon, promptTemplate: role.promptTemplate }));
-        const teamStartTime = Date.now();
-        try {
-          // ---- Colab 模式:把角色 prompt 跟使用者訊息合在一起送出 ----
-          if (COLAB_API_URL) {
-            for (const role of roleRequests) {
-              const combinedPrompt = (role.promptTemplate || "").replace("{{input}}", prompt) || prompt;
-              const res = await fetch(COLAB_API_URL + "/api/chat", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "ngrok-skip-browser-warning": "1",
-                },
-                body: JSON.stringify({ prompt: combinedPrompt }),
-                signal: activeAbortController.signal,
-              });
-              const data = await res.json();
-              if (!res.ok || data.error) {
-                addMessage(data.error || `${role.icon} ${role.label} 回覆失敗`, "error");
-              } else {
-                const el = document.createElement("div");
-                el.className = "msg assistant";
-                messagesEl.appendChild(el);
-                const replyText = `${role.icon} ${role.label}\n${data.reply || "(無回覆)"}`;
-                await typeOutText(el, replyText, 12, activeAbortController.signal);
-                conversationHistory.push({ role: "assistant", text: replyText });
-                speakReply(data.reply || "");
-              }
-            }
-          }
-          // ---- 原本的 Vercel / 本機團隊模式 ----
-          else {
-          const res = await fetch("/api/generate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              prompt,
-              provider: "own",
-              roleRequests,
-              clientId: getClientId(),
-            }),
-            signal: activeAbortController.signal,
-          });
-          const contentType = res.headers.get("content-type") || "";
-          if (!res.ok || contentType.includes("application/json")) {
-            let errMsg = "團隊模式發生未知錯誤,請稍後再試。";
-            try {
-              const data = await res.json();
-              errMsg = data.error || errMsg;
-            } catch { /* 保底 */ }
-            addMessage(errMsg, "error");
-          } else {
-            const integrationText = await streamTeamReply(res, teamStartTime);
-            conversationHistory.push({ role: "assistant", text: integrationText });
-            speakReply(integrationText);
-            refreshQuotaDisplay();
-          }
-          } // end else (非 Colab)
-        } catch (err) {
-          if (err.name !== "AbortError") {
-            addMessage(COLAB_API_URL
-              ? "無法連線到 Colab 後端,請確認 ngrok 網址正確且 Colab 還在執行。"
-              : "無法連線到伺服器,請確認 server.py 是否正在執行。", "error");
-          }
-        } finally {
-          sendBtn.classList.remove("generating");
-          sendBtn.setAttribute("aria-label", "送出");
-          activeAbortController = null;
-          textarea.focus();
-        }
-        return;
-      }
-
-      try {
-        // ---- Colab 模式:直接 POST 到 ngrok,拿簡單 JSON 回來 ----
-        if (COLAB_API_URL) {
-          const res = await fetch(COLAB_API_URL + "/api/chat", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "ngrok-skip-browser-warning": "1",
-            },
-            body: JSON.stringify({ prompt }),
-            signal: activeAbortController.signal,
-          });
-          const data = await res.json();
-          if (!res.ok || data.error) {
-            addMessage(data.error || "Colab 後端回傳錯誤,請確認 Colab 是否還在執行。", "error");
-          } else {
-            const el = document.createElement("div");
-            el.className = "msg assistant";
-            messagesEl.appendChild(el);
-            const replyText = data.reply || "(模型沒有生成任何內容)";
-            await typeOutText(el, replyText, 12, activeAbortController.signal);
-            conversationHistory.push({ role: "assistant", text: replyText });
-            speakReply(replyText);
-            maybeOpenCodeEditorFromReply(replyText);
-          }
-        }
-        // ---- 原本的 Vercel / 本機模式(COLAB_API_URL 空字串時走這裡) ----
-        else {
-        const res = await fetch("/api/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt,
-            provider: providerSelect.value,
-            history: historyForRequest,
-            clientId: getClientId(),
-          }),
-          signal: activeAbortController.signal,
-        });
-
-        const contentType = res.headers.get("content-type") || "";
-
-        if (contentType.includes("application/json")) {
-          const data = await res.json();
-          if (!res.ok || data.error) {
-            addMessage(data.error || "發生未知錯誤,請稍後再試。", "error");
-          } else {
-            if (data.type === "time") {
-              renderTimeCard();
-            }
-            const el = document.createElement("div");
-            el.className = "msg assistant";
-            messagesEl.appendChild(el);
-            const replyText = data.reply || "(模型沒有生成任何內容)";
-            await typeOutText(el, replyText, 12, activeAbortController.signal);
-            conversationHistory.push({ role: "assistant", text: replyText });
-            speakReply(replyText);
-            maybeOpenCodeEditorFromReply(replyText);
-
-            if (data.type === "time") {
-              const now = new Date();
-              const period = now.getHours() < 12 ? "上午" : "下午";
-              const text24 = `現在是${period}${now.getHours()}點${now.getMinutes()}分。`;
-              let showing24 = false;
-              el.style.cursor = "pointer";
-              el.title = "點一下切換 12 / 24 小時制";
-              el.addEventListener("click", () => {
-                showing24 = !showing24;
-                el.textContent = showing24 ? text24 : replyText;
-              });
-            }
-          }
-        } else if (!res.ok) {
-          addMessage("發生未知錯誤,請稍後再試。", "error");
-        } else {
-          const el = document.createElement("div");
-          el.className = "msg assistant";
-          messagesEl.appendChild(el);
-
-          const streamStartTime = Date.now();
-          const tokenCounterEl = document.createElement("div");
-          tokenCounterEl.className = "token-counter";
-          tokenCounterEl.textContent = formatElapsedTokens(0, 0);
-          messagesEl.appendChild(tokenCounterEl);
-
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder("utf-8");
-          const queue = [];
-          let streamDone = false;
-          let lineBuffer = "";
-          let finalTokenCount = null;
-
-          function handleStreamLine(line) {
-            line = line.trim();
-            if (!line) return;
-            let msg;
-            try {
-              msg = JSON.parse(line);
-            } catch (err) {
-              queue.push(...line);
-              return;
-            }
-            if (msg.done) {
-              finalTokenCount = msg.total_tokens;
-              tokenCounterEl.textContent = formatElapsedTokens(Date.now() - streamStartTime, finalTokenCount);
-              refreshQuotaDisplay();
-            } else if (typeof msg.delta === "string") {
-              queue.push(...msg.delta);
-              if (typeof msg.n === "number") {
-                tokenCounterEl.textContent = formatElapsedTokens(Date.now() - streamStartTime, msg.n);
-              }
-            }
-          }
-
-          const pump = (async () => {
-            try {
-              while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                lineBuffer += decoder.decode(value, { stream: true });
-                let idx;
-                while ((idx = lineBuffer.indexOf("\n")) !== -1) {
-                  handleStreamLine(lineBuffer.slice(0, idx));
-                  lineBuffer = lineBuffer.slice(idx + 1);
-                }
-              }
-              if (lineBuffer) handleStreamLine(lineBuffer);
-            } catch (err) {
-              if (err.name !== "AbortError") throw err;
-            } finally {
-              streamDone = true;
-            }
-          })();
-
-          let received = "";
-          while (!streamDone || queue.length > 0) {
-            if (queue.length > 0) {
-              received += queue.shift();
-              el.textContent = received;
-              messagesEl.scrollTop = messagesEl.scrollHeight;
-            }
-            await new Promise((r) => setTimeout(r, 12));
-          }
-          await pump;
-
-          if (!received.trim()) {
-            el.textContent = "(模型沒有生成任何內容)";
-            tokenCounterEl.remove();
-          } else {
-            conversationHistory.push({ role: "assistant", text: received.trim() });
-            speakReply(received.trim());
-            maybeOpenCodeEditorFromReply(received.trim());
-            if (finalTokenCount === null) {
-              tokenCounterEl.remove();
-            }
-          }
-        }
-        } // end else (非 Colab 模式)
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          addMessage(COLAB_API_URL
-            ? "無法連線到 Colab 後端,請確認 ngrok 網址正確且 Colab 還在執行。"
-            : "無法連線到伺服器,請確認 server.py 是否正在執行。", "error");
-        }
-      } finally {
-        sendBtn.classList.remove("generating");
-        sendBtn.setAttribute("aria-label", "送出");
-        activeAbortController = null;
-        textarea.focus();
-      }
-    });
-  </script>
+/* ================= 啟動 ================= */
+const h = new Date().getHours();
+$("greet").textContent = h < 5 ? "夜深了，還在努力嗎？" : h < 11 ? "早安，今天想做什麼？" : h < 14 ? "午安，需要什麼幫忙？" : h < 18 ? "午後好，今天想做什麼？" : "晚上好，想聊什麼？";
+input.placeholder = innerWidth <= 860 ? `傳訊息給 ${BRAND}…` : `傳訊息給 ${BRAND}…（Enter 送出，Shift+Enter 換行）`;
+applyLook(); syncSettingsUI(); renderList(); renderThread(); updateSend(); loadInfo();
+addEventListener("resize", applyLook);
+</script>
 </body>
 </html>

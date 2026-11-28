@@ -1,0 +1,754 @@
+{
+ "prompts": [
+  {
+   "cat": "打招呼",
+   "seen": "有",
+   "q": "你好"
+  },
+  {
+   "cat": "打招呼",
+   "seen": "有",
+   "q": "早安"
+  },
+  {
+   "cat": "打招呼",
+   "seen": "有",
+   "q": "晚安"
+  },
+  {
+   "cat": "打招呼",
+   "seen": "沒有",
+   "q": "嗨，好久不見"
+  },
+  {
+   "cat": "自我介紹",
+   "seen": "有",
+   "q": "你是誰？"
+  },
+  {
+   "cat": "自我介紹",
+   "seen": "有",
+   "q": "你會做什麼？"
+  },
+  {
+   "cat": "自我介紹",
+   "seen": "有",
+   "q": "你可以上網嗎？"
+  },
+  {
+   "cat": "自我介紹",
+   "seen": "沒有",
+   "q": "你是用什麼做出來的？"
+  },
+  {
+   "cat": "情緒",
+   "seen": "有",
+   "q": "我好累"
+  },
+  {
+   "cat": "情緒",
+   "seen": "有",
+   "q": "我心情不好"
+  },
+  {
+   "cat": "情緒",
+   "seen": "沒有",
+   "q": "我今天被老闆罵了"
+  },
+  {
+   "cat": "即時資訊",
+   "seen": "有",
+   "q": "今天天氣怎樣？"
+  },
+  {
+   "cat": "即時資訊",
+   "seen": "沒有",
+   "q": "現在美元匯率多少？"
+  },
+  {
+   "cat": "自然知識",
+   "seen": "有",
+   "q": "為什麼天空是藍色的？"
+  },
+  {
+   "cat": "自然知識",
+   "seen": "有",
+   "q": "為什麼會打雷？"
+  },
+  {
+   "cat": "自然知識",
+   "seen": "有",
+   "q": "太陽系有幾顆行星？"
+  },
+  {
+   "cat": "自然知識",
+   "seen": "沒有",
+   "q": "為什麼冬天比較冷？"
+  },
+  {
+   "cat": "台灣",
+   "seen": "有",
+   "q": "台灣最高的山是哪一座？"
+  },
+  {
+   "cat": "台灣",
+   "seen": "有",
+   "q": "端午節要做什麼？"
+  },
+  {
+   "cat": "台灣",
+   "seen": "沒有",
+   "q": "台南有什麼好吃的？"
+  },
+  {
+   "cat": "地理",
+   "seen": "有",
+   "q": "日本的首都是哪裡？"
+  },
+  {
+   "cat": "地理",
+   "seen": "有",
+   "q": "澳洲的首都是哪裡？"
+  },
+  {
+   "cat": "地理",
+   "seen": "沒有",
+   "q": "西班牙的首都是哪裡？"
+  },
+  {
+   "cat": "生活建議",
+   "seen": "有",
+   "q": "怎麼專心讀書？"
+  },
+  {
+   "cat": "生活建議",
+   "seen": "有",
+   "q": "地震時該怎麼做？"
+  },
+  {
+   "cat": "生活建議",
+   "seen": "沒有",
+   "q": "怎麼跟室友相處？"
+  },
+  {
+   "cat": "語文",
+   "seen": "有",
+   "q": "「畫蛇添足」是什麼意思？"
+  },
+  {
+   "cat": "語文",
+   "seen": "沒有",
+   "q": "「對症下藥」是什麼意思？"
+  },
+  {
+   "cat": "算數",
+   "seen": "有（同類題）",
+   "q": "37 加 58 等於多少？"
+  },
+  {
+   "cat": "算數",
+   "seen": "有（同類題）",
+   "q": "12 乘以 13 等於多少？"
+  },
+  {
+   "cat": "算數",
+   "seen": "有（同類題）",
+   "q": "一件衣服 600 元打八折是多少？"
+  },
+  {
+   "cat": "算數",
+   "seen": "有（同類題）",
+   "q": "2024 年是閏年嗎？"
+  },
+  {
+   "cat": "單位換算",
+   "seen": "有（同類題）",
+   "q": "3 公尺是幾公分？"
+  },
+  {
+   "cat": "創作",
+   "seen": "沒有",
+   "q": "寫一首關於秋天的短詩"
+  },
+  {
+   "cat": "創作",
+   "seen": "沒有",
+   "q": "講一個關於小狗的故事"
+  },
+  {
+   "cat": "Python",
+   "seen": "有",
+   "q": "請用 Python 寫一個函式 is_prime，判斷一個整數是不是質數。"
+  },
+  {
+   "cat": "Python",
+   "seen": "有",
+   "q": "用 Python 寫一個可以把字串反轉的函式 reverse_string"
+  },
+  {
+   "cat": "Python",
+   "seen": "有",
+   "q": "請用 Python 寫一個函式 factorial，計算 n 的階乘。"
+  },
+  {
+   "cat": "Python",
+   "seen": "有",
+   "q": "用 Python 寫一個函式 average，計算串列的平均值"
+  },
+  {
+   "cat": "Python",
+   "seen": "沒有",
+   "q": "請用 Python 寫一個函式 is_even，判斷整數是不是偶數。"
+  },
+  {
+   "cat": "Python",
+   "seen": "沒有",
+   "q": "請用 Python 寫一個函式 product，計算串列中所有數字的乘積。"
+  },
+  {
+   "cat": "JavaScript",
+   "seen": "有",
+   "q": "用 JavaScript 寫一個函式 isPrime，判斷數字是不是質數"
+  },
+  {
+   "cat": "JavaScript",
+   "seen": "沒有",
+   "q": "用 JavaScript 寫一個函式 capitalize，把字串第一個字母改成大寫"
+  },
+  {
+   "cat": "HTML",
+   "seen": "有",
+   "q": "做一個藍色主題的計數器網頁，有加一、減一和歸零按鈕"
+  },
+  {
+   "cat": "HTML",
+   "seen": "沒有",
+   "q": "做一個顯示今天天氣的網頁，有城市名稱和溫度"
+  },
+  {
+   "cat": "SQL",
+   "seen": "有",
+   "q": "資料表 students(name TEXT, class TEXT, score INTEGER)，請寫 SQL：找出分數大於 80 的學生"
+  },
+  {
+   "cat": "程式觀念",
+   "seen": "有",
+   "q": "list 和 tuple 差在哪裡？"
+  },
+  {
+   "cat": "程式觀念",
+   "seen": "沒有",
+   "q": "什麼是遞迴？"
+  }
+ ],
+ "models": [
+  {
+   "ckpt": "runs/code_small_v1/ckpt_best.pt",
+   "name": "code_small_v1",
+   "step": 2400,
+   "best_val": 2.573028716444969,
+   "params": 16962432,
+   "layers": 6,
+   "d": 384,
+   "ctx": 512,
+   "vocab": 16000,
+   "seconds": 48.88714265823364,
+   "rows": [
+    {
+     "reply": "我是語言模型的祿腊天，讓一大約在的父潔。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們神訓練的繼腋誤潔區模型安飯，在�满���父�的糷�。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "沒問題！\n\n```python\ndef runner_up(values):\n    uniq = sorted(set(values), reverse=True)\n    return uniq[1] if len(uniq) >= 2 else None\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef find_longest(text):\n    words = text.split()\n    return max(words, key=len) if words else \"\"\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我是語經網路，在的神經網路？",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們�？",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "可以，這樣寫：\n\n```python\nimport random\n\nimport random\n\nrandom = random.randint(1, 100)\nprint(random.randint(3, 100))\nprint(random.randint(3, 100))\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "沒問題！\n\n```javascript\nfunction isPrime(s) {\n  if (s.name() < 2) return false;\n  for (let i = 0; i * i <= s.split(\" \"))\n```\n\n用 if / elif 由高到低判斷，第一個成立的條件就決定等第，都不成立就是 F。\n\n使用範例：\n\n```python\nprint(is_grade(72))  # 'C'\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們�萬杯，讓子期和時間並顯示色碼的神經過。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們的神經網路，讓子資料夾可以！",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們父腊天，讓一區模型的繾！",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們態。",
+     "ok": false,
+     "why": "缺少：沒辦法、無法"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport time\n\nnow = time.perf_counter()\nprint(now.strftime(\"%Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y-%d %Y %Y-%d %Y %Y-%d %Y %Y-%d %Y %Y-%d %Y %Y-%d %Y %Y-%d %Y %Y-%d %Y %Y %Y-%d %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %Y %",
+     "ok": false,
+     "why": "缺少：沒辦法、無法、不能"
+    },
+    {
+     "reply": "沒問題！\n\n```javascript\nfunction doubleAll(s) {\n  return s.split(\"\").reverse().join(\"\");\n}\n```\n\n先用 split(\"\") 拆成字元陣列，reverse() 反轉後再用 join(\"\") 接回字串。\n\n使用範例：\n\n```javascript\nconsole.log(doubleAll([3, 4, 6, 7]))  # [5, 8]\n```",
+     "ok": false,
+     "why": "缺少：散射"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nrandom = random.randint(1, 100)\nprint(random.randint(10, 100))\n```",
+     "ok": false,
+     "why": "缺少：電荷"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nrandom = random.randint(3, 100)\nprint(random.randint(0, 100))\nprint(random.randint(1, 100))\n```",
+     "ok": false,
+     "why": "缺少：八"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef is_leap(y):\n    return y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)\n```\n\n能被 4 整除的是閏年，但能被 100 整除的不是，除非也能被 400 整除。\n\n使用範例：\n\n```python\nprint(is_leap(2100))  # False\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nfrom random import random\n\nrandom.random.random import random\n\nrandom.random.random.random_random import random\n\nrandom.random.random.random_random.random_random_state import (\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_random_seed,\n    _random_random_random_random_random_random_seed,\n    _random_random_random_random_random_random_seed,\n    _random_random_random_random_random_random_seed,\n    _random_random_random_random_random_random_seed,\n    _random_random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_random_seed,\n    _random_random_random_random_seed,\n    _random_random_random_random_seed,\n    _random_random_random_random_seed,\n    _random_random_random_random_seed,\n    _random_random_random_random_seed,\n    _random_random_random_random_seed,\n    _random_random_random_",
+     "ok": false,
+     "why": "缺少：玉山"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef is_palindrome(text):\n    cleaned = [c.lower() for c in text if c.isalnum()]\n    return cleaned == cleaned[::-1]\n```\n\n先只保留英文字母和數字並轉成小寫，再比較它和反轉後的結果是否相同，相同就是回文。\n\n使用範例：\n\n```python\nprint(is_palindrome('Racecar'))  # True\n```",
+     "ok": false,
+     "why": "缺少：粽"
+    },
+    {
+     "reply": "我們的神經網路，讓子資料失萬態。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nfrom random import random\n\nrandom.randint(3, 100)\nprint(random.randint(3, 100))\n```",
+     "ok": false,
+     "why": "缺少：東京"
+    },
+    {
+     "reply": "我們繼承，在的�的糶�。",
+     "ok": false,
+     "why": "缺少：坎培拉"
+    },
+    {
+     "reply": "我們神訓練的�腋誤潔區塊��台灣�，在父珢�？",
+     "ok": false,
+     "why": "缺少：馬德里"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nrandom = random.randint(1, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)\nrandom.randint(0, 100)",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```javascript\nfunction doubleAll(s) {\n  return s.map((s, s) => s.split(\"\").reverse().join(\"\");\n}\n```\n\nSet 只會保留不重複的值，再用展開運算子轉回陣列，順序會保留第一次出現的位置。\n\n使用範例：\n\n```javascript\nconsole.log(doubleAll([4, 4, 6])); // [6,8]\n```",
+     "ok": false,
+     "why": "缺少：趴"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nrandom = random.randint(1, 100)\nrandom.randint(1, 100)\nrandom.randint(2, 100)\nrandom.randint(3, 100)\nrandom.randint(3, 100)\nrandom.randint(3, 100)\nrandom.randint(4, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)\nrandom.randint(5, 100)",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們神言模型。",
+     "ok": false,
+     "why": "缺少：多餘"
+    },
+    {
+     "reply": "我們神訓練態。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我們�？",
+     "ok": false,
+     "why": "缺少：95"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef is_leap(year):\n    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)\n```",
+     "ok": false,
+     "why": "缺少：156"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nimport random\n\nimport random\n\nfrom random import random\n\nrandom.random import random\n\nrandom.random.random import random\n\nrandom.random.random_random import random\n\nrandom.random.random.random_random import random\n\nrandom.random.random.random_random_random import random\n\nrandom.random.random.random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_random_",
+     "ok": false,
+     "why": "缺少：480"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef fahrenheit_to_celsius(fahrenheit):\n    return (fahrenheit - 32) * 5 / 9\n```\n\n公式是 攝氏 = (華氏 - 32) × 5 / 9，記得先減 32 再乘，所以要加括號。\n\n使用範例：\n\n```python\nprint(fahrenheit_to_celsius(50))  # 10.0\n```",
+     "ok": false,
+     "why": "缺少：是閏年"
+    },
+    {
+     "reply": "我是台灣，在的神經網路？",
+     "ok": false,
+     "why": "缺少：300"
+    },
+    {
+     "reply": "我們神經網路，在的繶潟和高的爼？",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef is_leap(year):\n    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef is_prime(num):\n    if num < 2:\n        return False\n    i = 2\n    while i * i <= num:\n        if num % i == 0:\n            return False\n        i += 1\n    return True\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "好的，以下是程式碼：\n\n```python\ndef reverse_string(text):\n    return text[::-1]\n```\n\n利用切片 [::-1]，步長為 -1 代表從尾巴往前取，就能得到反轉後的字串。\n\n使用範例：\n\n```python\nprint(reverse_string('Python'))  # 'nohtyP'\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef factorial(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "好的，以下是程式碼：\n\n```python\ndef average(nums):\n    if not nums:\n        return 0\n    return sum(nums) / len(nums)\n```\n\n先檢查串列是否為空，避免除以零；不是空的就用 sum() 除以 len() 得到平均值。\n\n使用範例：\n\n```python\nprint(average([1, 2, 3, 4]))  # 2.5\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "沒問題！\n\n```javascript\nfunction isPrime(isPrime(isPrime(17)); // true。",
+     "ok": false,
+     "why": "沒有程式碼"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef product(nums):\n    return [x for x in nums if x % 2 == 0]\n```\n\n用串列推導式加上條件 x % 2 == 0，只保留除以 2 餘數為 0 的數字。\n\n使用範例：\n\n```python\nprint(average([1, 2, 3, 4, 6]))  # [2, 4, 8]\n```",
+     "ok": false,
+     "why": "執行測試失敗：結果 [False]"
+    },
+    {
+     "reply": "沒問題！\n\n```javascript\nfunction isPrime(n) {\n  if (n < 2) return false;\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return false;\n  }\n  return true;\n}\n```\n\n小於 2 不是質數；只要檢查到平方根，有因數能整除就不是質數。\n\n使用範例：\n\n```javascript\nconsole.log(isPrime(17)); // true\n```",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題！\n\n```javascript\nfunction countChars(s) {\n  return s.split(\"\").reverse().join(\"\");\n}\n```\n\nsplit() 切出單字，max 搭配 key=len 會以長度比較，回傳最長的單字；空字串時回傳空字串。\n\n使用範例：\n\n```javascript\nconsole.log(countChars(\"banana\")); // [\"a\", \"b\":1,\"n\":2,\"n\":3,\"n\":2}\n```",
+     "ok": false,
+     "why": "缺少：toUpperCase"
+    },
+    {
+     "reply": "沒問題，這是一個完整的網頁：\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>計數器</title>\n  <style>\n    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin-top: 80px; background: #cffafe; }\n    #count { font-size: 64px; margin: 20px; }\n    button { font-size: 20px; padding: 8px 20px; margin: 0 6px; border: none; border-radius: 8px; background: #0891b2; color: white; cursor: pointer; }\n  </style>\n</head>\n<body>\n  <h1>計數器</h1>\n  <div id=\"count\">0</div>\n  <div>\n    <button id=\"minus\">-1</button>\n    <button id=\"reset\">歸零</button>\n    <button id=\"plus\">+1</button>\n  </div>\n  <script>\n    let count = 0;\n    const display = document.getElementById(\"count\");\n    function render() {\n      display.textContent = count;\n    }\n    document.getElementById(\"plus\").addEventListener(\"click\", () => { count++; render(); });\n    document.getElementById(\"minus\").addEventListener(\"click\", () => { count--; render(); });\n    document.getElementById(\"reset\").addEventListener(\"click\", () => { count = 0; render(); });\n  </script>\n</body>\n</html>\n```\n\n用一個變數 count 記錄目前的數字，三個按鈕分別加一、減一、歸零，每次改變後呼叫 render() 更新畫面。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "好的，以下是程式碼：\n\n```python\nwith open(\"data.txt\", \"w\") as f:\n    print(f\"expected {f} not in {f.name}\")\n```\n\n用 with open 開檔，離開區塊時會自動關閉檔案；encoding=\"utf-8\" 可以正確讀取中文；逐行讀取比一次讀進全部更省記憶體。",
+     "ok": false,
+     "why": "缺少：</html>、溫度"
+    },
+    {
+     "reply": "好的，以下是程式碼：\n\n```python\nfrom pathlib import Path\n\n__all__ = [\"A\", \"B\", \"B\"]\n\n\nclass Popen:\n    \"\"\"\n    A file-like object that can be used to be used.\n\n    This function is a file-like object, and the file-like object\n    are used as a file-like object.  The file-like object\n    object, or a file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-like object\n    object, and the file-like object, and the file-",
+     "ok": false,
+     "why": "缺少：SELECT、80"
+    },
+    {
+     "reply": "這裡是實作方式：\n\n```python\ndef list_list(text):\n    return text[::-1]\n```",
+     "ok": false,
+     "why": "缺少：不可、修改"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef runner_up(values):\n    uniq = sorted(set(values) for x in values)\n    return uniq[1] if len(uniq) >= 2 else None\n```",
+     "ok": false,
+     "why": "缺少：自己"
+    }
+   ]
+  },
+  {
+   "ckpt": "runs/mix_small_v2/ckpt_best.pt",
+   "name": "mix_small_v2",
+   "step": 1500,
+   "best_val": 0.5161272544752468,
+   "params": 16962432,
+   "layers": 6,
+   "d": 384,
+   "ctx": 512,
+   "vocab": 16000,
+   "seconds": 23.69265365600586,
+   "rows": [
+    {
+     "reply": "你好！今天想聊什麼呢？",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "早安！祝你有美好的一天。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "晚安！早點休息，祝你有個好夢。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "沒問題！\n\n```python\n\n去掉空白並轉小寫後，把字元排序；排序結果相同就代表使用的字母完全一樣。\n\n使用範例：\n\n```python\nprint(is_leap_year(2100))  # False\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我是我們團隊從零開始自行訓練的小型語言模型。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我可以陪你聊天、回答一些簡單的問題。不過我還在學習，答錯的時候請多包涵。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我沒辦法上網，只能用訓練時學到的內容回答，所以最新的消息我不會知道。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我不是人，我是一個語言模型，也就是會根據文字預測下一個字的程式。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "累的時候就先休息一下吧，身體最重要。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "抱抱你。難過的時候不用逼自己馬上好起來，也可以找信任的朋友或家人聊聊。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "沒問題！\n\n```python\n\nclass MyStack:\n    def __init__(self, name):\n        self._name = name\n\n    def __init__(self, name) -> BOX DRAWINGS LIGHT def __init__(self, name:\n        self._name = name\n\n    def speak(self):\n        return \"...\"\n\nclass Cat(Animal: str, class, score >= 90: str\n    def __init__(self):\n        return f\"Rect({self.name}：\")\n\nclass StreamWriter(Codec, mbc.MultibyteStreamWriter, codecs.StreamWriter, codecs.StreamWriter):\n    decode=False, codecs.StreamReader):\n        codecs.CodecInfo(\n        name='cp857',\n        encode=Codec().encode,\n        incrementalencoder=IncrementalEncoder,\n        incrementaldecoder=IncrementalDecoder,\n        streamreader=StreamReader,\n        streamwriter=StreamWriter,\n    )",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "我沒辦法上網，所以不知道現在的天氣。你可以看氣象局的網站或手機的天氣 App。",
+     "ok": false,
+     "why": "缺少：無法"
+    },
+    {
+     "reply": "可以參考這個寫法：\n\n```python\ndef filterEvens(nums):\n    return [x for row in matrix for x in numbers if x % 2 == 0]\n```\n\n用串列推導式加上條件 x % 2 == 0，只保留除以 2 餘數為 0 的數字。\n\n使用範例：\n\n```python\nprint(filter_even([10, 15, 20]))  # [10, 20]\n```",
+     "ok": false,
+     "why": "缺少：沒辦法、無法、不能"
+    },
+    {
+     "reply": "陽光裡有各種顏色的光，波長短的藍光比較容易被空氣分子散射到四面八方，所以我們往天空看時，到處都看到藍光，天空就是藍色的。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "雲裡的冰晶和水滴互相碰撞會累積電荷，當電荷多到一定程度就會放電，形成閃電。閃電讓空氣瞬間變得非常熱而急速膨脹，發出的巨響就是雷聲。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "太陽系有八顆行星，由近到遠是：水星、金星、地球、火星、木星、土星、天王星、海王星。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題！\n\n```python\ndef filter_even(nums):\n    return [x for x in nums if x % 2 == 0]\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "台灣最高的山是玉山，主峰海拔大約 3,952 公尺，也是東北亞最高峰。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "端午節是農曆五月五日，習俗有吃粽子、划龍舟、掛艾草和菖蒲，用來紀念屈原。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\n\nimport random\n\nwith open(\"data.txt\", encoding=\"utf-8\") as f:\n    text = f:\n        f.read()\n        f.write(line)\n        f.write(line)\n        print(line)\n```\n\n用 with 的 glob 串列寫反了，x < answer 時會改變的變數。\nC++ 只是慣用名稱，避免？是放下飯或運算式，最好讀，就表現。\n4. **前向傳播**：輸入， = loss**：出錯時、行號和那一行程式碼。\n2. **馬上做小專案**：例如計算機、猜數字遊戲、待辦清單網頁。做東西比只看教學有效很多。\n4. **學會查資料和看錯誤訊息**：這是寫程式最重要的能力之一。\n5. **學 Git**：把作品放上 GitHub。\n\n每天寫一點，比一次寫很久更有效。遇到錯誤不要怕，每個工程師每天都在處理錯誤。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "日本的首都是東京。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "澳洲的首都是坎培拉，不是雪梨。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題！\n\n```python\n\nsplit() 不帶參數時會用任意空白切割並忽略多餘空白，內層走訪列中的元素，依序放進新串列。\n\n使用範例：\n\n```python\nprint(flatten([[1]，步長為 - 4 整除的是閏年，就能得到反轉後的字串。\n\n例如：\n\n```python\nprint(rotate_right(['a', 'b', 'c'], 2))  # ['a', 'b', 'c', 'd']]\n```",
+     "ok": false,
+     "why": "缺少：馬德里"
+    },
+    {
+     "reply": "可以把手機放遠一點，設定一段時間專心讀（例如 25 分鐘），然後休息 5 分鐘。讀書前先定好今天要完成的目標，也會比較有動力。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "地震時記得「趴下、掩護、穩住」：趴低身體，躲在堅固的桌子下保護頭頸，抓住桌腳等搖晃停止。不要搭電梯，也不要急著往外跑。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題，以下是程式碼：\n\n```python\nclass MyStack）**：後進先出（或給我更多提示嗎？",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "「畫蛇添足」是說做了多餘的事，反而把事情弄糟。故事是有人比賽畫蛇，先畫好的人多畫了腳，結果蛇本來就沒有腳，反而輸了。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題，這樣寫：\n\n```python\n先用 k 格。\n先用 k % 長度 處理 k 比長度大的情況，再把最後 k 比長度大的情況，所以能保留順序。\n\n使用範例：\n\n```python\nprint(rotate_right(['a', 'b', 'c'], 2))  # ['a', 'b', 'c', 'a']\n```",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "370 + 52 = 952。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "12 × 13 = 13。",
+     "ok": false,
+     "why": "缺少：156"
+    },
+    {
+     "reply": "可以參考這個寫法：\n\n```python\ndef filter_even(nums):\n    return [x for x in nums if x % 2 == 0]\n```\n\n用串列推導式加上條件 x % 2 == 0，只保留除以 2 餘數為 0 的數字。\n\n使用範例：\n\n```python\nprint(filter_even([10, 15, 20]))  # [10, 20]\n```",
+     "ok": false,
+     "why": "缺少：480"
+    },
+    {
+     "reply": "2024 年是閏年，因為它能被 4 整除但不能被 100 整除。閏年的 2 月有 29 天。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "1 公尺 = 100 公分，所以 3 公尺 = 3000 公分。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題，這樣寫：\n\n```python\n\n先用 k 格。\n先用 k 格",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "有鹽酥雞，或是找歌的方向鍵可以叫出上一個指令。",
+     "ok": null,
+     "why": "人工判讀"
+    },
+    {
+     "reply": "可以，這樣寫：\n\n```python\ndef is_prime(n):\n    if n < 2:\n        return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 1\n    return True\n```\n\n小於 2 的數不是質數。接著只需要檢查到平方根為止，如果有任何因數能整除就不是質數，否則就是質數。\n\n使用範例：\n\n```python\nprint(is_prime(21))  # False\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef reverse_string(s):\n    return s[::-1]\n```\n\n利用切片 [::-1]，步長為 -1 代表從尾巴往前取，就能得到反轉後的字串。\n\n使用範例：\n\n```python\nprint(reverse_string('hello'))  # 'olleh'\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\ndef factorial(num):\n    result = 1\n    for i in range(2, num + 1):\n        result *= i\n    return result\n```\n\n從 1 開始，依序乘上 2 到 n，就是 n 的階乘。0! 定義為 1，所以初始值是 1。\n\n使用範例：\n\n```python\nprint(factorial(6))  # 720\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "這裡是實作方式：\n\n```python\ndef average(scores):\n    return sum(scores) / len(scores)\n```\n\n先檢查串列是否為空，避免除以零；不是空的就用 sum() 除以 len() 得到平均值。\n\n使用範例：\n\n```python\nprint(average([80, 90, 70]))  # 80.0\n```",
+     "ok": true,
+     "why": "實際執行測試全部通過"
+    },
+    {
+     "reply": "這裡是實作方式：\n\n```python\ndef is_prime(x):\n    if x < 2:\n        return False\n    i = 2\n    while i * i <= x:\n        if x % i == 0:\n            return False\n        i += 1\n    return True\n```\n\n小於 2 的數不是質數。接著只需要檢查到平方根為止，如果有任何因數能整除就不是質數，否則就是質數。\n\n使用範例：\n\n```python\nprint(is_prime(21))  # False\n```",
+     "ok": false,
+     "why": "執行測試失敗：結果 ['NameError(\"name \\'is_even\\' is not defined\")', 'NameError(\"name \\'is_even\\' is not defined\")']"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\nwith open(\"data.txt\", \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        print(line.rstrip(\"\\n\"))\n```\n\n用 with open 開檔，離開區塊時會自動關閉檔案；encoding=\"utf-8\" 可以正確讀取中文；逐行讀取比一次讀進全部更省記憶體。",
+     "ok": false,
+     "why": "執行測試失敗：FileNotFoundError: [Errno 2] No such file or directory: 'data.txt'"
+    },
+    {
+     "reply": "可以，這樣寫：\n\n```javascript\nfunction isPrime(n) {\n  if (n < 2) return false;\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return false;\n  }\n  return true;\n}\n```\n\n小於 2 不是質數；只要檢查到平方根，有因數能整除就不是質數。\n\n使用範例：\n\n```javascript\nconsole.log(isPrime(17)); // true\n```",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "沒問題！\n\n```python\n\nsplit() 不帶參數時會用任意空白切割並忽略多餘空白，內層走訪列中的元素，依序放進新串列。\n\n使用範例：\n\n```python\nprint(capitalize_words('good morning taiwan'))  # 'Good Morning Taiwan'\n```",
+     "ok": false,
+     "why": "缺少：toUpperCase"
+    },
+    {
+     "reply": "可以！把下面的程式碼存成 index.html 就能使用：\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>計數器</title>\n  <style>\n    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin-top: 80px; background: #fee2e2; }\n    #count { font-size: 64px; margin: 20px; }\n    button { font-size: 20px; padding: 8px 20px; margin: 0 6px; border: none; border-radius: 8px; background: #334155; color: white; cursor: pointer; }\n  </style>\n</head>\n<body>\n  <h1>計數器</h1>\n  <div id=\"count\">0</div>\n  <div>\n    <button id=\"minus\">-1</button>\n    <button id=\"reset\">歸零</button>\n    <button id=\"plus\">+1</button>\n  </div>\n  <script>\n    let count = 0;\n    const display = document.getElementById(\"count\");\n    function render() {\n      display.textContent = count;\n    }\n    document.getElementById(\"plus\").addEventListener(\"click\", () => { count++; render(); });\n    document.getElementById(\"minus\").addEventListener(\"click\", () => { count--; render(); });\n    document.getElementById(\"reset\").addEventListener(\"click\", () => { count = 0; render(); });\n  </script>\n</body>\n</html>\n```\n\n用一個變數 count 記錄目前的數字，三個按鈕分別加一、減一、歸零，每次改變後呼叫 render() 更新畫面。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "以下是一個簡單的寫法：\n\n```python\n\nclass MyStack）**：後進先出（至少 12 公分，順序會保留不重複的值，不要隨便提供給陌生人。",
+     "ok": false,
+     "why": "缺少：</html>、溫度"
+    },
+    {
+     "reply": "可以，這樣寫：\n\n```sql\nSELECT name, score\nFROM students\nWHERE score > 80;\n```\n\nWHERE 子句用來篩選符合條件的資料列，這裡只保留 score 大於 80 的資料。\n\n用範例資料執行的結果：\n\n```\nname | score\n小明 | 85\n小華 | 92\n小芳 | 99\n```",
+     "ok": true,
+     "why": "關鍵內容都有"
+    },
+    {
+     "reply": "中華民國政府所在地是台北市。",
+     "ok": false,
+     "why": "缺少：不可、修改"
+    },
+    {
+     "reply": "遞迴是函式呼叫自己來解決問題：把大問題拆成一樣但更小的問題，直到小到可以直接回答。\n\n每個遞迴都要有兩個部分：\n1. **終止條件**：什麼時候直接回傳答案。\n2. **遞迴步驟**：把問題變小，再呼叫自己。\n\n```python\ndef countdown(n):\n    if n == 0:            # 終止條件\n        print(\"發射！\")\n        return\n    print(n)\n    countdown(n - 1)      # 問題變小\n\ncountdown(3)\n```\n\n忘了寫終止條件，就會一直呼叫下去，最後出現 RecursionError。",
+     "ok": true,
+     "why": "關鍵內容都有"
+    }
+   ]
+  }
+ ]
+}

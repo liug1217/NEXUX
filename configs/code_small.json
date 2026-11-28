@@ -1,0 +1,42 @@
+{
+  "run_name": "code_small_v1",
+  "data": {
+    "raw_dir": "data/raw",
+    "processed_dir": "data/processed_code",
+    "tokenizer_path": "data/tokenizer_code/tokenizer.json",
+    "vocab_size": 16000,
+    "min_frequency": 2,
+    "val_ratio": 0.01,
+    "seed": 1337,
+    "repeat": {"code_dialogues": 3, "sample": 5, "code_local": 1}
+  },
+  "model": {
+    "block_size": 512,
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "dropout": 0.0,
+    "bias": false
+  },
+  "train": {
+    "batch_size": 8,
+    "grad_accum_steps": 4,
+    "max_steps": 2400,
+    "lr": 6e-4,
+    "min_lr": 6e-5,
+    "warmup_steps": 200,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 200,
+    "eval_batches": 40,
+    "save_interval": 200,
+    "log_interval": 20,
+    "amp": true,
+    "seed": 1337,
+    "num_workers": 0,
+    "train_stride": 512,
+    "out_dir": "runs"
+  }
+}

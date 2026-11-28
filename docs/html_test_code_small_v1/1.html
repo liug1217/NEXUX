@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>計數器</title>
+  <style>
+    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin-top: 80px; background: #cffafe; }
+    #count { font-size: 64px; margin: 20px; }
+    button { font-size: 20px; padding: 8px 20px; margin: 0 6px; border: none; border-radius: 8px; background: #0891b2; color: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>計數器</h1>
+  <div id="count">0</div>
+  <div>
+    <button id="minus">-1</button>
+    <button id="reset">歸零</button>
+    <button id="plus">+1</button>
+  </div>
+  <script>
+    let count = 0;
+    const display = document.getElementById("count");
+    function render() {
+      display.textContent = count;
+    }
+    document.getElementById("plus").addEventListener("click", () => { count++; render(); });
+    document.getElementById("minus").addEventListener("click", () => { count--; render(); });
+    document.getElementById("reset").addEventListener("click", () => { count = 0; render(); });
+  </script>
+</body>
+</html>

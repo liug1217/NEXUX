@@ -1,0 +1,41 @@
+{
+  "run_name": "tiny_test",
+  "data": {
+    "raw_dir": "data/raw",
+    "processed_dir": "data/processed",
+    "tokenizer_path": "data/tokenizer/tokenizer.json",
+    "vocab_size": 8000,
+    "min_frequency": 2,
+    "val_ratio": 0.1,
+    "seed": 1337
+  },
+  "model": {
+    "block_size": 64,
+    "n_layer": 2,
+    "n_head": 2,
+    "n_embd": 64,
+    "dropout": 0.0,
+    "bias": false
+  },
+  "train": {
+    "batch_size": 8,
+    "grad_accum_steps": 2,
+    "max_steps": 40,
+    "lr": 1e-3,
+    "min_lr": 1e-4,
+    "warmup_steps": 5,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 10,
+    "eval_batches": 5,
+    "save_interval": 20,
+    "log_interval": 5,
+    "amp": true,
+    "seed": 1337,
+    "num_workers": 0,
+    "train_stride": 0,
+    "out_dir": "runs"
+  }
+}
