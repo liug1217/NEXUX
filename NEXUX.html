@@ -289,8 +289,12 @@
   .mcard:hover { border-color: var(--accent); transform: translateY(-1px); }
   .mcard .top { display: flex; align-items: center; gap: 10px; }
   .mav { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; flex: none; }
-  .mcard .nm { font-weight: 700; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mcard .rl { font-size: 12.5px; color: var(--muted); }
+  .mcard .nm { font-weight: 800; font-size: 16px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mcard .rl { font-size: 12px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tform .with-btn { display: flex; gap: 8px; }
+  .tform .with-btn input { flex: 1; }
+  .tform .with-btn .btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .tform #tfName { font-size: 16px; font-weight: 700; }
   .mcard .ds { font-size: 13px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .mcard .ft { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
   .chip { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); white-space: nowrap; }
@@ -1168,14 +1172,14 @@ const TEAM = (() => {
   const KEY = "nx.team";
   // 內建成員範本：只在使用者按「新增」後才出現，並且要使用者點選才會加入團隊
   const BUILTIN = [
-    { builtin: "general-assistant", name: "General Assistant", role: "通用助理",
+    { builtin: "general-assistant", name: "通用人員", sub: "General Assistant",
       desc: "一般對話、知識問答、資料整理、分析、規劃及多輪對話。",
       prompt: "你是 NEXUXAI 團隊的通用助理 General Assistant。請用繁體中文，清楚、有條理地回答使用者的問題；需要時先整理重點，再給出建議或規劃。不知道的事情要直接說不知道。",
-      model: "general" },
-    { builtin: "code-engineer", name: "Code Engineer", role: "程式工程師",
+      model: "general", kind: "general" },
+    { builtin: "code-engineer", name: "程式人員", sub: "Code Engineer",
       desc: "程式撰寫、程式除錯、程式碼解釋、Python、HTML、CSS、JavaScript 及技術分析。",
       prompt: "你是 NEXUXAI 團隊的程式工程師 Code Engineer。請寫出可以直接執行、結構清楚的程式碼，並用繁體中文簡短說明做法；除錯時先指出錯誤原因，再提供修正後的完整程式碼。",
-      model: "code" },
+      model: "code", kind: "code" },
   ];
   let data = load();
   let view = "list", editing = null;   // view: list / add / edit
@@ -1188,7 +1192,7 @@ const TEAM = (() => {
   function models() {
     if (!SERVER_MODELS) return null;   // 還沒連上伺服器
     return SERVER_MODELS.filter((m) => m.agent === true)   // 伺服器註冊資料裡標記可供 AI 成員使用的模型
-      .map((m) => ({ key: m.key, name: m.name || m.key, loaded: !!m.loaded, desc: m.desc || "" }));
+      .map((m) => ({ key: m.key, name: m.name || m.key, loaded: !!m.loaded, desc: m.desc || "", kind: m.kind || m.key }));
   }
   const modelName = (k) => (SERVER_MODELS || []).find((m) => m.key === k)?.name || (MODELS[k]?.name) || k;
   const modelLoaded = (k) => !!(SERVER_MODELS || []).find((m) => m.key === k && m.loaded);
@@ -1199,7 +1203,7 @@ const TEAM = (() => {
   function card(m, opts = {}) {
     const st = modelLoaded(m.model) ? "" : `<span class="chip" title="這個模型還在訓練，尚未上線">訓練中</span>`;
     return `<div class="mcard${opts.disabled ? " disabled" : ""}" data-id="${esc(opts.id || m.id || "")}" data-tpl="${esc(opts.tpl || "")}">
-      <div class="top"><div class="mav av-${avIdx(m)}">${initial(m.name)}</div><div style="min-width:0"><div class="nm">${esc(m.name)}</div><div class="rl">${esc(m.role || "自訂成員")}</div></div></div>
+      <div class="top"><div class="mav av-${avIdx(m)}">${initial(m.name)}</div><div style="min-width:0"><div class="nm">${esc(m.name)}</div>${m.sub ? `<div class="rl">${esc(m.sub)}</div>` : ""}</div></div>
       <div class="ds">${esc(m.desc || "（尚未填寫職責）")}</div>
       <div class="ft"><span class="chip">模型：${esc(modelName(m.model))}</span>${st}${m.builtin ? '<span class="chip bi">內建</span>' : ""}${opts.badge || ""}</div></div>`;
   }
@@ -1229,12 +1233,17 @@ const TEAM = (() => {
     // 編輯（內建與自訂共用同一個表單）
     const m = editing, isNew = !data.members.some((x) => x.id === m.id);
     $("teamTitle").textContent = isNew ? (m.builtin ? `加入 ${m.name}` : "建立自訂成員") : `編輯 ${m.name}`;
-    const ms = models();
+    // 內建成員只顯示同類型的模型（Code Engineer → 程式類，General Assistant → 通用類）；自訂成員可選全部
+    const kind = m.builtin ? (tpl(m.builtin)?.kind || null) : null;
+    const ms = models() && (kind ? models().filter((x) => x.kind === kind) : models());
     const opts = ms ? ms.map((x) => `<option value="${esc(x.key)}"${x.key === m.model ? " selected" : ""}>${esc(x.name)}${x.loaded ? "" : "（訓練中）"}</option>`).join("") : "";
     const missing = ms && m.model && !ms.some((x) => x.key === m.model) ? `<option value="${esc(m.model)}" selected>${esc(modelName(m.model))}（目前不可用）</option>` : "";
     body.innerHTML = `<form class="tform" id="tform" autocomplete="off">
       ${m.builtin ? `<div class="bi-note">這是內建成員（識別碼 <code>${esc(m.builtin)}</code>）。可以自由修改，識別碼會保留，之後也能還原成預設內容。</div>` : ""}
-      <div><label for="tfName">名稱</label><input id="tfName" maxlength="40" required value="${esc(m.name)}" placeholder="例如：Writing Coach"></div>
+      <div><label for="tfName">名稱</label><input id="tfName" maxlength="40" required value="${esc(m.name)}" placeholder="例如：寫作教練"></div>
+      <div><label for="tfSub">副名稱<span class="hint">選填，顯示在名稱下面</span></label>
+        <div class="with-btn"><input id="tfSub" maxlength="60" value="${esc(m.sub || "")}" placeholder="例如：Writing Coach">
+          <button type="button" class="btn" id="tfTrans" title="把中文名稱翻成英文，填進副名稱"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 3-2 6-6 8M13 21l4-9 4 9M14.5 18h5"/></svg>翻譯</button></div></div>
       <div><label for="tfDesc">職責／介紹</label><input id="tfDesc" maxlength="160" value="${esc(m.desc)}" placeholder="這位成員負責什麼工作"></div>
       <div><label for="tfPrompt">提示詞<span class="hint">這位成員回答時要遵守的指示</span></label><textarea id="tfPrompt" maxlength="4000" placeholder="例如：你是一位寫作教練，請用繁體中文……">${esc(m.prompt)}</textarea></div>
       <div class="row2"><div><label>使用模型<span class="hint">底層模型，從伺服器的模型註冊資料讀取</span></label>
@@ -1247,7 +1256,7 @@ const TEAM = (() => {
     $("tform").onsubmit = (e) => {
       e.preventDefault();
       const name = $("tfName").value.trim(); if (!name) return toast("請填寫名稱");
-      const rec = Object.assign({}, m, { name, desc: $("tfDesc").value.trim(), prompt: $("tfPrompt").value.trim(),
+      const rec = Object.assign({}, m, { name, sub: $("tfSub").value.trim(), desc: $("tfDesc").value.trim(), prompt: $("tfPrompt").value.trim(),
         model: ms ? $("tfModel").value : m.model, updated: Date.now() });
       const i = data.members.findIndex((x) => x.id === m.id);
       if (i >= 0) data.members[i] = rec; else data.members.push(Object.assign(rec, { created: Date.now() }));
@@ -1260,17 +1269,53 @@ const TEAM = (() => {
     };
     if ($("tfReset")) $("tfReset").onclick = () => {
       const t = tpl(m.builtin); if (!t || !confirm(`把「${m.name}」還原成內建預設內容？`)) return;
-      $("tfName").value = t.name; $("tfDesc").value = t.desc; $("tfPrompt").value = t.prompt;
+      $("tfName").value = t.name; $("tfSub").value = t.sub || ""; $("tfDesc").value = t.desc; $("tfPrompt").value = t.prompt;
       if (ms && ms.some((x) => x.key === t.model)) { $("tfModel").value = t.model; $("tfModel").onchange(); }
       toast("已還原，按「儲存」後生效");
     };
+    $("tfTrans").onclick = () => {
+      const zh = $("tfName").value.trim(); if (!zh) return toast("請先填寫名稱");
+      const { text, unknown } = zhToEn(zh);
+      if (!text) return toast("這個名稱裡沒有可以翻譯的詞，請手動輸入副名稱");
+      $("tfSub").value = text;
+      toast(unknown.length ? `已翻譯，但「${unknown.join("、")}」無法翻譯，請檢查副名稱` : `已翻譯：${text}`);
+    };
     $("tfName").focus();
+  }
+  const ZH_EN = {
+    "通用人員": "General Assistant", "程式人員": "Code Engineer", "程式工程師": "Software Engineer", "軟體工程師": "Software Engineer",
+    "通用": "General", "一般": "General", "全能": "All-round", "程式": "Code", "程式碼": "Code", "軟體": "Software", "硬體": "Hardware",
+    "人員": "Assistant", "助理": "Assistant", "助手": "Assistant", "專員": "Specialist", "專家": "Expert", "顧問": "Consultant", "工程師": "Engineer",
+    "寫作": "Writing", "文案": "Copywriting", "編輯": "Editor", "作家": "Writer", "教練": "Coach", "老師": "Teacher", "家教": "Tutor", "導師": "Mentor",
+    "翻譯": "Translator", "翻譯員": "Translator", "設計": "Design", "設計師": "Designer", "美術": "Art", "插畫": "Illustration",
+    "資料": "Data", "數據": "Data", "分析": "Analysis", "分析師": "Analyst", "研究": "Research", "研究員": "Researcher", "科學家": "Scientist",
+    "行銷": "Marketing", "業務": "Sales", "銷售": "Sales", "客服": "Customer Support", "支援": "Support", "產品": "Product", "專案": "Project",
+    "經理": "Manager", "主管": "Lead", "規劃": "Planning", "規劃師": "Planner", "企劃": "Planner", "秘書": "Secretary", "行政": "Admin",
+    "財務": "Finance", "會計": "Accountant", "法律": "Legal", "律師": "Lawyer", "醫療": "Medical", "健康": "Health", "教育": "Education", "學習": "Learning",
+    "前端": "Frontend", "後端": "Backend", "全端": "Full-stack", "網頁": "Web", "網站": "Website", "手機": "Mobile", "遊戲": "Game", "測試": "QA", "測試員": "Tester",
+    "資安": "Security", "安全": "Security", "系統": "System", "架構": "Architecture", "架構師": "Architect", "維運": "DevOps", "資料庫": "Database",
+    "人工智慧": "AI", "機器學習": "Machine Learning", "語言": "Language", "中文": "Chinese", "英文": "English", "日文": "Japanese",
+    "新聞": "News", "內容": "Content", "社群": "Social Media", "影片": "Video", "音樂": "Music", "攝影": "Photography", "旅遊": "Travel", "美食": "Food",
+    "生活": "Life", "心理": "Psychology", "諮詢": "Counseling", "閱讀": "Reading", "摘要": "Summary", "整理": "Organizer", "審查": "Reviewer", "除錯": "Debugging",
+    "小": "Little", "大": "Senior", "首席": "Chief", "高級": "Senior", "初級": "Junior", "的": "", "與": "&", "和": "&",
+  };
+  const ZH_KEYS = Object.keys(ZH_EN).sort((a, b) => b.length - a.length);
+  function zhToEn(zh) {
+    const words = [], unknown = []; let i = 0, buf = "";
+    const flushBuf = () => { if (buf.trim()) { /[\u3400-\u9fff]/.test(buf) ? unknown.push(buf.trim()) : words.push(buf.trim()); } buf = ""; };
+    while (i < zh.length) {
+      const k = ZH_KEYS.find((w) => zh.startsWith(w, i));
+      if (k) { flushBuf(); if (ZH_EN[k]) words.push(ZH_EN[k]); i += k.length; }
+      else { const ch = zh[i++]; if (/[\s\u3000·・\-_/]/.test(ch)) flushBuf(); else if (/[\u3400-\u9fff]/.test(ch) && /[^\u3400-\u9fff]/.test(buf)) { flushBuf(); buf = ch; } else buf += ch; }
+    }
+    flushBuf();
+    return { text: words.join(" ").replace(/\s+&\s+/g, " & ").trim(), unknown };
   }
   function go(v, m) { view = v; editing = m || null; render(); $("teamBody").scrollTop = 0; }
   $("teamBody").onclick = (e) => {
     if (e.target.closest("#teamAdd2")) return go("add");
     const c = e.target.closest(".mcard"); if (!c || c.classList.contains("disabled")) return;
-    if (c.dataset.new) return go("edit", { id: uid(), builtin: null, name: "", role: "", desc: "", prompt: "", model: (models() || [])[0]?.key || "general" });
+    if (c.dataset.new) return go("edit", { id: uid(), builtin: null, name: "", sub: "", desc: "", prompt: "", model: (models() || [])[0]?.key || "general" });
     if (c.dataset.tpl) { const t = tpl(c.dataset.tpl); return go("edit", Object.assign({ id: uid() }, JSON.parse(JSON.stringify(t)))); }
     const m = data.members.find((x) => x.id === c.dataset.id); if (m) go("edit", JSON.parse(JSON.stringify(m)));
   };
