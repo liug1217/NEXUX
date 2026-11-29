@@ -97,7 +97,7 @@
   .turn.user { display: flex; flex-direction: column; align-items: flex-end; }
   .bubble { background: var(--user); padding: 10px 16px; border-radius: 18px; max-width: 85%; white-space: pre-wrap; word-break: break-word; }
   .turn.ai { display: flex; gap: 14px; }
-  .turn.ai .avatar { width: 30px; height: 30px; border-radius: 9px; flex: none; margin-top: 2px; }
+  .turn.ai .avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; margin-top: 2px; }
   .turn.ai .body { flex: 1; min-width: 0; }
   .md { word-break: break-word; }
   .md > :first-child { margin-top: 0; }
@@ -223,7 +223,7 @@
   @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
   .mp-item { display: flex; gap: 11px; align-items: flex-start; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 10px; cursor: pointer; color: var(--ink); }
   .mp-item:hover { background: var(--hover); }
-  .mp-item .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff; }
+  .mp-item .ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; }
   .mp-item .tx { flex: 1; min-width: 0; }
   .mp-item .nm { font-weight: 650; font-size: 14px; display: flex; align-items: center; gap: 6px; }
   .mp-item .ds { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
@@ -246,7 +246,7 @@
         background: var(--panel); color: var(--muted); cursor: pointer; }
   .hm:hover { border-color: var(--accent); color: var(--ink); }
   .hm.on { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
-  .hm .ic { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; }
+  .hm .ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
   .card { display: flex; gap: 11px; align-items: flex-start; }
   .card .ci { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--hover); color: var(--accent); }
   .card .k .to { margin-left: auto; font-weight: 600; color: var(--faint); font-size: 11px; }
@@ -288,7 +288,7 @@
            transition: border-color .15s, transform .15s; position: relative; }
   .mcard:hover { border-color: var(--accent); transform: translateY(-1px); }
   .mcard .top { display: flex; align-items: center; gap: 10px; }
-  .mav { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; flex: none; }
+  .mav { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; flex: none; }
   .mcard .nm { font-weight: 800; font-size: 16px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mcard .rl { font-size: 12px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tform .with-btn { display: flex; gap: 8px; }
@@ -393,7 +393,7 @@
   .pkrow { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 11px; cursor: pointer; }
   .pkrow:hover { background: var(--hover); }
   .pkrow.on { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-  .pkic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
+  .pkic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
   .pktx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
   .pktx b { font-size: 13.5px; } .pktx i { font-style: normal; font-size: 11px; color: var(--faint); }
   .pktx em { font-style: normal; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -407,11 +407,11 @@
   .pk-f .seg { margin-top: 0; }
   .pk-f .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .pk-f .acts button { font-size: 12px; padding: 4px 10px; }
-  .mav-s { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
+  .mav-s { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
   .avatar.mav-l { background: var(--tc); color: #fff; display: grid; place-items: center; border-radius: 50%; }
   .mwho b { color: var(--ink); font-size: 13.5px; }
   .turn.ai .mwho { min-height: 30px; margin-top: 2px; }
-  .mcard .mav.mav-l { border-radius: 11px; background: var(--tc); color: #fff; display: grid; place-items: center; }
+  .mcard .mav.mav-l { border-radius: 50%; background: var(--tc); color: #fff; display: grid; place-items: center; }
   .mwho .mdl { font-weight: 500; font-size: 11px; color: var(--faint); }
   .tag.st-queued, .tag.st-running { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
   .tag.st-failed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
@@ -501,15 +501,16 @@
   .model-card .models-mini { display: none; }
   .model-card.expand .models-mini { display: flex; }
   .model-card .more { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-  /* 成員圖示：單色，與整體風格一致 */
-  .t-0, .t-1, .t-2, .t-3, .t-4, .t-5, .t-6, .t-7 { --tc: color-mix(in srgb, var(--ink) 62%, var(--panel)); }
+  /* 成員與使用者圖示：實心顏色（不用漸層），深淺色主題都看得清楚 */
+  .t-0 { --tc: #7466d4; } .t-1 { --tc: #2f9469; } .t-2 { --tc: #c7802a; } .t-3 { --tc: #3f78cc; }
+  .t-4 { --tc: #c4557f; } .t-5 { --tc: #2b939b; } .t-6 { --tc: #c95c43; } .t-7 { --tc: #6f7d3c; }
 
   /* ---------- 帳號 ---------- */
   .acct { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
   .acct:hover { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); }
   .acct .a1 { font-weight: 700; font-size: 13px; }
   .acct .a2 { color: var(--muted); font-size: 12px; }
-  .uav { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--ink) 62%, var(--panel)); color: #fff; font-weight: 700; font-size: 13px; }
+  .uav { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; background: var(--tc, color-mix(in srgb, var(--ink) 62%, var(--panel))); color: #fff; font-weight: 700; font-size: 13px; }
   .uav img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .uav.lg { width: 72px; height: 72px; font-size: 26px; }
   .acct-modal { width: min(420px, 100%); }
@@ -541,7 +542,7 @@
   .room-item { display: flex; gap: 9px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
   .room-item:hover { background: var(--hover); }
   .room-item.active { background: var(--active); }
-  .room-ico { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 62%, var(--panel)); color: #fff; font-size: 12px; font-weight: 700; }
+  .room-ico { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--tc, color-mix(in srgb, var(--ink) 62%, var(--panel))); color: #fff; font-size: 12px; font-weight: 700; }
   .room-item .rn { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .room-item .rl { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .room-item > div:last-child { min-width: 0; flex: 1; }
@@ -953,6 +954,7 @@ const API = location.protocol === "file:" ? "http://127.0.0.1:8790"
   : location.pathname.startsWith("/nexux") ? "/nexux"
   : MODEL_HOST;
 const $ = (id) => document.getElementById(id);
+const hueOf = (str) => { let h = 0; for (const ch of String(str || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % 8; };   // 使用者、聊天室的固定顏色
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const LOGO = `<svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5l14 14V5"/><circle cx="5" cy="5" r="1.2" fill="#fff"/><circle cx="19" cy="19" r="1.2" fill="#fff"/></svg>`;
 ["brandLogo", "heroLogo"].forEach((id) => $(id).innerHTML = LOGO);
@@ -2571,6 +2573,8 @@ const ACCT = (() => {
   const avUrl = (u) => (u && u.avatar_url ? BASE + u.avatar_url : "");
   function paintAv(el, u, fallback) {
     const url = avUrl(u);
+    el.classList.remove("t-0", "t-1", "t-2", "t-3", "t-4", "t-5", "t-6", "t-7");
+    if (u) el.classList.add("t-" + hueOf(u.public_id));
     if (url) { el.innerHTML = ""; const img = new Image(); img.alt = ""; img.src = url; el.appendChild(img); }
     else el.textContent = fallback ?? (u ? u.username[0].toUpperCase() : "?");
   }
@@ -2707,7 +2711,7 @@ const ROOMS = (() => {
     return d.toDateString() === n.toDateString() ? d.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
       : d.toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
   };
-  const av = (p, extra = "") => `<div class="uav">${p && p.avatar_url ? `<img alt="" src="${ACCT.BASE + p.avatar_url}">` : E((p?.username || "?")[0].toUpperCase())}${extra}</div>`;
+  const av = (p, extra = "") => `<div class="uav t-${hueOf(p?.public_id || p?.username)}">${p && p.avatar_url ? `<img alt="" src="${ACCT.BASE + p.avatar_url}">` : E((p?.username || "?")[0].toUpperCase())}${extra}</div>`;
   const isMobile = () => innerWidth <= 860;
   const note = (m) => toast(m);
 
@@ -2720,7 +2724,7 @@ const ROOMS = (() => {
     const box = $("roomsList");
     if (!rooms.length) { box.innerHTML = `<div class="rooms-empty">還沒有聊天室，按 + 建立一個</div>`; return; }
     box.innerHTML = rooms.map((r) => `<div class="room-item${cur && cur.id === r.id ? " active" : ""}" data-id="${E(r.id)}">
-      <div class="room-ico">${E([...r.name][0] || "#")}</div><div><div class="rn">${E(r.name)}</div><div class="rl">${E(r.member_count)} 人 · ${E(r.last_message)}</div></div></div>`).join("");
+      <div class="room-ico t-${hueOf(r.id)}">${E([...r.name][0] || "#")}</div><div><div class="rn">${E(r.name)}</div><div class="rl">${E(r.member_count)} 人 · ${E(r.last_message)}</div></div></div>`).join("");
     box.querySelectorAll(".room-item").forEach((el) => (el.onclick = () => openRoom(el.dataset.id)));
   }
 
