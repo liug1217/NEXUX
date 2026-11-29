@@ -234,3 +234,40 @@ def test_join_code_and_qr(users):
     sec.LIMITER.hits.clear()
     codes = [x.post("/api/rooms/join", json={"code": "AAAAAAAA"}).status_code for _ in range(11)]
     assert codes[:10] == [404] * 10 and codes[10] == 429
+
+
+def test_room_ai_members(users, monkeypatch):
+    import time as _t
+    from server import ai as AI
+    calls = []
+    monkeypatch.setattr(AI, "model_status", lambda: {"online": True, "loaded": {"general": True, "coder": True}})
+    def fake(model, text):
+        calls.append((model, text)); return f"[{model}] 回答", model
+    monkeypatch.setattr(AI, "call_model", fake)
+    o, m, x = users["rowner"], users["rmem"], users["radmin"]
+    rid = make_room(o, "AI 測試")
+    m.post("/api/rooms/join", json={"code": o.get(f"/api/rooms/{rid}").json()["room"]["join_code"]})
+    # 一般成員也能加入／移除 AI；外人不行；只能用內建成員
+    assert m.post(f"/api/rooms/{rid}/ai", json={"key": "code-engineer"}).status_code == 200
+    assert m.post(f"/api/rooms/{rid}/ai", json={"key": "code-engineer"}).status_code == 409
+    assert m.post(f"/api/rooms/{rid}/ai", json={"key": "evil-model"}).status_code == 400
+    assert x.post(f"/api/rooms/{rid}/ai", json={"key": "general-assistant"}).status_code == 404
+    assert o.post(f"/api/rooms/{rid}/ai", json={"key": "general-assistant"}).status_code == 200
+    room = o.get(f"/api/rooms/{rid}").json()["room"]
+    assert [a["name"] for a in room["ai_members"]] == ["程式人員", "通用人員"] and all(a["online"] for a in room["ai_members"])
+    cat = o.get("/api/ai/catalog").json()
+    assert cat["model_server_online"] and len(cat["members"]) == 9
+    # 點名 → 只有被點名的回答
+    r = o.post(f"/api/rooms/{rid}/messages", json={"content": "@程式人員 幫我寫 hello world"})
+    assert r.json()["ai_queued"] == ["程式人員"]
+    for _ in range(50):
+        msgs = o.get(f"/api/rooms/{rid}/messages").json()["messages"]
+        if any(x["kind"] == "ai" for x in msgs): break
+        _t.sleep(0.1)
+    ai_msgs = [x for x in msgs if x["kind"] == "ai"]
+    assert ai_msgs and ai_msgs[-1]["ai_member"] == "程式人員" and ai_msgs[-1]["content"] == "[coder] 回答"
+    assert calls[-1][0] == "coder" and "@" not in calls[-1][1] and "程式人員的角度" in calls[-1][1]
+    # 沒點名 → 聊天室裡的 AI 依序回答
+    assert o.post(f"/api/rooms/{rid}/messages", json={"content": "大家好"}).json()["ai_queued"] == ["程式人員", "通用人員"]
+    assert m.delete(f"/api/rooms/{rid}/ai/code-engineer").status_code == 200
+    assert m.delete(f"/api/rooms/{rid}/ai/code-engineer").status_code == 404

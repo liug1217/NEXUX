@@ -96,6 +96,16 @@ MIGRATIONS = [
     ALTER TABLE rooms ADD COLUMN join_code TEXT;
     CREATE UNIQUE INDEX idx_rooms_code ON rooms(join_code);
     """,
+    # v4：聊天室裡的 AI 成員（只能是內建成員，見 server/ai.py）
+    """
+    CREATE TABLE room_ai (
+        room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+        ai_key TEXT NOT NULL,
+        added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        added_at INTEGER NOT NULL,
+        PRIMARY KEY (room_id, ai_key)
+    );
+    """,
 ]
 
 

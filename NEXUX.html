@@ -628,6 +628,23 @@
   .qr-img { width: 168px; height: 168px; background: #fff; border-radius: 10px; padding: 6px; display: block; margin-top: 8px; }
   .scan-modal { width: min(440px, 100%); }
   .scan-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #000; display: block; }
+
+  /* ---------- 完整成員：上線狀態、編輯、聊天室 AI 成員 ---------- */
+  .st-line { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); font-style: normal; }
+  .sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .sdot.on { background: #22c55e; box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 22%, transparent); }
+  .st-line.on { color: #16a34a; font-weight: 600; }
+  :root[data-theme="dark"] .st-line.on { color: #4ade80; }
+  .pkedit { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; font-size: 12px; padding: 3px 8px; cursor: pointer; color: var(--muted); flex: none; }
+  .pkedit:hover { color: var(--ink); }
+  .rv-mem .mp { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ai-tag { font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; margin-left: 4px; }
+  .rv-addai { display: flex; gap: 6px; margin-top: 6px; }
+  .rv-addai select { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .rv-typing { font-size: 12.5px; color: var(--muted); padding: 6px 0 2px 40px; display: flex; align-items: center; gap: 6px; }
+  .rv-typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; display: inline-block; }
+  .rv-typing i:nth-child(2) { animation-delay: .2s; } .rv-typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 </style>
 </head>
 <body class="empty">
@@ -707,7 +724,7 @@
       <div class="party-menu" id="partyMenu">
         <div class="pk-tabs" id="pkTabs"><button type="button" data-tab="ai" class="on">AI 成員</button><button type="button" data-tab="human">邀請使用者</button></div>
         <div id="pkAi">
-        <div class="pk-h"><div class="t">選擇 AI 成員加入對話</div>
+        <div class="pk-h"><div class="t">完整成員・選擇 AI 成員加入對話</div>
           <input type="search" id="pkSearch" placeholder="搜尋成員（名稱或專長）" aria-label="搜尋成員">
           <div class="sub" id="pkCount"></div></div>
         <div class="pk-list" id="pkList"></div>
@@ -765,8 +782,12 @@
         <form class="rv-composer" id="rvForm"><textarea id="rvInput" rows="1" maxlength="4000" placeholder="傳訊息到聊天室…"></textarea><button class="btn primary" type="submit">送出</button></form>
       </div>
       <div class="rv-side" id="rvSide">
-        <div class="rv-sec-h">成員</div>
+        <div class="rv-sec-h" id="rvMemH">成員</div>
         <div id="rvMembers"></div>
+        <div class="rv-sec-h" id="rvAiH">AI 成員</div>
+        <div id="rvAi"></div>
+        <div class="rv-addai"><select id="rvAiSel" aria-label="選擇 AI 成員"></select><button class="btn" type="button" id="rvAiAdd">加入</button></div>
+        <div class="hint" style="margin-top:4px">在訊息裡打「@名稱」只叫那位 AI 回答；沒有點名時，聊天室裡的 AI 依序回答（一次一位）。</div>
         <div id="rvInviteBox">
           <div class="rv-sec-h">用 ID 邀請</div>
           <form id="rvInvForm" class="rv-inv"><input id="rvInvId" placeholder="對方的 NEXUXAI ID" autocapitalize="off" spellcheck="false" maxlength="20"><button class="btn" type="submit">邀請</button></form>
@@ -1930,7 +1951,14 @@ const TEAM = (() => {
   // 成員目錄：團隊有成員就用團隊；還沒有成員時用內建範本（同一份資料結構，id 以 tpl: 開頭）
   function catalog() { const d = load(); return d.members.length ? d.members : BUILTIN.map((b) => Object.assign({ id: "tpl:" + b.builtin }, b)); }
   function openCreate() { open(); go("edit", { id: uid(), builtin: null, name: "", sub: "", desc: "", prompt: "", model: (models() || [])[0]?.key || "general" }); }
-  return { catalog, openCreate, open, close, refresh: () => { if ($("teamBg").classList.contains("open") && view !== "edit") render(); }, members: () => data.members.slice(), pick };
+  function edit(id) {
+    if (!data.members.length && String(id).startsWith("tpl:")) {   // 還沒建立團隊：把全部內建成員存成團隊（保留原本的代號）
+      data.members = BUILTIN.map((b) => Object.assign({ id: "tpl:" + b.builtin }, JSON.parse(JSON.stringify(b)))); save();
+    }
+    const m = data.members.find((x) => x.id === id);
+    open(); if (m) go("edit", JSON.parse(JSON.stringify(m)));
+  }
+  return { catalog, openCreate, open, close, edit, refresh: () => { if ($("teamBg").classList.contains("open") && view !== "edit") render(); }, members: () => data.members.slice(), pick };
 })();
 
 /* ================= 多 AI 團隊協作 =================
@@ -1999,19 +2027,27 @@ const COLLAB = (() => {
     $("teamBtn").classList.toggle("on", ps.length > 0);
     renderPicker();
   }
+  // 上線狀態：成員使用的模型已在模型主機載入 → 上線中
+  function statusLine(m) {
+    const sm = SERVER_MODELS, x = sm && sm.find((k) => k.key === m.model);
+    const on = !!(x && x.loaded);
+    return `<span class="st-line${on ? " on" : ""}"><span class="sdot${on ? " on" : ""}"></span>${on ? "上線中" : sm ? "離線（模型未載入）" : "離線（模型主機未連線）"}</span>`;
+  }
   function renderPicker() {
     const c = cur(), ps = parts(c), q = ($("pkSearch")?.value || "").trim().toLowerCase();
     const list = catalog().filter((m) => !q || (m.name + (m.sub || "") + (m.desc || "")).toLowerCase().includes(q));
     $("pkList").innerHTML = list.map((m) => {
       const n = ps.filter((p) => p.memberId === m.id).length;
       return `<div class="pkrow${n ? " on" : ""}" data-mid="${esc(m.id)}"><span class="pkic t-${tint(m)}">${icon(m, 15)}</span>
-        <span class="pktx"><b>${esc(m.name)}</b>${m.sub ? `<i>${esc(m.sub)}</i>` : ""}<em>${esc(short(m))}</em></span>
+        <span class="pktx"><b>${esc(m.name)}</b>${m.sub ? `<i>${esc(m.sub)}</i>` : ""}<em>${esc(short(m))}</em>${statusLine(m)}</span>
+        <button class="pkedit" data-edit="${esc(m.id)}" title="編輯這位成員（名稱、職責、提示詞、模型）">編輯</button>
         ${n ? `<span class="pkn" title="已加入 ${n} 個參與實例">${n}</span><button class="pkminus" data-minus="${esc(m.id)}" title="移除一個參與實例">−</button>` : ""}
         <button class="pkadd" data-add="${esc(m.id)}" title="${n ? "再加入一個參與實例" : "加入這次對話"}">${n ? "+1" : "加入"}</button></div>`;
     }).join("") || `<div class="pkempty">找不到符合的成員</div>`;
     $("pkAuto").checked = S.autoPick !== "0";
     $("pkMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.collabMode));
-    $("pkCount").textContent = ps.length ? `這次對話有 ${ps.length} 個參與實例` : (S.autoPick !== "0" ? "還沒指定成員：送出時由系統依任務自動選擇" : "還沒指定成員：會使用上方選擇的模型直接回答");
+    const onN = catalog().filter((m) => SERVER_MODELS && SERVER_MODELS.find((k) => k.key === m.model && k.loaded)).length;
+    $("pkCount").textContent = `共 ${catalog().length} 位 AI 成員，${onN} 位上線中・` + (ps.length ? `這次對話有 ${ps.length} 個參與實例` : (S.autoPick !== "0" ? "還沒指定成員：送出時由系統依任務自動選擇" : "還沒指定成員：會使用上方選擇的模型直接回答"));
   }
   function addParticipant(memberId, addedBy = "user") {
     const c = cur() || newConv("新對話");
@@ -2199,6 +2235,7 @@ const COLLAB = (() => {
   $("partyMenu").addEventListener("click", (e) => {
     e.stopPropagation();
     const add = e.target.closest("[data-add]"), minus = e.target.closest("[data-minus]"), row = e.target.closest(".pkrow");
+    const ed = e.target.closest("[data-edit]"); if (ed) { $("partyMenu").classList.remove("open"); TEAM.edit(ed.dataset.edit); return; }
     if (add) { addParticipant(add.dataset.add); toast(`已加入 ${member(add.dataset.add)?.name}`); return; }
     if (minus) { const c = cur(); const ps = parts(c).filter((p) => p.memberId === minus.dataset.minus); if (ps.length) removeParticipant(ps[ps.length - 1].pid); return; }
     if (row && !e.target.closest("button")) { addParticipant(row.dataset.mid); toast(`已加入 ${member(row.dataset.mid)?.name}`); return; }
@@ -2749,10 +2786,10 @@ const ROOMS = (() => {
   }
   function msgHtml(m, prev) {
     if (m.kind === "system") return `<div class="rm-sys">${E(m.content)} · ${fmt(m.created_at)}</div>`;
-    const who = m.kind === "ai" ? { username: m.ai_member || "AI" } : (m.sender || { username: "已刪除的使用者" });
+    const who = m.kind === "ai" ? { username: m.ai_member || "AI", public_id: "ai:" + (m.ai_member || "") } : (m.sender || { username: "已刪除的使用者" });
     const cont = prev && prev.kind === m.kind && prev.kind !== "system" && (prev.sender?.public_id || prev.ai_member) === (m.sender?.public_id || m.ai_member)
       && m.created_at - prev.created_at < 300;
-    return `<div class="rm${cont ? " cont" : ""}">${av(who)}<div>${cont ? "" : `<div class="rm-h"><b>${E(who.username)}</b><span>${m.sender ? "@" + E(m.sender.public_id) + " · " : ""}${fmt(m.created_at)}</span></div>`}<div class="rm-c">${E(m.content)}</div></div></div>`;
+    return `<div class="rm${cont ? " cont" : ""}">${av(who)}<div>${cont ? "" : `<div class="rm-h"><b>${E(who.username)}</b>${m.kind === "ai" ? '<span class="ai-tag">AI</span>' : ""}<span>${m.sender ? "@" + E(m.sender.public_id) + " · " : ""}${fmt(m.created_at)}</span></div>`}<div class="rm-c">${E(m.content)}</div></div></div>`;
   }
   function renderMsgs(toBottom, keepFrom) {
     const box = $("rvMsgs"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -2780,8 +2817,14 @@ const ROOMS = (() => {
       const self = me && m.public_id === me.public_id, r = RANK[m.role], acts = [];
       if (!self && cur.my_role === "owner" && m.role !== "owner") acts.push(`<button data-act="${m.role === "admin" ? "demote" : "promote"}" data-pid="${E(m.public_id)}">${m.role === "admin" ? "取消管理員" : "設為管理員"}</button>`);
       if (!self && mine >= 2 && r < mine) acts.push(`<button data-act="remove" data-pid="${E(m.public_id)}" data-name="${E(m.username)}">移除</button>`);
-      return `<div class="rv-mem">${av(m, m.online ? '<span class="on-dot"></span>' : "")}<div class="mi"><div class="mn">${E(m.username)}${self ? "（你）" : ""}${m.role !== "member" ? `<span class="role-tag">${ROLE[m.role]}</span>` : ""}</div><div class="mp">@${E(m.public_id)}</div></div><div class="mem-acts">${acts.join("")}</div></div>`;
+      return `<div class="rv-mem">${av(m, m.online ? '<span class="on-dot"></span>' : "")}<div class="mi"><div class="mn">${E(m.username)}${self ? "（你）" : ""}${m.role !== "member" ? `<span class="role-tag">${ROLE[m.role]}</span>` : ""}</div><div class="mp">@${E(m.public_id)} ${stLine(m.online)}</div></div><div class="mem-acts">${acts.join("")}</div></div>`;
     }).join("");
+    const on = cur.members.filter((m) => m.online).length, ais = cur.ai_members || [];
+    $("rvMemH").textContent = `成員・${cur.members.length} 人（${on} 人上線中）`;
+    $("rvAiH").textContent = `AI 成員・${ais.length} 位`;
+    $("rvAi").innerHTML = ais.length ? ais.map((a) => `<div class="rv-mem">${av({ username: a.name, public_id: "ai:" + a.name })}<div class="mi"><div class="mn">${E(a.name)}<span class="ai-tag">AI</span></div><div class="mp">${E(a.sub)} ${stLine(a.online, !cur.model_server_online)}</div></div><div class="mem-acts"><button data-act="ai-remove" data-key="${E(a.key)}" data-name="${E(a.name)}">移除</button></div></div>`).join("")
+      : `<div class="empty-s">還沒有 AI 成員，從下面選一位加入</div>`;
+    paintAiSel();
     $("rvInviteBox").hidden = mine < 2;
     const pend = cur.pending_invitations || [];
     $("rvPending").innerHTML = pend.length ? `<div class="rv-sec-h" style="padding-top:10px">等待回覆</div>` + pend.map((i) => `<div class="rv-pend"><span>${E(i.invitee.username)} @${E(i.invitee.public_id)}</span><div class="mem-acts"><button data-act="cancel" data-id="${i.id}">取消</button></div></div>`).join("") : "";
@@ -2794,9 +2837,35 @@ const ROOMS = (() => {
     try {
       if (d.act === "promote" || d.act === "demote") cur = (await api(`/api/rooms/${rid}/members/${encodeURIComponent(d.pid)}`, { method: "PATCH", json: { role: d.act === "promote" ? "admin" : "member" } })).room;
       else if (d.act === "remove") { if (!confirm(`確定要把 ${d.name} 移出聊天室？`)) return; cur = (await api(`/api/rooms/${rid}/members/${encodeURIComponent(d.pid)}`, { method: "DELETE" })).room; }
+      else if (d.act === "ai-remove") { cur = (await api(`/api/rooms/${rid}/ai/${encodeURIComponent(d.key)}`, { method: "DELETE" })).room; }
       else if (d.act === "cancel") { await api(`/api/invitations/${d.id}/cancel`, { method: "POST" }); cur = (await api(`/api/rooms/${rid}`)).room; }
       renderHead(); renderSide();
     } catch (e) { note(e.message); }
+  }
+
+  const stLine = (on, hostDown) => `<span class="st-line${on ? " on" : ""}"><span class="sdot${on ? " on" : ""}"></span>${on ? "上線中" : hostDown ? "離線（模型主機未連線）" : "離線"}</span>`;
+  let aiCatalog = null;
+  async function paintAiSel() {
+    if (!aiCatalog) { try { aiCatalog = (await api("/api/ai/catalog")).members; } catch { aiCatalog = []; } }
+    const have = new Set((cur?.ai_members || []).map((a) => a.key)), left = aiCatalog.filter((a) => !have.has(a.key));
+    $("rvAiSel").innerHTML = left.length ? left.map((a) => `<option value="${E(a.key)}">${E(a.name)}・${E(a.focus)}${a.online ? "" : "（離線）"}</option>`).join("") : `<option value="">全部 AI 成員都已加入</option>`;
+    $("rvAiAdd").disabled = !left.length;
+  }
+  $("rvAiAdd").onclick = async () => {
+    const key = $("rvAiSel").value; if (!key || !cur) return;
+    try { cur = (await api(`/api/rooms/${encodeURIComponent(cur.id)}/ai`, { method: "POST", json: { key } })).room; renderHead(); renderSide(); }
+    catch (er) { toast(er.message); }
+  };
+  // AI 正在輸入／排隊中
+  const typing = new Map();   // room_id → Set(名稱)
+  function paintTyping() {
+    let el = $("rvTyping");
+    const names = cur ? [...(typing.get(cur.id) || [])] : [];
+    if (!names.length) { el?.remove(); return; }
+    if (!el) { el = document.createElement("div"); el.id = "rvTyping"; el.className = "rv-typing"; }
+    el.innerHTML = `<i></i><i></i><i></i> ${E(names.join("、"))} 正在輸入…`;
+    $("rvInner").appendChild(el);
+    const box = $("rvMsgs"); if (box.scrollHeight - box.scrollTop - box.clientHeight < 120) box.scrollTop = box.scrollHeight;
   }
 
   // 送出訊息
@@ -2913,7 +2982,11 @@ const ROOMS = (() => {
   let listTimer = 0;
   const refreshList = () => { clearTimeout(listTimer); listTimer = setTimeout(loadRooms, 300); };
   function onEvent(ev) {
-    if (ev.type === "message.new") { addMsg(ev.message); refreshList(); }
+    if (ev.type === "message.new") { addMsg(ev.message); refreshList(); paintTyping(); }
+    else if (ev.type === "ai.typing") {
+      const set = typing.get(ev.room_id) || new Set(); ev.state === "start" ? set.add(ev.name) : set.delete(ev.name);
+      typing.set(ev.room_id, set); paintTyping();
+    }
     else if (ev.type === "room.updated") { if (cur && ev.room.id === cur.id) { cur = ev.room; renderHead(); renderSide(); } refreshList(); }
     else if (ev.type === "room.removed") {
       if (cur && ev.room_id === cur.id) { closeRoom(); if (ev.reason !== "left") note(ev.reason === "removed" ? "你已被移出這個聊天室" : "這個聊天室已被刪除"); }

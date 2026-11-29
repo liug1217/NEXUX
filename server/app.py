@@ -24,7 +24,8 @@ from .avatars import MAX_BYTES, AvatarError, avatar_path, delete_avatar, save_av
 from .db import connect, migrate
 from .deps import avatar_url, client_ip, current, current_write, err, norm
 from .realtime import HUB
-from .rooms import router as rooms_router
+from .rooms import router as rooms_router, run_ai_job
+from .ai import WORKER
 
 app = FastAPI(title="NEXUXAI Platform API", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origins=sorted(sec.ALLOWED_ORIGINS), allow_credentials=True,
@@ -35,6 +36,7 @@ app.add_middleware(CORSMiddleware, allow_origins=sorted(sec.ALLOWED_ORIGINS), al
 async def _startup():
     migrate()
     HUB.bind(asyncio.get_running_loop())
+    WORKER.start(run_ai_job)
 
 
 app.include_router(rooms_router)

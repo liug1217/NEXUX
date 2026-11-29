@@ -21,6 +21,7 @@ from . import security as sec
 from .db import connect
 from .deps import avatar_url, current, current_write, err, norm
 from .realtime import HUB
+from . import ai as AI
 
 router = APIRouter(prefix="/api")
 MAX_MEMBERS = 20
@@ -113,7 +114,12 @@ def room_out(conn, rid: str, uid: int) -> dict:
     members = [{**person(r), "role": r["role"], "joined_at": r["joined_at"], "online": HUB.online(r["user_id"])} for r in conn.execute(
         """SELECT u.id AS user_id, u.username, u.public_id, u.avatar_file, rm.role, rm.joined_at FROM room_members rm JOIN users u ON u.id = rm.user_id
            WHERE rm.room_id = ? ORDER BY CASE rm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, rm.joined_at""", (rid,))]
-    out = {"id": rid, "name": room["name"], "created_at": room["created_at"], "updated_at": room["updated_at"], "my_role": my_role, "members": members}
+    st = AI.model_status()
+    ai_members = [{"key": r["ai_key"], **{k: AI.CATALOG[r["ai_key"]][k] for k in ("name", "sub")},
+                   "online": bool(st["online"] and st["loaded"].get(AI.CATALOG[r["ai_key"]]["model"]))}
+                  for r in conn.execute("SELECT ai_key FROM room_ai WHERE room_id = ? ORDER BY added_at", (rid,)) if r["ai_key"] in AI.CATALOG]
+    out = {"id": rid, "name": room["name"], "created_at": room["created_at"], "updated_at": room["updated_at"], "my_role": my_role,
+           "members": members, "ai_members": ai_members, "model_server_online": st["online"]}
     if RANK.get(my_role, 0) >= RANK["admin"]:
         if not room["join_code"]:
             conn.execute("UPDATE rooms SET join_code = ? WHERE id = ?", (new_code(conn), rid))
@@ -363,7 +369,87 @@ def send_message(rid: str, body: MsgIn, s=Depends(current_write)):
         err(429, "傳送太快了，請稍等一下")
     m = add_message(conn, rid, "user", text, user_id=s["user_id"])
     HUB.push(member_ids(conn, rid), {"type": "message.new", "message": m})
-    return {"message": m}
+    room_ai = [{"key": r["ai_key"], **AI.CATALOG[r["ai_key"]]} for r in conn.execute(
+        "SELECT ai_key FROM room_ai WHERE room_id = ? ORDER BY added_at", (rid,)) if r["ai_key"] in AI.CATALOG]
+    queued = []
+    for a in AI.pick_repliers(text, room_ai):
+        if AI.WORKER.submit({"room_id": rid, "key": a["key"], "text": text, "message_id": m["id"]}):
+            queued.append(a["name"])
+    if queued:
+        HUB.push(member_ids(conn, rid), {"type": "ai.queued", "room_id": rid, "names": queued})
+    return {"message": m, "ai_queued": queued}
+
+
+# ---------- 聊天室裡的 AI 成員 ----------
+class AiIn(BaseModel):
+    key: str
+
+
+@router.get("/ai/catalog")
+def ai_catalog(s=Depends(current)):
+    st = AI.model_status()
+    return {"model_server_online": st["online"], "members": [
+        {"key": k, "name": v["name"], "sub": v["sub"], "focus": v["focus"], "online": bool(st["online"] and st["loaded"].get(v["model"]))}
+        for k, v in AI.CATALOG.items()]}
+
+
+@router.post("/rooms/{rid}/ai")
+def add_ai(rid: str, body: AiIn, s=Depends(current_write)):
+    conn = connect()
+    need(conn, rid, s["user_id"])                       # 聊天室成員都可以調整 AI 成員
+    if body.key not in AI.CATALOG:
+        err(400, "沒有這位 AI 成員")
+    if conn.execute("SELECT 1 FROM room_ai WHERE room_id = ? AND ai_key = ?", (rid, body.key)).fetchone():
+        err(409, "這位 AI 成員已經在聊天室裡")
+    if conn.execute("SELECT COUNT(*) FROM room_ai WHERE room_id = ?", (rid,)).fetchone()[0] >= AI.MAX_AI_PER_ROOM:
+        err(409, f"一個聊天室最多 {AI.MAX_AI_PER_ROOM} 位 AI 成員")
+    conn.execute("INSERT INTO room_ai (room_id, ai_key, added_by, added_at) VALUES (?,?,?,?)", (rid, body.key, s["user_id"], sec.now()))
+    who = conn.execute("SELECT username FROM users WHERE id = ?", (s["user_id"],)).fetchone()["username"]
+    m = add_message(conn, rid, "system", f"{who} 讓 AI 成員「{AI.CATALOG[body.key]['name']}」加入聊天室")
+    HUB.push(member_ids(conn, rid), {"type": "message.new", "message": m})
+    broadcast_room(conn, rid)
+    return {"room": room_out(conn, rid, s["user_id"])}
+
+
+@router.delete("/rooms/{rid}/ai/{key}")
+def remove_ai(rid: str, key: str, s=Depends(current_write)):
+    conn = connect()
+    need(conn, rid, s["user_id"])
+    if not conn.execute("SELECT 1 FROM room_ai WHERE room_id = ? AND ai_key = ?", (rid, key)).fetchone():
+        err(404, "這位 AI 成員不在聊天室裡")
+    conn.execute("DELETE FROM room_ai WHERE room_id = ? AND ai_key = ?", (rid, key))
+    who = conn.execute("SELECT username FROM users WHERE id = ?", (s["user_id"],)).fetchone()["username"]
+    m = add_message(conn, rid, "system", f"{who} 讓 AI 成員「{AI.CATALOG[key]['name']}」離開聊天室")
+    HUB.push(member_ids(conn, rid), {"type": "message.new", "message": m})
+    broadcast_room(conn, rid)
+    return {"room": room_out(conn, rid, s["user_id"])}
+
+
+def run_ai_job(job: dict) -> None:
+    """背景執行緒：產生一位 AI 成員的回答（依序執行，一次一個）。"""
+    conn, rid, key = connect(), job["room_id"], job["key"]
+    if not conn.execute("SELECT 1 FROM room_ai WHERE room_id = ? AND ai_key = ?", (rid, key)).fetchone():
+        return                                           # 排隊期間被移出聊天室或聊天室已刪除
+    a = AI.CATALOG[key]
+    HUB.push(member_ids(conn, rid), {"type": "ai.typing", "room_id": rid, "name": a["name"], "state": "start"})
+    text = re.sub(r"@\S+", "", job["text"]).strip() or job["text"]
+    prompt = f"{text}（請從{a['name']}的角度回答，著重{a['focus']}）"[:1500]
+    try:
+        reply, used = AI.call_model(a["model"], prompt)
+        if not reply:
+            raise ValueError("模型沒有產生內容")
+        if used != a["model"]:
+            reply += f"\n\n（{a['name']}的專屬模型尚未載入，暫由 {used} 回答）"
+        if not conn.execute("SELECT 1 FROM rooms WHERE id = ?", (rid,)).fetchone():
+            return
+        m = add_message(conn, rid, "ai", reply[:MAX_MSG], ai_member=a["name"])
+    except Exception:
+        if not conn.execute("SELECT 1 FROM rooms WHERE id = ?", (rid,)).fetchone():
+            return
+        m = add_message(conn, rid, "system", f"{a['name']} 暫時無法回答（模型主機沒有回應）")
+    finally:
+        HUB.push(member_ids(conn, rid), {"type": "ai.typing", "room_id": rid, "name": a["name"], "state": "stop"})
+    HUB.push(member_ids(conn, rid), {"type": "message.new", "message": m})
 
 
 # ---------- 邀請 ----------
