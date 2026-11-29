@@ -660,6 +660,16 @@
   .share-bar .avs .uav:first-child { margin-left: 0; }
   .share-bar .avs .uav .sdot { position: absolute; right: -3px; bottom: -3px; width: 8px; height: 8px; border: 2px solid var(--bg); box-shadow: none; }
   .ph-people .rv-mem .uav { position: relative; overflow: visible; }
+
+  /* ---------- 對話列表＝聊天室清單 ---------- */
+  .side-top .bell-btn { position: relative; margin-left: auto; }
+  .side-top .bell-btn[hidden] { display: none; }
+  .side-top .bell-btn + .icon-btn { margin-left: 0; }
+  .conv .shared { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); flex: none; }
+  .conv .shared svg { width: 13px; height: 13px; }
+  .ph-qr { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .ph-qr img { width: 112px; height: 112px; background: #fff; border-radius: 8px; padding: 4px; }
+  .ph-qr .code-val { font-size: 16px; }
 </style>
 </head>
 <body class="empty">
@@ -667,16 +677,12 @@
 <aside id="side">
   <div class="side-top">
     <div class="brand"><div class="logo" id="brandLogo"></div><span id="brandName">NEXUXAI</span></div>
+<button class="icon-btn bell-btn" id="invBell" title="邀請與通知" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="badge-n" id="invBadge" hidden></span></button>
     <button class="icon-btn" id="closeSide" title="收合側邊欄"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
   </div>
   <button class="new-chat" id="newChat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>新對話<kbd>Ctrl+⇧+O</kbd></button>
   <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" placeholder="搜尋對話"></div>
-  <div class="rooms-sec" id="roomsSec" hidden>
-    <div class="rooms-head"><span class="t">聊天室</span>
-      <button class="icon-btn" id="invBell" title="邀請與通知"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="badge-n" id="invBadge" hidden></span></button>
-      <button class="icon-btn" id="roomNew" title="建立聊天室"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></div>
-    <div class="rooms-list" id="roomsList"></div>
-  </div>
+  <div id="roomsSec" hidden><div id="roomsList"></div><button id="roomNew" hidden></button></div>
   <div class="conv-list" id="convList"></div>
   <div class="side-bottom">
     <button class="acct" id="acctBtn"><div class="uav" id="acctAv">?</div><div><div class="a1" id="acctName">登入 / 註冊</div><div class="a2" id="acctSub">建立 NEXUXAI 帳號</div></div></button>
@@ -755,6 +761,7 @@
           <div id="phMain">
             <div class="ph-sec ph-people" id="phPeople" hidden><div class="ph-t" id="phPeopleT">這個對話的成員</div><div id="phPeopleList"></div>
               <div class="hint" id="phShareCode" style="margin-top:6px"></div></div>
+            <div class="ph-sec" id="phNotShared"><div class="ph-t">目前只有你和 AI 團隊</div><div class="ph-d">邀請別人之後，對方會加入這個對話，看到一樣的內容，一起和 AI 團隊討論。</div></div>
             <div class="ph-sec"><div class="ph-t">用 ID 邀請使用者</div><div class="ph-d" id="phInvDesc">會建立一個多人聊天室並邀請對方，對方接受後就能一起聊天</div>
               <form class="rv-inv" id="phInvForm"><input id="phInvId" placeholder="對方的 NEXUXAI ID" autocapitalize="off" spellcheck="false" maxlength="20"><button class="btn primary" type="submit">邀請</button></form>
               <div class="hint" id="phInvHint" style="margin-top:4px"></div></div>
@@ -1254,7 +1261,7 @@ function renderList() {
   for (const c of list) {
     const g = c.pinned ? "釘選" : groupOf(c.updated);
     if (g !== lastG) { html += `<div class="conv-group">${g}</div>`; lastG = g; }
-    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}">${c.pinned ? `<span class="pin">${ICON.pin}</span>` : ""}<span class="t">${esc(c.title)}</span>
+    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}">${c.pinned ? `<span class="pin">${ICON.pin}</span>` : ""}<span class="t">${esc(c.title)}</span>${c.share && !c.share.lost ? `<span class="shared" title="共享對話（${c.share.n || "多"} 人）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>${c.share.n || ""}</span>` : ""}
       <span class="acts"><button class="icon-btn" data-a="pin" title="${c.pinned ? "取消釘選" : "釘選"}">${ICON.pin}</button><button class="icon-btn" data-a="rename" title="重新命名">${ICON.pen}</button><button class="icon-btn" data-a="del" title="刪除">${ICON.trash}</button></span></div>`;
   }
   box.innerHTML = html;
@@ -1264,6 +1271,7 @@ $("convList").addEventListener("click", (e) => {
   const id = row.dataset.id, a = e.target.closest("[data-a]")?.dataset.a;
   const c = convs.find((x) => x.id === id);
   if (a === "del") {
+    if (c.share && !c.share.lost) { SHARE.leave(c); return; }
     if (!confirm(`刪除「${c.title}」？`)) return;
     convs = convs.filter((x) => x.id !== id);
     if (curId === id) curId = null;
@@ -2774,7 +2782,7 @@ const ROOMS = (() => {
   // ---------- 聊天室列表 ----------
   async function loadRooms() {
     try { rooms = (await api("/api/rooms")).rooms; } catch { rooms = []; }
-    renderRooms();
+    renderRooms(); SHARE.adopt(rooms);
   }
   function renderRooms() {
     const box = $("roomsList");
@@ -2966,7 +2974,7 @@ const ROOMS = (() => {
       try {
         if (b.dataset.a === "accept") {
           const r = await api(`/api/invitations/${b.dataset.id}/accept`, { method: "POST" }); $("invBg").classList.remove("open"); await loadRooms();
-          if (r.room.kind === "conv") { await SHARE.openConv(r.room); toast(`已加入「${r.room.name}」這個對話`); } else openRoom(r.room.id);
+          await SHARE.openConv(r.room); toast(`已加入「${r.room.name}」這個對話`);
         }
         else { await api(`/api/invitations/${b.dataset.id}/reject`, { method: "POST" }); openInv(); }
         loadBadge();
@@ -3024,7 +3032,7 @@ const ROOMS = (() => {
   document.addEventListener("nx:user", (e) => {
     const u = e.detail, changed = (u && u.public_id) !== (me && me.public_id);
     me = u;
-    $("roomsSec").hidden = !u;
+    $("roomsSec").hidden = true; $("invBell").hidden = !u;
     if (!changed) { if (cur && u) renderSide(); return; }
     if (u) { wsWanted = true; loadRooms(); loadBadge(); connect(); }
     else { disconnect(); closeRoom(); rooms = []; badge = { inv: 0, unread: 0 }; paintBadge(); }
@@ -3054,6 +3062,7 @@ const HUMAN = (() => {
   });
   async function paintPeople() {
     const c = convs.find((x) => x.id === curId);
+    $("phNotShared").hidden = !!(c && c.share && !c.share.lost);
     if (!c || !c.share || !ACCT.user) { $("phPeople").hidden = true; return; }
     try {
       const r = await SHARE.room(c);
@@ -3061,7 +3070,11 @@ const HUMAN = (() => {
       $("phPeopleT").textContent = `這個對話的成員・${r.members.length} 人（${on} 人上線中）`;
       $("phPeopleList").innerHTML = r.members.map((m) => `<div class="rv-mem"><div class="uav t-${hueOf(m.public_id)}">${m.avatar_url ? `<img alt="" src="${ACCT.BASE + m.avatar_url}">` : esc(m.username[0].toUpperCase())}</div><div class="mi"><div class="mn">${esc(m.username)}${m.public_id === ACCT.user.public_id ? "（你）" : ""}</div><div class="mp">@${esc(m.public_id)} <span class="st-line${m.online ? " on" : ""}"><span class="sdot${m.online ? " on" : ""}"></span>${m.online ? "上線中" : "離線"}</span></div></div></div>`).join("")
         + (r.pending_invitations || []).map((i) => `<div class="rv-mem"><div class="uav t-${hueOf(i.invitee.public_id)}">${esc(i.invitee.username[0].toUpperCase())}</div><div class="mi"><div class="mn">${esc(i.invitee.username)}</div><div class="mp">@${esc(i.invitee.public_id)} <span class="st-line">等待接受邀請</span></div></div></div>`).join("");
-      $("phShareCode").textContent = r.join_code ? `這個對話的代碼：${r.join_code.slice(0, 4)}-${r.join_code.slice(4)}（別人輸入代碼也能加入）` : "";
+      const jb = /^https?:$/.test(location.protocol) && !location.hostname.endsWith(".ts.net") ? location.origin : "https://ai.nexuxai.net";
+      $("phShareCode").innerHTML = r.join_code ? `<div class="ph-qr"><img alt="加入這個對話的 QR Code" src="${ACCT.BASE}/api/rooms/${encodeURIComponent(r.id)}/qr.svg?base=${encodeURIComponent(jb)}&v=${r.join_code}">
+        <div><div>對話代碼</div><div class="code-val">${r.join_code.slice(0, 4)}-${r.join_code.slice(4)}</div><div class="mem-acts" style="margin-top:6px"><button type="button" id="phCopy">複製加入連結</button></div>
+        <div style="margin-top:4px">別人輸入代碼或掃 QR 也能加入</div></div></div>` : "";
+      const cp = $("phCopy"); if (cp) cp.onclick = async () => { const link = `${jb}/?join=${r.join_code}`; try { await navigator.clipboard.writeText(link); toast("已複製加入連結"); } catch { prompt("複製這個連結給對方：", link); } };
       $("phPeople").hidden = false;
     } catch { $("phPeople").hidden = true; }
   }
@@ -3098,7 +3111,7 @@ const HUMAN = (() => {
   async function join(code, silent) {
     const d = await api("/api/rooms/join", { method: "POST", json: { code } });
     await ROOMS.reload();
-    if (d.room.kind === "conv") await SHARE.openConv(d.room); else ROOMS.open(d.room.id);
+    await SHARE.openConv(d.room);
     if (!silent || !d.already) toast(d.already ? `你已經在「${d.room.name}」裡了` : `已加入「${d.room.name}」`);
     return d;
   }
@@ -3293,7 +3306,26 @@ const SHARE = (() => {
   renderThread = function () { _renderThread.apply(this, arguments); paintBar(); };
   document.addEventListener("nx:roomupd", (e) => { roomCache.set(e.detail.id, e.detail); const c = cur(); if (c && c.share && c.share.roomId === e.detail.id) paintBar(); });
   document.addEventListener("nx:user", (e) => { roomCache.clear(); if (e.detail) catchUp(); paintBar(); });
-  return { flush, receive, catchUp, openConv, ensureShared, room, byRoom, paintBar };
+  // 伺服器上的共享對話 → 對話列表（其他裝置建立或加入的也會出現）
+  function adopt(list) {
+    let changed = false;
+    for (const r of list || []) {
+      let c = byRoom(r.id);
+      if (!c) { c = { id: "r_" + r.id, title: r.name, created: r.updated_at * 1000, updated: r.updated_at * 1000, messages: [], share: { roomId: r.id, last: 0 } }; convs.push(c); changed = true; }
+      if (c.share.n !== r.member_count) { c.share.n = r.member_count; changed = true; }
+      if (c.share.lost) { c.share.lost = false; changed = true; }
+    }
+    if (changed) { localStorage.setItem("nx.convs", JSON.stringify(convs)); renderList(); catchUp(); }
+  }
+  async function leave(c) {
+    const n = c.share.n || 0;
+    if (!confirm(`離開並刪除「${c.title}」？${n > 1 ? "\n其他成員仍然可以繼續這個對話。" : "\n你是最後一位成員，這個共享對話會一起刪除。"}`)) return;
+    try { await api(`/api/rooms/${encodeURIComponent(c.share.roomId)}/leave`, { method: "POST" }); } catch (e) { if (e.status !== 404) { toast(e.message); return; } }
+    convs = convs.filter((x) => x !== c); if (curId === c.id) curId = null;
+    saveC(); renderList(); renderThread(); toast("已離開這個對話");
+  }
+  document.addEventListener("nx:roomupd", (e) => { const c = byRoom(e.detail.id); if (c && c.share.n !== e.detail.members.length) { c.share.n = e.detail.members.length; localStorage.setItem("nx.convs", JSON.stringify(convs)); renderList(); } });
+  return { flush, receive, catchUp, openConv, ensureShared, room, byRoom, paintBar, adopt, leave };
 })();
 </script>
 </body>

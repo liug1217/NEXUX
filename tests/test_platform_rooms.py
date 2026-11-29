@@ -290,3 +290,8 @@ def test_shared_conversation_sync(users):
     assert x.post(f"/api/rooms/{rid}/sync", json={"client_id": "z", "role": "user", "content": "hi"}).status_code == 404
     assert o.post(f"/api/rooms/{rid}/sync", json={"client_id": "z", "role": "system", "content": "hi"}).status_code == 400
     assert next(x for x in o.get("/api/rooms").json()["rooms"] if x["id"] == rid)["kind"] == "conv"
+    # 共享對話：一般成員也能邀請、看得到代碼與 QR
+    assert m.get(f"/api/rooms/{rid}").json()["room"]["join_code"]
+    assert m.get(f"/api/rooms/{rid}/qr.svg").status_code == 200
+    sec.LIMITER.hits.clear()
+    assert m.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).status_code == 200

@@ -70,6 +70,12 @@ def need(conn, rid: str, uid: int, min_role: str = "member") -> str:
     return role
 
 
+def invite_role(conn, rid: str) -> str:
+    """共享對話（kind=conv）所有成員都能邀請別人；一般聊天室要管理員以上。"""
+    r = conn.execute("SELECT kind FROM rooms WHERE id = ?", (rid,)).fetchone()
+    return "member" if r and r["kind"] == "conv" else "admin"
+
+
 def member_ids(conn, rid: str) -> list[int]:
     return [r["user_id"] for r in conn.execute("SELECT user_id FROM room_members WHERE room_id = ?", (rid,))]
 
@@ -127,7 +133,7 @@ def room_out(conn, rid: str, uid: int) -> dict:
                   for r in conn.execute("SELECT ai_key FROM room_ai WHERE room_id = ? ORDER BY added_at", (rid,)) if r["ai_key"] in AI.CATALOG]
     out = {"id": rid, "kind": room["kind"], "name": room["name"], "created_at": room["created_at"], "updated_at": room["updated_at"], "my_role": my_role,
            "members": members, "ai_members": ai_members, "model_server_online": st["online"]}
-    if RANK.get(my_role, 0) >= RANK["admin"]:
+    if RANK.get(my_role, 0) >= RANK["admin"] or (my_role and room["kind"] == "conv"):
         if not room["join_code"]:
             conn.execute("UPDATE rooms SET join_code = ? WHERE id = ?", (new_code(conn), rid))
             room = conn.execute("SELECT * FROM rooms WHERE id = ?", (rid,)).fetchone()
@@ -298,7 +304,7 @@ def room_qr(rid: str, base: str = "", s=Depends(current)):
     import qrcode
     import qrcode.image.svg
     conn = connect()
-    need(conn, rid, s["user_id"], "admin")
+    need(conn, rid, s["user_id"], invite_role(conn, rid))
     code = room_out(conn, rid, s["user_id"])["join_code"]
     base = base if base in sec.ALLOWED_ORIGINS else PUBLIC_URL     # 只能產生指向自己網站的連結
     img = qrcode.make(f"{base}/?join={code}", image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=2)
@@ -526,7 +532,7 @@ INV_SELECT = """SELECT i.*, r.name AS room_name, a.username AS inviter_name, a.p
 @router.post("/rooms/{rid}/invitations")
 def invite(rid: str, body: InviteIn, s=Depends(current_write)):
     conn, uid = connect(), s["user_id"]
-    need(conn, rid, uid, "admin")
+    need(conn, rid, uid, invite_role(conn, rid))
     if not sec.LIMITER.hit(f"inv:{uid}", 20, 3600):
         err(429, "邀請太頻繁，請一小時後再試")
     target = user_by_pid(conn, body.public_id)
