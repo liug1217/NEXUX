@@ -225,12 +225,22 @@ def get_avatar(name: str):
 
 
 # ---------- 即時通訊 ----------
+@app.post("/api/ws-ticket")
+def ws_ticket(s=Depends(current_write)):
+    return {"ticket": sec.TICKETS.issue(s["id"]), "expires_in": sec.TICKETS.TTL}
+
+
+
 @app.websocket("/api/ws")
 async def ws_endpoint(ws: WebSocket):
     # 瀏覽器一定會帶 Origin；不在允許清單就拒絕（防止其他網站借用登入 Cookie 開連線）
     if ws.headers.get("origin") not in sec.ALLOWED_ORIGINS:
         await ws.close(code=1008); return
-    s = await run_in_threadpool(sec.get_session, ws.cookies.get(sec.SESSION_COOKIE))
+    ticket_sid = sec.TICKETS.redeem(ws.query_params.get("ticket"))
+    if ticket_sid:
+        s = await run_in_threadpool(sec.get_session_by_id, ticket_sid)
+    else:
+        s = await run_in_threadpool(sec.get_session, ws.cookies.get(sec.SESSION_COOKIE))
     if not s:
         await ws.close(code=4401); return
     await ws.accept()

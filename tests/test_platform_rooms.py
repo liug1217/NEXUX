@@ -181,3 +181,30 @@ def test_realtime_push(users):
         x.post("/api/auth/logout")
         with pytest.raises(Exception):
             recv_until(wx, "never", n=5)
+
+
+def test_ws_ticket(users):
+    o = users["rmem"]
+    sec.LIMITER.hits.clear()
+    t = o.post("/api/ws-ticket").json()["ticket"]
+    assert o.c.post("/api/ws-ticket", headers={"X-CSRF-Token": ""}).status_code == 403   # 換票要 CSRF
+    with o.c.websocket_connect("/api/ws?ticket=" + t, headers={"Origin": ORIGIN}) as w:   # 不帶 Cookie，只用票證
+        assert w.receive_json()["type"] == "hello"
+    with pytest.raises(Exception):     # 票證只能用一次
+        with o.c.websocket_connect("/api/ws?ticket=" + t, headers={"Origin": ORIGIN}) as w:
+            w.receive_json()
+    with pytest.raises(Exception):     # 票證正確但來源錯誤
+        t2 = o.post("/api/ws-ticket").json()["ticket"]
+        with o.c.websocket_connect("/api/ws?ticket=" + t2, headers={"Origin": "https://evil.example"}) as w:
+            w.receive_json()
+
+
+def test_client_ip_proxy_headers():
+    from server.deps import client_ip
+
+    class R:
+        def __init__(self, host, headers): self.client = type("C", (), {"host": host})(); self.headers = headers
+    assert client_ip(R("127.0.0.1", {"x-vercel-forwarded-for": "1.2.3.4"})) == "1.2.3.4"
+    assert client_ip(R("127.0.0.1", {"x-forwarded-for": "5.6.7.8, 10.0.0.1"})) == "5.6.7.8"
+    assert client_ip(R("9.9.9.9", {"x-forwarded-for": "1.1.1.1"})) == "9.9.9.9"     # 不是本機代理 → 不信標頭
+    assert client_ip(R("127.0.0.1", {"cf-connecting-ip": "6.6.6.6"})) == "127.0.0.1"

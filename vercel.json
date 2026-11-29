@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/", "destination": "/NEXUX.html" }
+    {
+      "source": "/",
+      "destination": "/NEXUX.html"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://node-1.tailfdfee1.ts.net/nexuxapi/api/:path*"
+    }
   ]
 }

@@ -2496,9 +2496,13 @@ applyLook(); syncSettingsUI(); renderModelUI(); renderList(); renderThread(); up
 addEventListener("resize", applyLook);
 /* ================= 帳號（後端 server/app.py；密碼只送到後端，前端不保存） ================= */
 const ACCT = (() => {
-  const BASE = location.protocol === "file:" ? "http://127.0.0.1:8791"
-    : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? `http://${location.hostname}:8791`
-    : "https://api.nexuxai.net";
+  // 帳號伺服器位置：本機 → 直接連 8791；Tailscale 網址 → /nexuxapi；正式網站 → 同網域 /api（Vercel 轉送到模型主機，Cookie 屬於 ai.nexuxai.net）
+  const LOCAL = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const VIA_TS = location.hostname.endsWith(".ts.net");
+  const BASE = location.protocol === "file:" ? "http://127.0.0.1:8791" : LOCAL ? `http://${location.hostname}:8791` : VIA_TS ? "/nexuxapi" : "";
+  // 即時連線：Vercel 不能轉送 WebSocket → 正式網站先換一次性票證，再直接連 Tailscale
+  const WS_URL = LOCAL ? BASE.replace(/^http/, "ws") + "/api/ws" : VIA_TS ? `wss://${location.host}/nexuxapi/api/ws` : "wss://node-1.tailfdfee1.ts.net/nexuxapi/api/ws";
+  const WS_TICKET = !LOCAL && !VIA_TS;
   let user = null, csrf = "", online = true, regAvatar = null;
   const USER_RE = /^[A-Za-z0-9_.-]{3,32}$/, ID_RE = /^[a-z][a-z0-9_]{3,19}$/;
   const note = (m) => (typeof toast === "function" ? toast(m) : null);
@@ -2634,7 +2638,12 @@ const ACCT = (() => {
   $("acctBg").addEventListener("click", (e) => { if (e.target === $("acctBg")) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("acctBg").classList.contains("open")) close(); });
   refresh();
-  return { get user() { return user; }, refresh, api, BASE };
+  async function wsUrl() {
+    if (!WS_TICKET) return WS_URL;
+    const d = await api("/api/ws-ticket", { method: "POST" });
+    return WS_URL + "?ticket=" + encodeURIComponent(d.ticket);
+  }
+  return { get user() { return user; }, refresh, api, BASE, wsUrl };
 })();
 /* ================= 多人聊天室（後端 server/rooms.py；權限一律由後端判斷，前端只負責顯示） ================= */
 const ROOMS = (() => {
@@ -2830,10 +2839,13 @@ const ROOMS = (() => {
     const t = { on: ["var(--ok)", "即時連線"], off: ["var(--warn)", "重新連線中…"], wait: ["var(--faint)", "連線中…"] }[state];
     $("rvConn").innerHTML = `<span class="dot" style="background:${t[0]}"></span><span class="lbl">${t[1]}</span>`;
   }
-  function connect() {
-    if (!wsWanted || ws) return;
-    setConn("wait");
-    try { ws = new WebSocket(ACCT.BASE.replace(/^http/, "ws") + "/api/ws"); } catch { ws = null; return retry(); }
+  let connecting = false;
+  async function connect() {
+    if (!wsWanted || ws || connecting) return;
+    setConn("wait"); connecting = true;
+    try { const url = await ACCT.wsUrl(); if (!wsWanted) return; ws = new WebSocket(url); }
+    catch { ws = null; return retry(); }
+    finally { connecting = false; }
     ws.onopen = () => {
       wsRetry = 0; setConn("on");
       clearInterval(pingTimer); pingTimer = setInterval(() => ws && ws.readyState === 1 && ws.send("ping"), 25000);

@@ -26,7 +26,7 @@ SESSION_TTL = 30 * 86400
 SESSION_IDLE = 7 * 86400
 COOKIE_SECURE = os.environ.get("NEXUX_COOKIE_SECURE", "1") != "0"
 ALLOWED_ORIGINS = {o.strip() for o in os.environ.get(
-    "NEXUX_ALLOWED_ORIGINS", "https://ai.nexuxai.net,http://127.0.0.1:8790,http://localhost:8790").split(",") if o.strip()}
+    "NEXUX_ALLOWED_ORIGINS", "https://ai.nexuxai.net,https://node-1.tailfdfee1.ts.net,http://127.0.0.1:8790,http://localhost:8790").split(",") if o.strip()}
 DUMMY_HASH = PH.hash("nexuxai-dummy-password")   # 帳號不存在時也做一次驗證，避免用回應時間猜帳號
 
 
@@ -60,9 +60,13 @@ def create_session(user_id: int, ua: str, ip: str) -> tuple[str, str]:
 def get_session(token: str | None):
     if not token or len(token) > 100:
         return None
+    return get_session_by_id(_h(token))
+
+
+def get_session_by_id(sid: str):
     conn = connect()
     row = conn.execute("""SELECT s.id, s.user_id, s.csrf_token, s.last_seen, s.expires_at, u.status
-                          FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?""", (_h(token),)).fetchone()
+                          FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?""", (sid,)).fetchone()
     if not row:
         return None
     t = now()
@@ -83,6 +87,36 @@ def check_csrf(session_row, header_token: str | None, origin: str | None) -> boo
     if origin and origin not in ALLOWED_ORIGINS:
         return False
     return bool(header_token) and hmac.compare_digest(session_row["csrf_token"], header_token)
+
+
+class WsTickets:
+    """WebSocket 一次性票證：正式網站的 API 經 Vercel 轉送（Cookie 屬於 ai.nexuxai.net），
+    但 Vercel 不能轉送 WebSocket，所以先用 Cookie＋CSRF 換一張 60 秒、只能用一次的票證，再直接連到模型主機。"""
+
+    TTL = 60
+
+    def __init__(self):
+        self.items: dict[str, tuple[str, float]] = {}
+        self.lock = threading.Lock()
+
+    def issue(self, session_id: str) -> str:
+        t = secrets.token_urlsafe(32)
+        with self.lock:
+            now_ = time.monotonic()
+            for k in [k for k, (_, exp) in self.items.items() if exp < now_]:
+                del self.items[k]
+            self.items[t] = (session_id, now_ + self.TTL)
+        return t
+
+    def redeem(self, ticket: str | None) -> str | None:
+        if not ticket or len(ticket) > 100:
+            return None
+        with self.lock:
+            v = self.items.pop(ticket, None)
+        return v[0] if v and v[1] >= time.monotonic() else None
+
+
+TICKETS = WsTickets()
 
 
 class RateLimiter:
