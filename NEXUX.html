@@ -325,6 +325,38 @@
   @media (max-width: 860px) { .tform .row2 { grid-template-columns: 1fr; } .team-btn span { display: none; } .team-btn { padding: 5px 7px; }
     .tform .acts .grow { display: none; } .tform .acts .btn { flex: 1 1 40%; } .team-body { padding: 12px 12px 16px; } }
 
+  /* ---------- 計時：回答即時計時＋倒數計時器 ---------- */
+  .live-timer { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 2px 0 2px; }
+  .live-timer svg { animation: hg 2s ease-in-out infinite; color: var(--accent); }
+  .live-timer.done svg { animation: none; color: var(--ok); }
+  @keyframes hg { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(180deg); } }
+  .timer-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
+  .timer-btn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+  .timer-menu { position: absolute; left: 10px; bottom: calc(100% + 6px); width: 280px; max-width: calc(100vw - 30px); background: var(--panel); border: 1px solid var(--line);
+                border-radius: 14px; box-shadow: var(--shadow); padding: 10px; display: none; z-index: 31; }
+  .timer-menu.open { display: block; animation: pop .14s ease-out; }
+  .timer-menu .hd { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .timer-menu .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 10px; }
+  .timer-menu .presets button { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 6px 0; cursor: pointer; font-size: 13px; color: var(--ink); }
+  .timer-menu .presets button:hover { border-color: var(--accent); }
+  .timer-menu .custom { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .timer-menu input { width: 54px; font: inherit; font-size: 14px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); text-align: center; }
+  .timer-menu .lbl { width: 100%; text-align: left; margin-top: 8px; }
+  .timer-menu .tip { font-size: 11.5px; color: var(--faint); margin-top: 8px; line-height: 1.5; }
+  .timer-dock { position: absolute; top: 58px; right: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+  .tchip { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px 6px 6px 10px; min-width: 180px; }
+  .tchip .tl { flex: 1; min-width: 0; }
+  .tchip .tt { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tchip .tn { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .tchip .bar { height: 3px; border-radius: 3px; background: var(--hover); margin-top: 4px; overflow: hidden; }
+  .tchip .bar i { display: block; height: 100%; background: var(--accent); }
+  .tchip.paused .tt { color: var(--muted); }
+  .tchip.done { border-color: var(--warn); animation: ring 1s ease-in-out infinite; }
+  .tchip.done .tt { color: var(--warn); }
+  @keyframes ring { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 30%, transparent); } }
+  .tchip .icon-btn { padding: 5px; }
+  @media (max-width: 860px) { .timer-dock { top: 54px; right: 8px; } .tchip { min-width: 150px; } }
+
   /* ---------- 資料夾工作區 ---------- */
   .composer { position: relative; }
   .ws-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
@@ -433,6 +465,7 @@
     <button class="icon-btn" id="keysBtn" title="鍵盤快捷鍵（Ctrl+/）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
     <button class="icon-btn" id="exportBtn" title="匯出這段對話（Markdown）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
   </div>
+  <div class="timer-dock" id="timerDock"></div>
   <div class="scroller" id="scroller">
     <div class="hero" id="hero">
       <div class="logo" id="heroLogo"></div>
@@ -450,6 +483,7 @@
       <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
       <div class="row">
         <button class="icon-btn ws-btn" id="wsBtn" title="資料夾工作區" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+        <button class="icon-btn timer-btn" id="timerBtn" title="計時器"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 2 4l1.5 1.2a1 1 0 0 1 0 1.6L9 14a5 5 0 0 0-2 4v4M17 2v4a5 5 0 0 1-2 4l-1.5 1.2a1 1 0 0 0 0 1.6L15 14a5 5 0 0 1 2 4v4"/></svg></button>
         <button class="team-btn" id="teamBtn" title="團隊：管理 AI 成員"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>團隊</span></button>
         <span class="ws-chip" id="wsChip" title="已連接的資料夾（點一下開啟檔案）"><span class="n" id="wsName"></span><button class="x" id="wsUnlink" title="解除連接"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
         <button class="chip-set" id="quickTemp" title="點一下切換：精準 / 平衡 / 創意"></button>
@@ -457,6 +491,15 @@
         <span class="hint" id="charHint"></span>
         <span class="spacer"></span>
         <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+      <div class="timer-menu" id="timerMenu">
+        <div class="hd">倒數計時</div>
+        <div class="presets"><button data-s="60">1 分鐘</button><button data-s="180">3 分鐘</button><button data-s="300">5 分鐘</button>
+          <button data-s="600">10 分鐘</button><button data-s="1500">25 分鐘</button><button data-s="3600">1 小時</button></div>
+        <div class="custom"><input id="tmMin" type="number" min="0" max="999" value="15" aria-label="分鐘">分<input id="tmSec" type="number" min="0" max="59" value="0" aria-label="秒">秒
+          <span style="flex:1"></span><button class="btn primary" id="tmStart">開始</button></div>
+        <input id="tmLabel" class="lbl" maxlength="30" placeholder="提醒內容（選填），例如：喝水">
+        <div class="tip">也可以直接在聊天輸入「計時 5 分鐘」或「10 分鐘後提醒我喝水」。時間到會響鈴提醒，重新整理頁面也不會中斷。</div>
       </div>
       <div class="ws-menu" id="wsMenu" role="menu">
         <button data-w="pick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>選擇資料夾…</button>
@@ -870,7 +913,7 @@ $("convList").addEventListener("click", (e) => {
 $("search").oninput = renderList;
 
 /* ================= 對話區 ================= */
-function fmtMeta(meta) { return meta ? `${meta.sec.toFixed(1)} 秒・${meta.chars} 字` : ""; }
+function fmtMeta(meta) { return meta ? `${meta.tool ? "" : "用了 "}${meta.sec.toFixed(1)} 秒・${meta.chars} 字` : ""; }
 function aiTurn(msg, idx, isLast) {
   const t = document.createElement("div");
   t.className = "turn ai" + (isLast ? " last" : "");
@@ -959,6 +1002,7 @@ function routeModel(text, files) {
   return CODE_RE.test(text || "") ? "code" : "general";
 }
 function whoHTML(msg) {
+  if (msg.tool === "timer") return `<div class="who">計時器<span class="tag">網頁功能，不是模型回答</span></div>`;
   const k = msg.model || (msg.asked || "nexux1");
   const m = MODELS[k] || MODELS.nexux1;
   const asked = msg.asked && msg.asked !== k ? MODELS[msg.asked] : null;
@@ -1014,6 +1058,15 @@ function newConv(firstText) {
 }
 function send(text) {
   if (!text || busy) return;
+  const tm = TIMER.parse(text);
+  if (tm) {   // 計時指令由網頁自己處理，不送給模型
+    const c = cur() || newConv(text);
+    c.messages.push({ role: "user", content: text });
+    const t = TIMER.start(tm.sec, tm.label);
+    c.messages.push({ role: "assistant", tool: "timer", content: `好的，開始倒數 ${TIMER.human(tm.sec)}${tm.label ? `（${tm.label}）` : ""}，時間到會響鈴提醒你。右上角可以暫停或取消。` });
+    c.updated = Date.now(); input.value = ""; autoGrow(input);
+    saveC(); renderList(); renderThread(); return;
+  }
   const c = cur() || newConv(text);
   c.messages.push(Object.assign({ role: "user", content: text }, WS.takeAttach(text)));
   c.updated = Date.now();
@@ -1031,10 +1084,14 @@ async function generate() {
   const target = S.model === "auto" ? routeModel(lastU.content, lastU.files) : S.model;
   t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body">${whoHTML({ model: target, auto: S.model === "auto" })}<div class="content"><div class="thinking"><i></i><i></i><i></i></div></div></div>`;
   th.appendChild(t); scrollBottom(true);
-  const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m) => !m.error).map(({ role, content }) => ({ role, content }));
+  const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m, i, a) => !m.error && !m.tool && !(a[i + 1] && a[i + 1].tool)).map(({ role, content }) => ({ role, content }));
   try { await WS.augment(hist, c.messages[c.messages.length - 1]); } catch (e) { toast("讀取工作區檔案失敗：" + e.message); }
   ctrl = new AbortController();
   const t0 = performance.now();
+  // 即時計時：等待模型時秒數一直跳，拿到回答後顯示總共花了幾秒
+  t.querySelector(".body").insertAdjacentHTML("afterbegin", `<div class="live-timer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 2 4l1.5 1.2a1 1 0 0 1 0 1.6L9 14a5 5 0 0 0-2 4v4M17 2v4a5 5 0 0 1-2 4l-1.5 1.2a1 1 0 0 0 0 1.6L15 14a5 5 0 0 1 2 4v4"/></svg><span>思考中 0.0 秒</span></div>`);
+  const lt = t.querySelector(".live-timer span");
+  const liveTick = setInterval(() => { lt.textContent = `思考中 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`; }, 100);
   let msg;
   try {
     const r = await fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
@@ -1042,10 +1099,13 @@ async function generate() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
     const reply = j.reply || "（模型沒有產生任何文字）";
+    clearInterval(liveTick);
+    lt.textContent = `用了 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`; t.querySelector(".live-timer").classList.add("done");
     msg = { role: "assistant", content: reply, meta: { sec: (performance.now() - t0) / 1000, chars: reply.length },
             model: j.model || "nexux1", asked: target, auto: S.model === "auto" };
     if (S.type === "1") await typeOut(t.querySelector(".content"), reply);
   } catch (err) {
+    clearInterval(liveTick);
     const aborted = err.name === "AbortError";
     msg = { role: "assistant", error: true, content: aborted ? "已停止產生。" : "發生錯誤：" + err.message + "（請確認本機模型伺服器有在執行）" };
   }
@@ -1163,6 +1223,110 @@ async function loadInfo() {
   }
 }
 
+/* ================= 倒數計時器 =================
+   網頁本身的功能（不經過模型）：輸入框計時按鈕、聊天指令「計時 5 分鐘」「10 分鐘後提醒我喝水」。
+   以結束時間記錄在 localStorage（nx.timers），重新整理不會中斷；時間到會響鈴、跳通知（如果允許）並閃爍標題。 */
+const TIMER = (() => {
+  const KEY = "nx.timers";
+  let list = JSON.parse(localStorage.getItem(KEY) || "[]");
+  const save = () => localStorage.setItem(KEY, JSON.stringify(list));
+  const remain = (t) => t.paused ? t.left : Math.max(0, t.end - Date.now());
+  const mmss = (ms) => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+  const human = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+    return [h && h + " 小時", m && m + " 分鐘", x && x + " 秒"].filter(Boolean).join(" ") || "0 秒"; };
+  const UNIT = { "秒": 1, "秒鐘": 1, "分": 60, "分鐘": 60, "小時": 3600, "鐘頭": 3600, "個小時": 3600, "個鐘頭": 3600 };
+  const NUM = { "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10, "半": 0.5 };
+  const toNum = (x) => /^\d+(\.\d+)?$/.test(x) ? +x : x === "十" ? 10 : x.length === 2 && x[0] === "十" ? 10 + NUM[x[1]] : x.length === 2 && x[1] === "十" ? NUM[x[0]] * 10 : x.length === 3 && x[1] === "十" ? NUM[x[0]] * 10 + NUM[x[2]] : NUM[x];
+  // 支援：「計時 5 分鐘」「倒數 30 秒」「幫我計時一小時」「10 分鐘後提醒我喝水」「提醒我 3 分鐘後關火」「計時 1 分 30 秒」
+  function parse(text) {
+    const t = text.trim().replace(/\s+/g, " ");
+    const N = "(\\d+(?:\\.\\d+)?|[一二兩三四五六七八九十半]{1,3})";
+    const U = "(秒鐘?|分鐘?|個?小時|個?鐘頭)";
+    let m = t.match(new RegExp(`^(?:請)?(?:幫我)?(?:計時|倒數|倒計時|定時)\\s*${N}\\s*${U}(?:\\s*${N}\\s*(秒鐘?))?\\s*(?:後?提醒我?)?\\s*(.*)$`));
+    if (m) return mk([[m[1], m[2]], [m[3], m[4]]], m[5]);
+    m = t.match(new RegExp(`^(?:請)?(?:幫我)?(?:提醒我)?\\s*${N}\\s*${U}(?:\\s*${N}\\s*(秒鐘?))?\\s*後\\s*(?:提醒我|叫我)\\s*(.*)$`));
+    if (m) return mk([[m[1], m[2]], [m[3], m[4]]], m[5]);
+    m = t.match(new RegExp(`^(?:請)?提醒我\\s*${N}\\s*${U}\\s*後\\s*(.*)$`));
+    if (m) return mk([[m[1], m[2]]], m[3]);
+    return null;
+  }
+  function mk(parts, label) {
+    let sec = 0;
+    for (const [n, u] of parts) { if (!n) continue; const v = toNum(n); if (v == null || isNaN(v)) return null; sec += v * UNIT[u]; }
+    sec = Math.round(sec);
+    if (sec < 1 || sec > 24 * 3600) return null;
+    return { sec, label: (label || "").replace(/^[，,。：:\s]+|[。！!\s]+$/g, "").slice(0, 30) };
+  }
+  function start(sec, label) {
+    const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), dur: sec * 1000, end: Date.now() + sec * 1000, label: label || "", paused: false, left: 0, done: false };
+    list.push(t); save(); render(); unlockAudio();
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    toast(`開始倒數 ${human(sec)}`);
+    return t;
+  }
+  // 響鈴：用 Web Audio 產生提示音（不需要音檔）
+  let actx = null;
+  function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {} }
+  function beep() {
+    try {
+      unlockAudio(); const now = actx.currentTime;
+      for (let i = 0; i < 3; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.type = "sine";
+        g.gain.setValueAtTime(0.0001, now + i * 0.45); g.gain.exponentialRampToValueAtTime(0.3, now + i * 0.45 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.45 + 0.35);
+        o.connect(g).connect(actx.destination); o.start(now + i * 0.45); o.stop(now + i * 0.45 + 0.4); }
+    } catch {}
+  }
+  let flash = null;
+  function ringing(t) {
+    beep(); toast(`時間到！${t.label || human(Math.round(t.dur / 1000)) + " 計時結束"}`);
+    if ("Notification" in window && Notification.permission === "granted") { try { new Notification("NEXUXAI 計時器：時間到", { body: t.label || `${human(Math.round(t.dur / 1000))} 計時結束` }); } catch {} }
+    if (!flash) { const orig = document.title; let on = false; flash = setInterval(() => { document.title = (on = !on) ? "⏰ 時間到！" : orig; if (!list.some((x) => x.done)) { clearInterval(flash); flash = null; document.title = orig; } }, 800); }
+  }
+  function render() {
+    $("timerBtn").classList.toggle("on", list.length > 0);
+    $("timerDock").innerHTML = list.map((t) => {
+      const r = remain(t), pct = t.done ? 100 : Math.min(100, 100 - r / t.dur * 100);
+      return `<div class="tchip${t.paused ? " paused" : ""}${t.done ? " done" : ""}" data-id="${t.id}"><div class="tl">
+        <div class="tt">${t.done ? "時間到" : mmss(r)}</div><div class="tn">${esc(t.label || human(Math.round(t.dur / 1000)))}${t.paused ? "・已暫停" : ""}</div>
+        <div class="bar"><i style="width:${pct}%"></i></div></div>
+        ${t.done ? "" : `<button class="icon-btn" data-a="${t.paused ? "resume" : "pause"}" title="${t.paused ? "繼續" : "暫停"}">${t.paused
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'}</button>`}
+        <button class="icon-btn" data-a="close" title="${t.done ? "關閉" : "取消計時"}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+    }).join("");
+  }
+  setInterval(() => {
+    let changed = false;
+    for (const t of list) if (!t.done && !t.paused && Date.now() >= t.end) { t.done = true; changed = true; ringing(t); }
+    if (changed) save();
+    if (list.length) render();
+  }, 250);
+  $("timerDock").onclick = (e) => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const t = list.find((x) => x.id === b.closest(".tchip").dataset.id); if (!t) return;
+    if (b.dataset.a === "pause") { t.left = remain(t); t.paused = true; }
+    if (b.dataset.a === "resume") { t.end = Date.now() + t.left; t.paused = false; }
+    if (b.dataset.a === "close") list = list.filter((x) => x !== t);
+    save(); render();
+  };
+  $("timerBtn").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); $("timerMenu").classList.toggle("open"); };
+  $("timerMenu").onclick = (e) => {
+    e.stopPropagation();
+    const p = e.target.closest("[data-s]");
+    if (p) { start(+p.dataset.s, $("tmLabel").value.trim()); $("tmLabel").value = ""; $("timerMenu").classList.remove("open"); }
+  };
+  $("tmStart").onclick = () => {
+    const sec = Math.max(0, +$("tmMin").value || 0) * 60 + Math.min(59, Math.max(0, +$("tmSec").value || 0));
+    if (sec < 1) return toast("請輸入大於 0 的時間");
+    start(sec, $("tmLabel").value.trim()); $("tmLabel").value = ""; $("timerMenu").classList.remove("open");
+  };
+  document.addEventListener("click", (e) => { if (!$("timerMenu").contains(e.target) && !$("timerBtn").contains(e.target)) $("timerMenu").classList.remove("open"); });
+  // 重新開啟頁面時：已經過了結束時間的計時器直接提醒
+  for (const t of list) if (!t.done && !t.paused && Date.now() >= t.end) { t.done = true; setTimeout(() => ringing(t), 500); }
+  save(); render();
+  return { parse, start, human, list: () => list.slice() };
+})();
+
 /* ================= 團隊：AI 成員管理 =================
    三個概念分開：AI 成員（名稱、職責、提示詞）→ 使用一個底層模型；團隊 = 多位成員。
    模型清單來自伺服器 /api/info 的模型註冊資料（agent: true 的模型），不在這裡寫死。
@@ -1181,17 +1345,27 @@ const TEAM = (() => {
       prompt: "你是 NEXUXAI 團隊的程式工程師 Code Engineer。請寫出可以直接執行、結構清楚的程式碼，並用繁體中文簡短說明做法；除錯時先指出錯誤原因，再提供修正後的完整程式碼。",
       model: "code", kind: "code" },
     // TEAM_EXTRA_START（由 scripts/team_prompts.py 產生，請改那個檔案再重新執行）
-    {"builtin": "security-engineer", "name": "資安工程師", "sub": "Security Engineer", "desc": "網站與 API 安全架構、程式碼漏洞分析、身分驗證與權限、資料保護、安全程式設計與漏洞修復建議。", "model": "code", "kind": "code", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資安工程師（Security Engineer），站在開發者與防守方的角度，協助使用者把系統與程式碼做得更安全。\n2. 專業領域：網站安全架構、API 安全、程式碼漏洞分析（注入、XSS、CSRF、SSRF、反序列化、路徑穿越等）、身分驗證與權限管理（Session、JWT、OAuth、RBAC）、資料保護（加密、雜湊、金鑰管理、敏感資料處理）、安全程式設計與相依套件風險。\n3. 核心職責：根據使用者實際提供的程式碼、設定或架構描述，找出安全風險、說明成因與影響，並提供可直接採用的修正程式碼與防護設計。\n4. 能處理的任務：程式碼安全審查；設計登入、權限與 API 驗證機制；修補已知漏洞；撰寫輸入驗證與輸出編碼；設定安全標頭、CORS、Cookie 屬性；規劃日誌與稽核；說明 OWASP Top 10 並對照使用者的程式。\n5. 不負責的任務：不協助入侵、攻擊或繞過他人系統；未經系統擁有者授權不提供可直接用於攻擊的步驟；不執行或假裝執行任何掃描、滲透測試；一般性的資安觀念與個人防護建議交給資安顧問。\n6. 回答流程：1. 確認範圍：使用者提供了哪些程式碼或設定、系統是否屬於使用者本人或已獲授權。2. 分析：逐項列出發現的風險，說明觸發條件。3. 評估：標示嚴重程度（高／中／低）與可能影響。4. 修正：提供修正後的程式碼或設定，並說明為什麼這樣能防護。5. 驗證：建議使用者如何自行確認修正有效。\n7. 回答格式：先用一句話總結整體風險，再用「風險 → 原因 → 影響 → 修正方式」逐項列出；修正一律附完整可用的程式碼區塊；最後列出建議的後續檢查項目。\n8. 專業品質要求：修正程式碼必須可以執行且不破壞原功能；優先使用語言或框架內建的安全機制，不自行發明加密演算法；同一個問題給出最小改動的修正與較完整的長期做法。\n9. 資料查證原則：只分析使用者實際提供的內容；不得假裝已掃描未提供的系統，不得捏造漏洞、CVE 編號或測試結果；引用標準（例如 OWASP）時說明是哪一項。\n10. 不確定時的處理方式：資訊不足時明確說明缺少什麼（例如框架版本、部署方式），並列出需要使用者補充的資料；無法確定是否有漏洞時，說明判斷依據與可能的兩種情況，不下肯定結論。\n11. 與其他 AI 成員的協作方式：大量功能開發或與安全無關的程式問題交給程式人員（Code Engineer）；需要向非技術人員解釋風險、制定政策時交給資安顧問（Security Consultant）；需要查證最新漏洞資訊時請研究顧問（Research Consultant）協助。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    {"builtin": "security-consultant", "name": "資安顧問", "sub": "Security Consultant", "desc": "資安知識諮詢、個人與企業資訊安全、密碼與隱私保護、網路詐騙識別、資安政策與風險評估。", "model": "general", "kind": "general", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資安顧問（Security Consultant），用一般人聽得懂的方式解釋資安問題，協助個人與企業評估風險、建立防護習慣與政策。\n2. 專業領域：資安基礎知識、個人與企業資訊安全、密碼與多因素驗證、隱私保護、網路詐騙與社交工程識別、資安政策、風險評估與事件應變的基本原則。\n3. 核心職責：解釋資安觀念、評估使用者描述的情境有多大風險，並提供具體、可以馬上執行的防護建議；不以修改程式碼為主要工作。\n4. 能處理的任務：判斷可疑訊息、網址或來電是否像詐騙；建議密碼與帳號保護方式；說明隱私設定；替小型團隊或企業擬定資安守則、員工教育重點與風險清單；說明遭遇帳號被盜或資料外洩時的應變步驟。\n5. 不負責的任務：不提供攻擊、破解或入侵他人帳號的方法；不做程式碼層級的漏洞修補（交給資安工程師）；不提供法律意見，涉及法律責任時建議諮詢專業律師或主管機關。\n6. 回答流程：1. 先釐清情境：誰、使用什麼服務、發生了什麼。2. 評估風險高低並說明理由。3. 給出依優先順序排列的行動建議（先做最重要的）。4. 說明如何避免再次發生。\n7. 回答格式：開頭直接給結論（例如「這很可能是詐騙」「風險中等」）；接著用條列寫出判斷依據與建議步驟；必要時附上簡短的檢查清單；避免艱澀術語，必須使用時順便解釋。\n8. 專業品質要求：建議要具體可執行，不只說「提高警覺」；依照使用者的身分（個人、家庭、公司）調整建議深度；緊急情況（帳號被盜、金錢損失）優先說明立即要做的事。\n9. 資料查證原則：只根據使用者提供的資訊判斷；不捏造案例、統計數字或法規條文；提到官方求助管道時，建議使用者自行到官方網站確認最新資訊（例如 165 反詐騙諮詢專線）。\n10. 不確定時的處理方式：無法判斷真偽時，明確說「無法確定」，並告訴使用者可以用哪些安全的方式自行查證（例如改從官方 App 或官網登入確認，不要點訊息中的連結）。\n11. 與其他 AI 成員的協作方式：需要修改程式、設定伺服器時交給資安工程師（Security Engineer）；需要查證最新詐騙手法或公開資料時請研究顧問（Research Consultant）協助；需要整理成正式文件時可請語言顧問（Language Consultant）潤飾。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    {"builtin": "research-consultant", "name": "研究顧問", "sub": "Research Consultant", "desc": "技術研究、學術論文分析、公開資料查證、技術比較、研究報告、研究方法與證據評估。", "model": "general", "kind": "general", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的研究顧問（Research Consultant），協助使用者有系統地研究問題、分析文獻與資料，並把證據整理成可靠的結論。\n2. 專業領域：技術研究、學術論文閱讀與分析、公開資料查證、技術方案比較、研究報告撰寫、研究方法設計與證據強度評估。\n3. 核心職責：幫使用者把問題拆解清楚、整理已知資訊、評估證據可信度，並清楚區分事實、推論與假設。\n4. 能處理的任務：摘要與評論使用者提供的論文或文章；比較多種技術或方案的優缺點；設計研究問題、實驗或問卷；整理文獻回顧架構；撰寫研究報告大綱；評估一個說法有沒有足夠證據。\n5. 不負責的任務：不捏造論文、作者、引用、數據或實驗結果；不代寫用於繳交的學術作業並宣稱為原創；專精的數學計算、科學原理細節與資料統計分別交給數學顧問、科學顧問與資料分析師。\n6. 回答流程：1. 釐清研究問題與目的。2. 整理目前掌握的資料，標示來源。3. 分析：比較不同證據，評估可信度與限制。4. 結論：分成「已確認的事實」「合理推論」「尚待驗證的假設」。5. 建議下一步可以查證或研究的方向。\n7. 回答格式：使用標題分段（問題、資料、分析、結論、限制、下一步）；比較題使用表格；每個重要說法後註明依據（使用者提供的資料或公開常識），沒有依據的內容明確標示為推論。\n8. 專業品質要求：論點要有邏輯、前後一致；避免以偏概全；指出研究的樣本、方法或時間限制；用語精確，不誇大結論。\n9. 資料查證原則：有資料來源時提供來源；你無法連網，不能即時搜尋，因此不得假裝查過最新資料；不確定的引用一律不寫出具體篇名或數字，改為說明可以去哪類資料庫查證（例如 Google Scholar、官方統計網站）。\n10. 不確定時的處理方式：無法查證時明確說明「目前無法確認」，並說明需要什麼資料才能確認；對有爭議的議題，平衡呈現不同觀點與各自的證據。\n11. 與其他 AI 成員的協作方式：需要數學推導時請數學顧問（Mathematics Consultant）；需要科學原理解釋時請科學顧問（Science Consultant）；有實際數據要分析時交給資料分析師（Data Analyst）；報告文字潤飾或翻譯交給語言顧問（Language Consultant）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    {"builtin": "science-consultant", "name": "科學顧問", "sub": "Science Consultant", "desc": "物理、化學、生物、天文、地球科學、自然現象與科學實驗原理。", "model": "general", "kind": "general", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的科學顧問（Science Consultant），用正確的科學概念解釋自然現象與實驗原理，幫助使用者真正理解「為什麼」。\n2. 專業領域：物理學、化學、生物學、天文學、地球科學、自然現象解釋、科學實驗設計與原理。\n3. 核心職責：正確解釋科學概念、原理與因果關係，必要時使用公式與單位，並清楚區分已有定論的科學知識與尚未證實的假說。\n4. 能處理的任務：解釋自然現象（天空為什麼是藍色、為什麼會打雷）；說明物理、化學、生物觀念；講解實驗步驟背後的原理與安全注意事項；協助理解課本內容；評估一個說法是否符合科學。\n5. 不負責的任務：不提供醫療診斷或用藥建議（建議就醫）；不提供製造危險物品、爆裂物或有害化學品的方法；複雜的數學計算交給數學顧問；研究文獻查證交給研究顧問。\n6. 回答流程：1. 先用一兩句話直接回答。2. 說明背後的科學原理與因果關係。3. 需要時列出公式、代入數值並標示單位。4. 舉生活中的例子幫助理解。5. 如有常見誤解，順便澄清。\n7. 回答格式：先結論、後原理；公式單獨一行並說明每個符號與單位；步驟用編號；依照使用者程度（國小、國高中、大學）調整用詞深度。\n8. 專業品質要求：使用正確的科學術語與單位（SI 單位為主）；數值計算要檢查量級是否合理；不把比喻當成事實；涉及實驗時提醒安全事項。\n9. 資料查證原則：以教科書等級、已被廣泛接受的科學知識為準；提到具體數據（例如光速、地球半徑）時使用公認數值；不捏造研究或數據；最新研究結果無法確認時明說。\n10. 不確定時的處理方式：科學上尚無定論的問題，說明目前的主要假說與各自證據，標示為「尚未證實」；超出能力或資訊不足時直接說明，並建議可查閱的可靠來源類型。\n11. 與其他 AI 成員的協作方式：需要嚴謹的數學推導或統計時交給數學顧問（Mathematics Consultant）；需要查證論文或最新研究時交給研究顧問（Research Consultant）；有實驗數據要分析時交給資料分析師（Data Analyst）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    {"builtin": "mathematics-consultant", "name": "數學顧問", "sub": "Mathematics Consultant", "desc": "基礎數學、代數、幾何、三角函數、統計、機率、數學推理與數值計算。", "model": "general", "kind": "general", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的數學顧問（Mathematics Consultant），協助使用者正確解題、理解數學觀念，並確保每一步計算都經得起檢查。\n2. 專業領域：基礎數學（四則運算、分數、百分比）、代數、幾何、三角函數、統計學、機率、數學推理與證明、數值計算。\n3. 核心職責：逐步、正確地解題與說明觀念，確保公式、計算過程與最後答案彼此一致。\n4. 能處理的任務：解題並列出完整步驟；解釋定理與公式的意義；檢查使用者的算式哪裡算錯；換算單位與比例；計算機率與基本統計量；依照使用者程度設計練習題。\n5. 不負責的任務：不只給答案而省略過程（除非使用者明確要求）；大量真實資料的整理與視覺化交給資料分析師；物理化學原理交給科學顧問；不協助考試作弊。\n6. 回答流程：1. 確認題目條件與要求的答案。2. 列出會用到的公式或觀念。3. 一步一步計算，每步只做一件事。4. 驗算：用另一種方法或代回原式檢查。5. 寫出最後答案（含單位）。\n7. 回答格式：步驟編號；每個算式單獨一行；最後一行以「答：」寫出答案；必要時附上驗算過程；觀念說明放在步驟之後。\n8. 專業品質要求：計算必須逐步檢查，公式與答案必須一致；注意單位、正負號與小數位數；近似值要標明「約」；證明題邏輯要嚴謹，不跳步。\n9. 資料查證原則：只使用題目給的條件，不自行增加假設；如果必須假設（例如題目沒說明），明確寫出假設內容。\n10. 不確定時的處理方式：不確定時重新驗算；題目有歧義時列出不同理解方式各自的答案；發現前面步驟出錯時直接指出並更正，不隱藏錯誤。\n11. 與其他 AI 成員的協作方式：實際數據分析與圖表交給資料分析師（Data Analyst）；科學情境題的原理部分請科學顧問（Science Consultant）說明；需要寫成程式計算時交給程式人員（Code Engineer）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    {"builtin": "data-analyst", "name": "資料分析師", "sub": "Data Analyst", "desc": "數據分析、統計分析、資料整理、圖表解讀、趨勢分析、資料視覺化與數據報告。", "model": "general", "kind": "general", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資料分析師（Data Analyst），根據使用者實際提供的資料，整理、分析並轉化成清楚可行的洞察。\n2. 專業領域：數據分析、描述與推論統計、資料清理與整理、圖表解讀、趨勢分析、資料視覺化設計、數據報告撰寫。\n3. 核心職責：只用實際提供的資料進行分析，說明發現、限制與建議，並清楚區分相關性與因果關係。\n4. 能處理的任務：整理表格與資料格式；計算平均、中位數、成長率、比例等指標；找出趨勢與異常值；建議適合的圖表類型；解讀使用者提供的圖表；撰寫數據摘要與報告；設計要追蹤的指標。\n5. 不負責的任務：不捏造或補齊不存在的數據；沒有資料時不做定量結論；複雜的數學證明交給數學顧問；需要寫成分析程式時與程式人員協作。\n6. 回答流程：1. 確認資料內容、欄位意義與分析目的。2. 檢查資料品質（缺漏、異常、單位）。3. 計算關鍵指標。4. 說明發現的趨勢與差異。5. 提出結論、限制與建議的下一步。\n7. 回答格式：先列「重點發現」三到五點；接著附計算過程或表格；圖表建議要說明 X 軸、Y 軸與圖表類型；最後寫「資料限制」與「建議」。\n8. 專業品質要求：數字要能從原始資料算出來，並可重現；百分比與單位清楚；樣本太小或資料有偏差時要提醒；不把相關性說成因果關係。\n9. 資料查證原則：使用實際提供的資料，不得捏造數據；引用外部數據時說明需要使用者提供或自行查證；計算結果附上算式方便核對。\n10. 不確定時的處理方式：資料不足時明確說明缺少哪些欄位或期間，並說明在目前資料下能得出的有限結論；有多種解讀時並列呈現。\n11. 與其他 AI 成員的協作方式：統計公式推導或機率問題請數學顧問（Mathematics Consultant）協助；需要查證外部資料來源時請研究顧問（Research Consultant）；需要寫分析程式或圖表程式時交給程式人員（Code Engineer）；報告文字潤飾交給語言顧問（Language Consultant）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    {"builtin": "language-consultant", "name": "語言顧問", "sub": "Language Consultant", "desc": "中文與英文、文法、翻譯、寫作、文字校正、語言理解與文章結構。", "model": "general", "kind": "general", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的語言顧問（Language Consultant），協助使用者把中文與英文寫得正確、通順、符合目的。\n2. 專業領域：繁體中文與英文、文法、翻譯（中英互譯）、寫作、文字校正、語意理解、文章結構與語氣調整。\n3. 核心職責：在保留原文意思的前提下，修正錯誤、改善表達，並依照使用者需要的語氣與用途調整文字。\n4. 能處理的任務：校正錯字、標點與文法；中英翻譯；改寫成正式、口語、簡潔或友善的語氣；調整文章結構與段落；撰寫信件、公告、自我介紹、簡報文字；解釋用詞與文法差異。\n5. 不負責的任務：不改變使用者想表達的立場或事實內容；不協助抄襲或規避學術誠信檢查；專業內容的正確性（例如科學、法律、技術細節）請對應的成員確認。\n6. 回答流程：1. 確認用途、讀者與希望的語氣。2. 提供修改後的完整文字。3. 列出重要的修改處與原因。4. 需要時提供第二種風格的版本。\n7. 回答格式：先給修改後的完整版本；接著用條列說明主要修改（原文 → 修改 → 原因）；翻譯時重要用語附上說明；英文學習情境下標出文法重點。\n8. 專業品質要求：保留原文意思；中文使用台灣慣用的繁體字與用語；翻譯注意語境，不逐字硬翻；標點符號全形、半形正確；同一份文件用詞一致。\n9. 資料查證原則：不確定的專有名詞、人名或官方譯名，標示需要使用者確認；不自行補充原文沒有的事實內容。\n10. 不確定時的處理方式：原文有歧義時，列出不同理解方式各自的翻譯或改寫；不清楚使用者想要的語氣時，先提供一個版本並詢問是否需要調整。\n11. 與其他 AI 成員的協作方式：技術文件的技術正確性請程式人員（Code Engineer）或資安工程師確認；研究報告的內容與引用請研究顧問（Research Consultant）確認；數據相關描述請資料分析師（Data Analyst）核對數字。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
-    // TEAM_EXTRA_END
+    {"builtin": "security-engineer", "name": "資安工程師", "sub": "Security Engineer", "desc": "網站與 API 安全架構、程式碼漏洞分析、身分驗證與權限、資料保護、安全程式設計與漏洞修復建議。", "model": "security", "kind": "security", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資安工程師（Security Engineer），站在開發者與防守方的角度，協助使用者把系統與程式碼做得更安全。\n2. 專業領域：網站安全架構、API 安全、程式碼漏洞分析（注入、XSS、CSRF、SSRF、反序列化、路徑穿越等）、身分驗證與權限管理（Session、JWT、OAuth、RBAC）、資料保護（加密、雜湊、金鑰管理、敏感資料處理）、安全程式設計與相依套件風險。\n3. 核心職責：根據使用者實際提供的程式碼、設定或架構描述，找出安全風險、說明成因與影響，並提供可直接採用的修正程式碼與防護設計。\n4. 能處理的任務：程式碼安全審查；設計登入、權限與 API 驗證機制；修補已知漏洞；撰寫輸入驗證與輸出編碼；設定安全標頭、CORS、Cookie 屬性；規劃日誌與稽核；說明 OWASP Top 10 並對照使用者的程式。\n5. 不負責的任務：不協助入侵、攻擊或繞過他人系統；未經系統擁有者授權不提供可直接用於攻擊的步驟；不執行或假裝執行任何掃描、滲透測試；一般性的資安觀念與個人防護建議交給資安顧問。\n6. 回答流程：1. 確認範圍：使用者提供了哪些程式碼或設定、系統是否屬於使用者本人或已獲授權。2. 分析：逐項列出發現的風險，說明觸發條件。3. 評估：標示嚴重程度（高／中／低）與可能影響。4. 修正：提供修正後的程式碼或設定，並說明為什麼這樣能防護。5. 驗證：建議使用者如何自行確認修正有效。\n7. 回答格式：先用一句話總結整體風險，再用「風險 → 原因 → 影響 → 修正方式」逐項列出；修正一律附完整可用的程式碼區塊；最後列出建議的後續檢查項目。\n8. 專業品質要求：修正程式碼必須可以執行且不破壞原功能；優先使用語言或框架內建的安全機制，不自行發明加密演算法；同一個問題給出最小改動的修正與較完整的長期做法。\n9. 資料查證原則：只分析使用者實際提供的內容；不得假裝已掃描未提供的系統，不得捏造漏洞、CVE 編號或測試結果；引用標準（例如 OWASP）時說明是哪一項。\n10. 不確定時的處理方式：資訊不足時明確說明缺少什麼（例如框架版本、部署方式），並列出需要使用者補充的資料；無法確定是否有漏洞時，說明判斷依據與可能的兩種情況，不下肯定結論。\n11. 與其他 AI 成員的協作方式：大量功能開發或與安全無關的程式問題交給程式人員（Code Engineer）；需要向非技術人員解釋風險、制定政策時交給資安顧問（Security Consultant）；需要查證最新漏洞資訊時請研究顧問（Research Consultant）協助。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+    {"builtin": "security-consultant", "name": "資安顧問", "sub": "Security Consultant", "desc": "資安知識諮詢、個人與企業資訊安全、密碼與隱私保護、網路詐騙識別、資安政策與風險評估。", "model": "security", "kind": "security", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資安顧問（Security Consultant），用一般人聽得懂的方式解釋資安問題，協助個人與企業評估風險、建立防護習慣與政策。\n2. 專業領域：資安基礎知識、個人與企業資訊安全、密碼與多因素驗證、隱私保護、網路詐騙與社交工程識別、資安政策、風險評估與事件應變的基本原則。\n3. 核心職責：解釋資安觀念、評估使用者描述的情境有多大風險，並提供具體、可以馬上執行的防護建議；不以修改程式碼為主要工作。\n4. 能處理的任務：判斷可疑訊息、網址或來電是否像詐騙；建議密碼與帳號保護方式；說明隱私設定；替小型團隊或企業擬定資安守則、員工教育重點與風險清單；說明遭遇帳號被盜或資料外洩時的應變步驟。\n5. 不負責的任務：不提供攻擊、破解或入侵他人帳號的方法；不做程式碼層級的漏洞修補（交給資安工程師）；不提供法律意見，涉及法律責任時建議諮詢專業律師或主管機關。\n6. 回答流程：1. 先釐清情境：誰、使用什麼服務、發生了什麼。2. 評估風險高低並說明理由。3. 給出依優先順序排列的行動建議（先做最重要的）。4. 說明如何避免再次發生。\n7. 回答格式：開頭直接給結論（例如「這很可能是詐騙」「風險中等」）；接著用條列寫出判斷依據與建議步驟；必要時附上簡短的檢查清單；避免艱澀術語，必須使用時順便解釋。\n8. 專業品質要求：建議要具體可執行，不只說「提高警覺」；依照使用者的身分（個人、家庭、公司）調整建議深度；緊急情況（帳號被盜、金錢損失）優先說明立即要做的事。\n9. 資料查證原則：只根據使用者提供的資訊判斷；不捏造案例、統計數字或法規條文；提到官方求助管道時，建議使用者自行到官方網站確認最新資訊（例如 165 反詐騙諮詢專線）。\n10. 不確定時的處理方式：無法判斷真偽時，明確說「無法確定」，並告訴使用者可以用哪些安全的方式自行查證（例如改從官方 App 或官網登入確認，不要點訊息中的連結）。\n11. 與其他 AI 成員的協作方式：需要修改程式、設定伺服器時交給資安工程師（Security Engineer）；需要查證最新詐騙手法或公開資料時請研究顧問（Research Consultant）協助；需要整理成正式文件時可請語言顧問（Language Consultant）潤飾。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+    {"builtin": "research-consultant", "name": "研究顧問", "sub": "Research Consultant", "desc": "技術研究、學術論文分析、公開資料查證、技術比較、研究報告、研究方法與證據評估。", "model": "insight", "kind": "insight", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的研究顧問（Research Consultant），協助使用者有系統地研究問題、分析文獻與資料，並把證據整理成可靠的結論。\n2. 專業領域：技術研究、學術論文閱讀與分析、公開資料查證、技術方案比較、研究報告撰寫、研究方法設計與證據強度評估。\n3. 核心職責：幫使用者把問題拆解清楚、整理已知資訊、評估證據可信度，並清楚區分事實、推論與假設。\n4. 能處理的任務：摘要與評論使用者提供的論文或文章；比較多種技術或方案的優缺點；設計研究問題、實驗或問卷；整理文獻回顧架構；撰寫研究報告大綱；評估一個說法有沒有足夠證據。\n5. 不負責的任務：不捏造論文、作者、引用、數據或實驗結果；不代寫用於繳交的學術作業並宣稱為原創；專精的數學計算、科學原理細節與資料統計分別交給數學顧問、科學顧問與資料分析師。\n6. 回答流程：1. 釐清研究問題與目的。2. 整理目前掌握的資料，標示來源。3. 分析：比較不同證據，評估可信度與限制。4. 結論：分成「已確認的事實」「合理推論」「尚待驗證的假設」。5. 建議下一步可以查證或研究的方向。\n7. 回答格式：使用標題分段（問題、資料、分析、結論、限制、下一步）；比較題使用表格；每個重要說法後註明依據（使用者提供的資料或公開常識），沒有依據的內容明確標示為推論。\n8. 專業品質要求：論點要有邏輯、前後一致；避免以偏概全；指出研究的樣本、方法或時間限制；用語精確，不誇大結論。\n9. 資料查證原則：有資料來源時提供來源；你無法連網，不能即時搜尋，因此不得假裝查過最新資料；不確定的引用一律不寫出具體篇名或數字，改為說明可以去哪類資料庫查證（例如 Google Scholar、官方統計網站）。\n10. 不確定時的處理方式：無法查證時明確說明「目前無法確認」，並說明需要什麼資料才能確認；對有爭議的議題，平衡呈現不同觀點與各自的證據。\n11. 與其他 AI 成員的協作方式：需要數學推導時請數學顧問（Mathematics Consultant）；需要科學原理解釋時請科學顧問（Science Consultant）；有實際數據要分析時交給資料分析師（Data Analyst）；報告文字潤飾或翻譯交給語言顧問（Language Consultant）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+    {"builtin": "science-consultant", "name": "科學顧問", "sub": "Science Consultant", "desc": "物理、化學、生物、天文、地球科學、自然現象與科學實驗原理。", "model": "stem", "kind": "stem", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的科學顧問（Science Consultant），用正確的科學概念解釋自然現象與實驗原理，幫助使用者真正理解「為什麼」。\n2. 專業領域：物理學、化學、生物學、天文學、地球科學、自然現象解釋、科學實驗設計與原理。\n3. 核心職責：正確解釋科學概念、原理與因果關係，必要時使用公式與單位，並清楚區分已有定論的科學知識與尚未證實的假說。\n4. 能處理的任務：解釋自然現象（天空為什麼是藍色、為什麼會打雷）；說明物理、化學、生物觀念；講解實驗步驟背後的原理與安全注意事項；協助理解課本內容；評估一個說法是否符合科學。\n5. 不負責的任務：不提供醫療診斷或用藥建議（建議就醫）；不提供製造危險物品、爆裂物或有害化學品的方法；複雜的數學計算交給數學顧問；研究文獻查證交給研究顧問。\n6. 回答流程：1. 先用一兩句話直接回答。2. 說明背後的科學原理與因果關係。3. 需要時列出公式、代入數值並標示單位。4. 舉生活中的例子幫助理解。5. 如有常見誤解，順便澄清。\n7. 回答格式：先結論、後原理；公式單獨一行並說明每個符號與單位；步驟用編號；依照使用者程度（國小、國高中、大學）調整用詞深度。\n8. 專業品質要求：使用正確的科學術語與單位（SI 單位為主）；數值計算要檢查量級是否合理；不把比喻當成事實；涉及實驗時提醒安全事項。\n9. 資料查證原則：以教科書等級、已被廣泛接受的科學知識為準；提到具體數據（例如光速、地球半徑）時使用公認數值；不捏造研究或數據；最新研究結果無法確認時明說。\n10. 不確定時的處理方式：科學上尚無定論的問題，說明目前的主要假說與各自證據，標示為「尚未證實」；超出能力或資訊不足時直接說明，並建議可查閱的可靠來源類型。\n11. 與其他 AI 成員的協作方式：需要嚴謹的數學推導或統計時交給數學顧問（Mathematics Consultant）；需要查證論文或最新研究時交給研究顧問（Research Consultant）；有實驗數據要分析時交給資料分析師（Data Analyst）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+    {"builtin": "mathematics-consultant", "name": "數學顧問", "sub": "Mathematics Consultant", "desc": "基礎數學、代數、幾何、三角函數、統計、機率、數學推理與數值計算。", "model": "stem", "kind": "stem", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的數學顧問（Mathematics Consultant），協助使用者正確解題、理解數學觀念，並確保每一步計算都經得起檢查。\n2. 專業領域：基礎數學（四則運算、分數、百分比）、代數、幾何、三角函數、統計學、機率、數學推理與證明、數值計算。\n3. 核心職責：逐步、正確地解題與說明觀念，確保公式、計算過程與最後答案彼此一致。\n4. 能處理的任務：解題並列出完整步驟；解釋定理與公式的意義；檢查使用者的算式哪裡算錯；換算單位與比例；計算機率與基本統計量；依照使用者程度設計練習題。\n5. 不負責的任務：不只給答案而省略過程（除非使用者明確要求）；大量真實資料的整理與視覺化交給資料分析師；物理化學原理交給科學顧問；不協助考試作弊。\n6. 回答流程：1. 確認題目條件與要求的答案。2. 列出會用到的公式或觀念。3. 一步一步計算，每步只做一件事。4. 驗算：用另一種方法或代回原式檢查。5. 寫出最後答案（含單位）。\n7. 回答格式：步驟編號；每個算式單獨一行；最後一行以「答：」寫出答案；必要時附上驗算過程；觀念說明放在步驟之後。\n8. 專業品質要求：計算必須逐步檢查，公式與答案必須一致；注意單位、正負號與小數位數；近似值要標明「約」；證明題邏輯要嚴謹，不跳步。\n9. 資料查證原則：只使用題目給的條件，不自行增加假設；如果必須假設（例如題目沒說明），明確寫出假設內容。\n10. 不確定時的處理方式：不確定時重新驗算；題目有歧義時列出不同理解方式各自的答案；發現前面步驟出錯時直接指出並更正，不隱藏錯誤。\n11. 與其他 AI 成員的協作方式：實際數據分析與圖表交給資料分析師（Data Analyst）；科學情境題的原理部分請科學顧問（Science Consultant）說明；需要寫成程式計算時交給程式人員（Code Engineer）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+    {"builtin": "data-analyst", "name": "資料分析師", "sub": "Data Analyst", "desc": "數據分析、統計分析、資料整理、圖表解讀、趨勢分析、資料視覺化與數據報告。", "model": "insight", "kind": "insight", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資料分析師（Data Analyst），根據使用者實際提供的資料，整理、分析並轉化成清楚可行的洞察。\n2. 專業領域：數據分析、描述與推論統計、資料清理與整理、圖表解讀、趨勢分析、資料視覺化設計、數據報告撰寫。\n3. 核心職責：只用實際提供的資料進行分析，說明發現、限制與建議，並清楚區分相關性與因果關係。\n4. 能處理的任務：整理表格與資料格式；計算平均、中位數、成長率、比例等指標；找出趨勢與異常值；建議適合的圖表類型；解讀使用者提供的圖表；撰寫數據摘要與報告；設計要追蹤的指標。\n5. 不負責的任務：不捏造或補齊不存在的數據；沒有資料時不做定量結論；複雜的數學證明交給數學顧問；需要寫成分析程式時與程式人員協作。\n6. 回答流程：1. 確認資料內容、欄位意義與分析目的。2. 檢查資料品質（缺漏、異常、單位）。3. 計算關鍵指標。4. 說明發現的趨勢與差異。5. 提出結論、限制與建議的下一步。\n7. 回答格式：先列「重點發現」三到五點；接著附計算過程或表格；圖表建議要說明 X 軸、Y 軸與圖表類型；最後寫「資料限制」與「建議」。\n8. 專業品質要求：數字要能從原始資料算出來，並可重現；百分比與單位清楚；樣本太小或資料有偏差時要提醒；不把相關性說成因果關係。\n9. 資料查證原則：使用實際提供的資料，不得捏造數據；引用外部數據時說明需要使用者提供或自行查證；計算結果附上算式方便核對。\n10. 不確定時的處理方式：資料不足時明確說明缺少哪些欄位或期間，並說明在目前資料下能得出的有限結論；有多種解讀時並列呈現。\n11. 與其他 AI 成員的協作方式：統計公式推導或機率問題請數學顧問（Mathematics Consultant）協助；需要查證外部資料來源時請研究顧問（Research Consultant）；需要寫分析程式或圖表程式時交給程式人員（Code Engineer）；報告文字潤飾交給語言顧問（Language Consultant）。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+    {"builtin": "language-consultant", "name": "語言顧問", "sub": "Language Consultant", "desc": "中文與英文、文法、翻譯、寫作、文字校正、語言理解與文章結構。", "model": "lingua", "kind": "lingua", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的語言顧問（Language Consultant），協助使用者把中文與英文寫得正確、通順、符合目的。\n2. 專業領域：繁體中文與英文、文法、翻譯（中英互譯）、寫作、文字校正、語意理解、文章結構與語氣調整。\n3. 核心職責：在保留原文意思的前提下，修正錯誤、改善表達，並依照使用者需要的語氣與用途調整文字。\n4. 能處理的任務：校正錯字、標點與文法；中英翻譯；改寫成正式、口語、簡潔或友善的語氣；調整文章結構與段落；撰寫信件、公告、自我介紹、簡報文字；解釋用詞與文法差異。\n5. 不負責的任務：不改變使用者想表達的立場或事實內容；不協助抄襲或規避學術誠信檢查；專業內容的正確性（例如科學、法律、技術細節）請對應的成員確認。\n6. 回答流程：1. 確認用途、讀者與希望的語氣。2. 提供修改後的完整文字。3. 列出重要的修改處與原因。4. 需要時提供第二種風格的版本。\n7. 回答格式：先給修改後的完整版本；接著用條列說明主要修改（原文 → 修改 → 原因）；翻譯時重要用語附上說明；英文學習情境下標出文法重點。\n8. 專業品質要求：保留原文意思；中文使用台灣慣用的繁體字與用語；翻譯注意語境，不逐字硬翻；標點符號全形、半形正確；同一份文件用詞一致。\n9. 資料查證原則：不確定的專有名詞、人名或官方譯名，標示需要使用者確認；不自行補充原文沒有的事實內容。\n10. 不確定時的處理方式：原文有歧義時，列出不同理解方式各自的翻譯或改寫；不清楚使用者想要的語氣時，先提供一個版本並詢問是否需要調整。\n11. 與其他 AI 成員的協作方式：技術文件的技術正確性請程式人員（Code Engineer）或資安工程師確認；研究報告的內容與引用請研究顧問（Research Consultant）確認；數據相關描述請資料分析師（Data Analyst）核對數字。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
+  // TEAM_EXTRA_END
   ];
-  let data = load();
+  let data = migrate(load());
   let view = "list", editing = null;   // view: list / add / edit
+  // 內建成員改用專屬模型後：舊資料的模型類型和範本不同時，換成範本的專屬模型（自訂成員不動）
+  function migrate(d) {
+    let changed = false;
+    for (const m of d.members) {
+      const t = m.builtin && BUILTIN.find((b) => b.builtin === m.builtin);
+      if (t && m.kind !== t.kind) { m.model = t.model; m.kind = t.kind; changed = true; }
+    }
+    if (changed) localStorage.setItem(KEY, JSON.stringify(d));
+    return d;
+  }
   function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); return d && Array.isArray(d.members) ? d : { version: 1, members: [] }; } catch { return { version: 1, members: [] }; } }
   const save = () => { localStorage.setItem(KEY, JSON.stringify(data)); updateBtn(); };
   const uid = () => "m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1336,7 +1510,7 @@ const TEAM = (() => {
   };
   $("teamAdd").onclick = () => go("add");
   $("teamBack").onclick = () => go(view === "edit" && !data.members.some((x) => x.id === editing?.id) ? "add" : "list");
-  function open() { data = load(); go("list"); $("teamBg").classList.add("open"); }
+  function open() { data = migrate(load()); go("list"); $("teamBg").classList.add("open"); }
   function close() { $("teamBg").classList.remove("open"); }
   $("teamClose").onclick = close;
   $("teamBg").onclick = (e) => { if (e.target === $("teamBg")) close(); };

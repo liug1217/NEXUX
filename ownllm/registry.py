@@ -23,6 +23,15 @@ MODELS = {
         "groups": ["code_local", "zh_code_instruct_synth", "zh_code_concepts", "code_js_npm", "docs_python_en"],
         "eval_suite": "code",
     },
+    # 團隊成員共用的專屬模型：都從 NEXUX-1 General 分家（base），再用各自的領域資料微調
+    "security": {"name": "NEXUX-1 Security", "dir": "models/nexux-1-security", "base": "general",
+                 "groups": ["domain_security", "replay_general"], "eval_suite": "general", "members": ["資安工程師", "資安顧問"]},
+    "stem": {"name": "NEXUX-1 STEM", "dir": "models/nexux-1-stem", "base": "general",
+             "groups": ["domain_stem", "replay_general"], "eval_suite": "general", "members": ["科學顧問", "數學顧問"]},
+    "insight": {"name": "NEXUX-1 Insight", "dir": "models/nexux-1-insight", "base": "general",
+                "groups": ["domain_insight", "replay_general"], "eval_suite": "general", "members": ["研究顧問", "資料分析師"]},
+    "lingua": {"name": "NEXUX-1 Lingua", "dir": "models/nexux-1-lingua", "base": "general",
+               "groups": ["domain_lingua", "replay_general"], "eval_suite": "general", "members": ["語言顧問"]},
 }
 
 SUBDIRS = ("config", "tokenizer", "checkpoints", "datasets", "logs", "evaluation")

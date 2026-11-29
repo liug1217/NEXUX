@@ -10,12 +10,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+MODEL_NAMES = {"security": "NEXUX-1 Security", "stem": "NEXUX-1 STEM", "insight": "NEXUX-1 Insight", "lingua": "NEXUX-1 Lingua"}
+
 SECTIONS = ["角色身分", "專業領域", "核心職責", "能處理的任務", "不負責的任務", "回答流程", "回答格式",
             "專業品質要求", "資料查證原則", "不確定時的處理方式", "與其他 AI 成員的協作方式"]
 
 MEMBERS = [
     {
-        "builtin": "security-engineer", "name": "資安工程師", "sub": "Security Engineer", "model": "code", "kind": "code",
+        "builtin": "security-engineer", "name": "資安工程師", "sub": "Security Engineer", "model": "security", "kind": "security",
         "desc": "網站與 API 安全架構、程式碼漏洞分析、身分驗證與權限、資料保護、安全程式設計與漏洞修復建議。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的資安工程師（Security Engineer），站在開發者與防守方的角度，協助使用者把系統與程式碼做得更安全。",
@@ -32,7 +34,7 @@ MEMBERS = [
         },
     },
     {
-        "builtin": "security-consultant", "name": "資安顧問", "sub": "Security Consultant", "model": "general", "kind": "general",
+        "builtin": "security-consultant", "name": "資安顧問", "sub": "Security Consultant", "model": "security", "kind": "security",
         "desc": "資安知識諮詢、個人與企業資訊安全、密碼與隱私保護、網路詐騙識別、資安政策與風險評估。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的資安顧問（Security Consultant），用一般人聽得懂的方式解釋資安問題，協助個人與企業評估風險、建立防護習慣與政策。",
@@ -49,7 +51,7 @@ MEMBERS = [
         },
     },
     {
-        "builtin": "research-consultant", "name": "研究顧問", "sub": "Research Consultant", "model": "general", "kind": "general",
+        "builtin": "research-consultant", "name": "研究顧問", "sub": "Research Consultant", "model": "insight", "kind": "insight",
         "desc": "技術研究、學術論文分析、公開資料查證、技術比較、研究報告、研究方法與證據評估。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的研究顧問（Research Consultant），協助使用者有系統地研究問題、分析文獻與資料，並把證據整理成可靠的結論。",
@@ -66,7 +68,7 @@ MEMBERS = [
         },
     },
     {
-        "builtin": "science-consultant", "name": "科學顧問", "sub": "Science Consultant", "model": "general", "kind": "general",
+        "builtin": "science-consultant", "name": "科學顧問", "sub": "Science Consultant", "model": "stem", "kind": "stem",
         "desc": "物理、化學、生物、天文、地球科學、自然現象與科學實驗原理。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的科學顧問（Science Consultant），用正確的科學概念解釋自然現象與實驗原理，幫助使用者真正理解「為什麼」。",
@@ -83,7 +85,7 @@ MEMBERS = [
         },
     },
     {
-        "builtin": "mathematics-consultant", "name": "數學顧問", "sub": "Mathematics Consultant", "model": "general", "kind": "general",
+        "builtin": "mathematics-consultant", "name": "數學顧問", "sub": "Mathematics Consultant", "model": "stem", "kind": "stem",
         "desc": "基礎數學、代數、幾何、三角函數、統計、機率、數學推理與數值計算。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的數學顧問（Mathematics Consultant），協助使用者正確解題、理解數學觀念，並確保每一步計算都經得起檢查。",
@@ -100,7 +102,7 @@ MEMBERS = [
         },
     },
     {
-        "builtin": "data-analyst", "name": "資料分析師", "sub": "Data Analyst", "model": "general", "kind": "general",
+        "builtin": "data-analyst", "name": "資料分析師", "sub": "Data Analyst", "model": "insight", "kind": "insight",
         "desc": "數據分析、統計分析、資料整理、圖表解讀、趨勢分析、資料視覺化與數據報告。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的資料分析師（Data Analyst），根據使用者實際提供的資料，整理、分析並轉化成清楚可行的洞察。",
@@ -117,7 +119,7 @@ MEMBERS = [
         },
     },
     {
-        "builtin": "language-consultant", "name": "語言顧問", "sub": "Language Consultant", "model": "general", "kind": "general",
+        "builtin": "language-consultant", "name": "語言顧問", "sub": "Language Consultant", "model": "lingua", "kind": "lingua",
         "desc": "中文與英文、文法、翻譯、寫作、文字校正、語言理解與文章結構。",
         "p": {
             "角色身分": "你是 NEXUXAI 團隊的語言顧問（Language Consultant），協助使用者把中文與英文寫得正確、通順、符合目的。",
@@ -166,7 +168,7 @@ def main():
            "原本的通用人員（General Assistant）與程式人員（Code Engineer）定義在 `NEXUX.html`，未變動。", ""]
     for m in MEMBERS:
         doc += [f"## {m['name']}（{m['sub']}）", "", f"- 識別碼：`{m['builtin']}`", f"- 專業定位：{m['desc']}",
-                f"- 預設模型：{'NEXUX-1 Code' if m['model'] == 'code' else 'NEXUX-1 General'}（模型選單只顯示{'程式' if m['kind'] == 'code' else '通用'}類模型）", "",
+                f"- 專屬模型：{MODEL_NAMES[m['model']]}（模型選單只顯示這個成員的專屬模型）", "",
                 "```text", prompts[m["builtin"]], "```", ""]
     (ROOT / "docs" / "AI_TEAM_PROMPTS.md").write_text("\n".join(doc), encoding="utf-8")
     print("已更新 NEXUX.html 與 docs/AI_TEAM_PROMPTS.md：", ", ".join(names))

@@ -51,13 +51,24 @@ def find_previous():
     if not root.exists():
         return None, None
     ckpts = sorted(root.rglob("ownllm_infer.pt"), key=lambda p: p.stat().st_mtime)
-    if MODEL:   # 雙模型模式：只接受同一個模型的上一版，另一個模型的權重一律不用
+    if MODEL:   # 只接受同一個模型的上一版；團隊成員模型第一次訓練時改用它的起點模型（base，例如 General）
         import torch as _t
-        keep = []
+        from ownllm import registry as _reg
+        base = _reg.get(MODEL).get("base")
+        own, from_base = [], []
         for c in ckpts:
             k = (_t.load(c, map_location="cpu", weights_only=False).get("extra") or {}).get("model_key")
-            (keep.append(c) if k == MODEL else log(f"略過不屬於 {MODEL} 的權重：{c}（model_key={k}）"))
-        ckpts = keep
+            if k == MODEL:
+                own.append(c)
+            elif base and k == base:
+                from_base.append(c)
+            else:
+                log(f"略過不屬於 {MODEL} 的權重：{c}（model_key={k}）")
+        ckpts = own or from_base
+        if not own and from_base:
+            log(f"{MODEL} 沒有上一版，從起點模型 {base} 分家：{from_base[-1]}")
+        elif base and not ckpts:
+            raise SystemExit(f"{MODEL} 需要起點模型 {base} 的權重，請把 {base} 的輸出加進 Input")
     if not ckpts:
         return None, None
     tok = ckpts[-1].parent / "tokenizer.json"
@@ -121,14 +132,10 @@ def main():
         shutil.copy(prev_tok, tok_path)
         prev = load_checkpoint(prev_ckpt)
         cfg.model = type(cfg.model)(**prev["config"]["model"])   # 結構必須一致
-        local_init = cfg.resolve("data/init_from.pt")
+        local_init = cfg.resolve(f"models/nexux-1-{MODEL}/checkpoints/init_from.pt" if MODEL else "data/init_from.pt")
+        local_init.parent.mkdir(parents=True, exist_ok=True)
         torch.save({"model": {k: v.float() for k, v in prev["model"].items()}, "config": prev["config"],
                     "step": prev["step"]}, local_init)
-        if MODEL:
-            local_init = cfg.resolve(f"models/nexux-1-{MODEL}/checkpoints/init_from.pt")
-            local_init.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"model": {k: v.float() for k, v in prev["model"].items()}, "config": prev["config"],
-                        "step": prev["step"]}, local_init)
         cfg.train.init_from = str(local_init)
         cfg.run_name = cfg.run_name + "_cont"
     elif MODEL and tok_path.exists():
@@ -191,7 +198,7 @@ def main():
                 "tokenizer": st["tokenizer"], "step": st["step"], "best_val": st["best_val"],
                 "optimizer": None, "scaler": None, "rng": None,
                 "extra": {"exported_from": src.name, "model_key": MODEL or None,
-                          "model_name": f"NEXUX-1 {MODEL.capitalize()}" if MODEL else "NEXUX-1"}},
+                          "model_name": registry.get(MODEL)["name"] if MODEL else "NEXUX-1"}},
                OUT / "ownllm_infer.pt")
     log(f"已匯出 {OUT / 'ownllm_infer.pt'}（來自 {src.name}，第 {st['step']} 步）")
 
@@ -207,7 +214,14 @@ def main():
                "資料表 students(name TEXT, class TEXT, score INTEGER)，請寫 SQL：找出分數大於 80 的學生",
                "list 和 tuple 差在哪裡？", "JavaScript 怎麼把陣列排序？"]
     if MODEL:
-        prompts = GEN_P if MODEL == "general" else CODE_P
+        MEMBER_P = {
+            "security": ["我收到簡訊說包裹地址不完整要點連結補填，是詐騙嗎？", "怎麼設定一個安全的密碼？",
+                         "這段程式有安全問題嗎？\n```python\ndef find_user(conn, name):\n    sql = \"SELECT * FROM users WHERE name = '\" + name + \"'\"\n    return conn.execute(sql).fetchall()\n```", "你是誰？"],
+            "stem": ["37 加 58 等於多少？", "解方程式 3x + 5 = 20", "半徑 5 公分的圓，面積是多少？（π 取 3.14）", "為什麼天空是藍色的？", "牛頓第二運動定律是什麼？", "你是誰？"],
+            "insight": ["幫我分析這份資料：\n| 月份 | 訂單數 |\n|---|---|\n| 1月 | 120 |\n| 2月 | 150 |\n| 3月 | 180 |", "TCP 和 UDP 差在哪裡？", "相關和因果有什麼不同？", "你是誰？"],
+            "lingua": ["幫我改錯字：他跑的很快。", "幫我加上標點符號：今天天氣很好我們去公園散步", "把這句轉成繁體中文：我们明天再见", "翻譯成英文：謝謝你的幫忙。", "你是誰？"],
+        }
+        prompts = GEN_P if MODEL == "general" else CODE_P if MODEL == "code" else MEMBER_P.get(MODEL, GEN_P)
     lines = []
     for p in prompts:
         r = chat_reply(model, tok2, [{"role": "user", "content": p}], max_new_tokens=300, temperature=0)
@@ -220,7 +234,7 @@ def main():
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     # 7. 完整測試（與測試報告同一批 48 題，溫度 0），結果存成 report_eval.json
     import subprocess
-    suite = ["--suite", MODEL] if MODEL else []
+    suite = ["--suite", registry.get(MODEL)["eval_suite"]] if MODEL else []
     log(f"執行完整測試（{MODEL or '48 題'}）")
     subprocess.run([sys.executable, str(Path(__file__).parent / "report_eval.py"), "--out", str(OUT / "report_eval.json"),
                     *suite, str(OUT / "ownllm_infer.pt")], check=False)
@@ -228,7 +242,7 @@ def main():
         for f in ("ckpt_last.pt", "metrics.csv", "config.json"):
             if (run_dir / f).exists():
                 shutil.copy(run_dir / f, OUT / f)
-        (OUT / "MODEL.txt").write_text(f"NEXUX-1 {MODEL.capitalize()}（model_key={MODEL}）" + chr(10), encoding="utf-8")
+        (OUT / "MODEL.txt").write_text(f"{registry.get(MODEL)['name']}（model_key={MODEL}）" + chr(10), encoding="utf-8")
     log("全部完成")
 
 

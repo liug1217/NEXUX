@@ -55,6 +55,34 @@ subprocess.run([sys.executable, "scripts/bench_hetero.py", "--out", "/kaggle/wor
 '''
 
 
+MEMBER_PAIRS = {"a": ["security", "stem"], "b": ["insight", "lingua"]}
+MEMBER_CELL = r'''# NEXUX-1 團隊成員專屬模型：{names}
+# 兩個模型各用一張 T4 同時訓練，都從 NEXUX-1 General 分家；輸出分別在 /kaggle/working/nexux-1-<模型>/
+# Input 需要：資料集 nexux-1-members-data（nexux-1-members.pkg）＋ General 訓練 Notebook 的輸出（nexux-1-general/ownllm_infer.pt）
+import os, sys, glob, lzma, tarfile, io, subprocess, shutil
+MODELS = {models!r}
+pk = sorted(glob.glob("/kaggle/input/**/nexux-1-members.pkg", recursive=True))
+assert pk, "找不到 nexux-1-members.pkg"
+assert glob.glob("/kaggle/input/**/nexux-1-general/ownllm_infer.pt", recursive=True), "找不到 General 的權重：請把 General Notebook 的輸出加進 Input"
+print(subprocess.run("nvidia-smi; nproc; free -g", shell=True, capture_output=True, text=True).stdout)
+SRC = "/tmp/nexux"
+shutil.rmtree(SRC, ignore_errors=True); os.makedirs(SRC)
+with tarfile.open(fileobj=io.BytesIO(lzma.decompress(open(pk[0], "rb").read()))) as t:
+    t.extractall(SRC)
+os.chdir(SRC)
+procs = []
+for gpu, m in enumerate(MODELS):
+    env = dict(os.environ, OWNLLM_MODEL=m, OWNLLM_EPOCHS="2", OWNLLM_WORK="/kaggle/working", CUDA_VISIBLE_DEVICES=str(gpu))
+    log = open(f"/kaggle/working/train_{{m}}.log", "w")
+    procs.append((m, subprocess.Popen([sys.executable, "scripts/kaggle_run.py"], env=env, stdout=log, stderr=subprocess.STDOUT), log))
+for m, p, log in procs:
+    p.wait(); log.close()
+    print(f"===== {{m}}：結束碼 {{p.returncode}} =====")
+    print(open(f"/kaggle/working/train_{{m}}.log", encoding="utf-8").read()[-3000:])
+assert all(p.returncode == 0 for _, p, _ in procs), "有模型訓練失敗，請看上面的紀錄"
+'''
+
+
 def notebook(src: str) -> dict:
     return {"cells": [{"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
                        "source": src.splitlines(keepends=True)}],
@@ -85,6 +113,19 @@ def main():
         files = code_files() + [(b, "experiments/bench_tokens.bin")]
         pack(files, kdir / "nexux-hetero-bench.pkg")
         (kdir / "nexux-hetero-bench.ipynb").write_text(json.dumps(notebook(BENCH_CELL), ensure_ascii=False, indent=1), encoding="utf-8")
+        return
+    if what == "members":   # 團隊成員的 4 個專屬模型：一個資料包，兩個 Notebook，各用兩張 T4 同時練兩個
+        files = code_files()
+        for k in MEMBER_PAIRS["a"] + MEMBER_PAIRS["b"]:
+            d = registry.model_dir(k)
+            registry.check_datasets(k, d / "datasets/raw")
+            for sub in ["config", "datasets/raw"]:
+                files += [(p, p.relative_to(PROJECT_ROOT).as_posix()) for p in sorted((d / sub).rglob("*")) if p.is_file()]
+        pack(files, kdir / "nexux-1-members.pkg")
+        for pair, ks in MEMBER_PAIRS.items():
+            src = MEMBER_CELL.format(models=ks, names=[registry.get(k)["name"] for k in ks])
+            compile(src, "cell", "exec")
+            (kdir / f"nexux-1-members-{pair}.ipynb").write_text(json.dumps(notebook(src), ensure_ascii=False, indent=1), encoding="utf-8")
         return
     info = registry.get(what)
     d = registry.model_dir(what)

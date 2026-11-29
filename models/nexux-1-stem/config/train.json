@@ -1,0 +1,49 @@
+{
+  "run_name": "nexux-1-stem",
+  "data": {
+    "raw_dir": "models/nexux-1-stem/datasets/raw",
+    "processed_dir": "models/nexux-1-stem/datasets/processed",
+    "tokenizer_path": "models/nexux-1-stem/tokenizer/tokenizer.json",
+    "vocab_size": 32000,
+    "min_frequency": 2,
+    "val_ratio": 0.005,
+    "seed": 1337,
+    "repeat": {
+      "domain_stem": 2,
+      "replay_general": 1
+    }
+  },
+  "model": {
+    "block_size": 1024,
+    "n_layer": 12,
+    "n_head": 8,
+    "n_embd": 512,
+    "dropout": 0.0,
+    "bias": false
+  },
+  "train": {
+    "batch_size": 16,
+    "grad_accum_steps": 4,
+    "max_steps": 100000,
+    "lr": 0.0002,
+    "min_lr": 2e-05,
+    "warmup_steps": 500,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 500,
+    "eval_batches": 40,
+    "save_interval": 500,
+    "log_interval": 50,
+    "amp": true,
+    "seed": 1337,
+    "num_workers": 2,
+    "train_stride": 1024,
+    "out_dir": "models/nexux-1-stem/checkpoints",
+    "time_budget_min": 600,
+    "init_from": ""
+  },
+  "model_key": "stem",
+  "base": "general"
+}

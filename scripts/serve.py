@@ -18,12 +18,16 @@ from ownllm.utils import get_device
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "NEXUX.html"
 # 模型註冊資料：代號 → (顯示名稱, 用途, 預設檔案候選)。AGENT_MODELS = 可以讓「團隊」裡的 AI 成員選用的模型及其類型（內建成員只顯示同類型的模型）
-AGENT_MODELS = {"general": "general", "code": "code"}
+AGENT_MODELS = {"general": "general", "code": "code", "security": "security", "stem": "stem", "insight": "insight", "lingua": "lingua"}
 CATALOG = {
     "nexux1": ("NEXUX-1", "第一版通用模型（一般對話＋程式混合訓練）",
                ["runs/nexux1/ownllm_infer.pt", "runs/mix_small_v2/ckpt_best.pt", "runs/code_small_v1/ckpt_best.pt", "runs/small_v1/ckpt_last.pt"]),
     "general": ("NEXUX-1 General", "一般聊天、知識問答、分析與推理", ["runs/nexux-1-general/ownllm_infer.pt"]),
     "code": ("NEXUX-1 Code", "程式生成、理解、除錯與技術問題", ["runs/nexux-1-code/ownllm_infer.pt"]),
+    "security": ("NEXUX-1 Security", "資安工程師、資安顧問共用：程式碼安全、防詐騙、密碼與隱私", ["runs/nexux-1-security/ownllm_infer.pt"]),
+    "stem": ("NEXUX-1 STEM", "科學顧問、數學顧問共用：數學解題與驗算、科學原理", ["runs/nexux-1-stem/ownllm_infer.pt"]),
+    "insight": ("NEXUX-1 Insight", "研究顧問、資料分析師共用：資料分析、技術比較、研究方法", ["runs/nexux-1-insight/ownllm_infer.pt"]),
+    "lingua": ("NEXUX-1 Lingua", "語言顧問專用：校正、改寫、翻譯與寫作", ["runs/nexux-1-lingua/ownllm_infer.pt"]),
 }
 
 
