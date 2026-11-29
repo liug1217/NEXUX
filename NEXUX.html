@@ -503,6 +503,32 @@
   .model-card .more { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
   /* 成員圖示：單色，與整體風格一致 */
   .t-0, .t-1, .t-2, .t-3, .t-4, .t-5, .t-6, .t-7 { --tc: color-mix(in srgb, var(--ink) 62%, var(--panel)); }
+
+  /* ---------- 帳號 ---------- */
+  .acct { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
+  .acct:hover { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); }
+  .acct .a1 { font-weight: 700; font-size: 13px; }
+  .acct .a2 { color: var(--muted); font-size: 12px; }
+  .uav { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--ink) 62%, var(--panel)); color: #fff; font-weight: 700; font-size: 13px; }
+  .uav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .uav.lg { width: 72px; height: 72px; font-size: 26px; }
+  .acct-modal { width: min(420px, 100%); }
+  .af { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .af label { font-size: 13px; font-weight: 600; }
+  .af input { font: inherit; font-size: 14.5px; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); outline: none; }
+  .af input:focus { border-color: color-mix(in srgb, var(--ink) 45%, var(--line)); }
+  .hint { font-size: 12px; color: var(--muted); min-height: 16px; }
+  .hint.bad { color: var(--warn); }
+  .hint.good { color: var(--ok); }
+  .acct-err { color: var(--warn); font-size: 13px; min-height: 18px; margin: 2px 0 8px; }
+  .acct-actions { display: flex; flex-direction: column; gap: 8px; }
+  .acct-actions .btn { padding: 9px 14px; width: 100%; }
+  .acct-switch { text-align: center; font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .acct-switch a { color: var(--ink); font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .av-pick { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .av-pick .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prof-kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin: 6px 0 16px; }
+  .prof-kv span:nth-child(odd) { color: var(--muted); }
 </style>
 </head>
 <body class="empty">
@@ -516,6 +542,7 @@
   <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" placeholder="搜尋對話"></div>
   <div class="conv-list" id="convList"></div>
   <div class="side-bottom">
+    <button class="acct" id="acctBtn"><div class="uav" id="acctAv">?</div><div><div class="a1" id="acctName">登入 / 註冊</div><div class="a2" id="acctSub">建立 NEXUXAI 帳號</div></div></button>
     <div class="model-card"><span class="dot" id="dot"></span><div><div class="m1" id="m1">連線中…</div><div class="m2" id="m2">正在尋找本機模型伺服器</div></div></div>
     <div class="side-row">
       <button class="icon-btn" id="openSettings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
@@ -639,6 +666,39 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- 帳號：登入、註冊、個人資料 -->
+<div class="modal-bg" id="acctBg">
+  <div class="modal acct-modal" role="dialog" aria-label="帳號">
+    <header><h2 id="acctTitle">登入</h2><button class="icon-btn" id="acctClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="pane on">
+      <form id="fLogin" autocomplete="on">
+        <div class="af"><label for="liUser">帳號名稱</label><input id="liUser" name="username" autocomplete="username" required></div>
+        <div class="af"><label for="liPw">密碼</label><input id="liPw" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="acct-err" id="liErr"></div>
+        <div class="acct-actions"><button class="btn primary" type="submit">登入</button></div>
+        <div class="acct-switch">還沒有帳號？<a data-go="reg">註冊</a></div>
+      </form>
+      <form id="fReg" autocomplete="on" hidden>
+        <div class="av-pick"><div class="uav lg" id="regAv">+</div><div><div class="btns"><button class="btn" type="button" id="regAvPick">選擇大頭貼</button><button class="btn" type="button" id="regAvClear" hidden>移除</button></div><div class="hint" style="margin-top:4px">選填；PNG、JPEG、WebP，5 MB 以內</div></div></div>
+        <div class="af"><label for="rgUser">帳號名稱</label><input id="rgUser" name="username" autocomplete="username" maxlength="32" required><div class="hint" id="rgUserHint">3～32 字，英文字母、數字、_ . -，登入時使用</div></div>
+        <div class="af"><label for="rgId">NEXUXAI ID</label><input id="rgId" maxlength="20" autocapitalize="off" spellcheck="false" required><div class="hint" id="rgIdHint">4～20 字，小寫字母開頭，可用小寫字母、數字、_；別人用這個 ID 邀請你</div></div>
+        <div class="af"><label for="rgPw">密碼</label><input id="rgPw" type="password" autocomplete="new-password" maxlength="128" required><div class="hint" id="rgPwHint">至少 8 個字元</div></div>
+        <div class="af"><label for="rgPw2">確認密碼</label><input id="rgPw2" type="password" autocomplete="new-password" maxlength="128" required><div class="hint" id="rgPw2Hint"></div></div>
+        <div class="acct-err" id="rgErr"></div>
+        <div class="acct-actions"><button class="btn primary" type="submit">建立帳號</button></div>
+        <div class="acct-switch">已經有帳號？<a data-go="login">登入</a></div>
+      </form>
+      <div id="vProf" hidden>
+        <div class="av-pick"><div class="uav lg" id="pfAv"></div><div class="btns"><button class="btn" type="button" id="pfAvPick">更換大頭貼</button><button class="btn" type="button" id="pfAvClear">移除</button></div></div>
+        <div class="prof-kv"><span>帳號名稱</span><span id="pfUser"></span><span>NEXUXAI ID</span><span id="pfId"></span><span>建立時間</span><span id="pfCreated"></span></div>
+        <div class="acct-err" id="pfErr"></div>
+        <div class="acct-actions"><button class="btn" type="button" id="pfLogout">登出</button></div>
+      </div>
+      <input type="file" id="avFile" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+  </div>
+</div>
 
 <div class="modal-bg" id="keysBg">
   <div class="modal" style="width:min(440px,100%)">
@@ -2305,6 +2365,147 @@ $("greet").textContent = h < 5 ? "夜深了，還在努力嗎？" : h < 11 ? "�
 input.placeholder = innerWidth <= 860 ? `傳訊息給 ${BRAND}…` : `傳訊息給 ${BRAND}…（Enter 送出，Shift+Enter 換行）`;
 applyLook(); syncSettingsUI(); renderModelUI(); renderList(); renderThread(); updateSend(); loadInfo();
 addEventListener("resize", applyLook);
+/* ================= 帳號（後端 server/app.py；密碼只送到後端，前端不保存） ================= */
+const ACCT = (() => {
+  const BASE = location.protocol === "file:" ? "http://127.0.0.1:8791"
+    : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? `http://${location.hostname}:8791`
+    : "https://api.nexuxai.net";
+  let user = null, csrf = "", online = true, regAvatar = null;
+  const USER_RE = /^[A-Za-z0-9_.-]{3,32}$/, ID_RE = /^[a-z][a-z0-9_]{3,19}$/;
+  const note = (m) => (typeof toast === "function" ? toast(m) : null);
+
+  async function api(path, opt = {}) {
+    const headers = { ...(opt.headers || {}) };
+    let body = opt.body;
+    if (opt.json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(opt.json); }
+    if (opt.method && opt.method !== "GET") headers["X-CSRF-Token"] = csrf;
+    let r;
+    try { r = await fetch(BASE + path, { method: opt.method || "GET", headers, body, credentials: "include" }); }
+    catch { online = false; throw new Error("連不到帳號伺服器，請稍後再試"); }
+    online = true;
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(data.error || `伺服器錯誤（${r.status}）`); e.status = r.status; throw e; }
+    return data;
+  }
+  const avUrl = (u) => (u && u.avatar_url ? BASE + u.avatar_url : "");
+  function paintAv(el, u, fallback) {
+    const url = avUrl(u);
+    if (url) { el.innerHTML = ""; const img = new Image(); img.alt = ""; img.src = url; el.appendChild(img); }
+    else el.textContent = fallback ?? (u ? u.username[0].toUpperCase() : "?");
+  }
+  function paintSide() {
+    paintAv($("acctAv"), user);
+    $("acctName").textContent = user ? user.username : "登入 / 註冊";
+    $("acctSub").textContent = user ? "@" + user.public_id : (online ? "建立 NEXUXAI 帳號" : "帳號伺服器未連線");
+  }
+  function show(view) {
+    $("fLogin").hidden = view !== "login"; $("fReg").hidden = view !== "reg"; $("vProf").hidden = view !== "prof";
+    $("acctTitle").textContent = { login: "登入", reg: "註冊 NEXUXAI 帳號", prof: "我的帳號" }[view];
+    ["liErr", "rgErr", "pfErr"].forEach((id) => ($(id).textContent = ""));
+    if (view === "prof") {
+      paintAv($("pfAv"), user); $("pfUser").textContent = user.username; $("pfId").textContent = "@" + user.public_id;
+      $("pfCreated").textContent = new Date(user.created_at * 1000).toLocaleString("zh-TW"); $("pfAvClear").hidden = !user.avatar_url;
+    }
+  }
+  function open() { show(user ? "prof" : "login"); $("acctBg").classList.add("open"); if (!user) setTimeout(() => $("liUser").focus(), 50); }
+  function close() { $("acctBg").classList.remove("open"); ["liPw", "rgPw", "rgPw2"].forEach((id) => ($(id).value = "")); }
+  function hint(id, text, cls = "") { const h = $(id); h.textContent = text; h.className = "hint " + cls; }
+
+  async function refresh() {
+    try { const d = await api("/api/auth/me"); user = d.user; csrf = d.csrf; }
+    catch { user = null; csrf = ""; }
+    paintSide();
+  }
+  async function uploadAvatar(file) {
+    const fd = new FormData(); fd.append("file", file);
+    const d = await api("/api/me/avatar", { method: "POST", body: fd }); user = d.user; paintSide();
+  }
+  function checkFile(f) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(f.type)) return "只接受 PNG、JPEG、WebP";
+    if (f.size > 5 * 1024 * 1024) return "圖片超過 5 MB";
+    return "";
+  }
+
+  // 註冊欄位即時檢查（後端一定再檢查一次）
+  let idTimer = 0, idSeq = 0;
+  $("rgUser").addEventListener("input", (e) => {
+    const v = e.target.value, ok = USER_RE.test(v);
+    hint("rgUserHint", !v ? "3～32 字，英文字母、數字、_ . -，登入時使用" : ok ? "格式正確" : "只能用英文字母、數字、_ . -，3～32 字", v ? (ok ? "good" : "bad") : "");
+  });
+  $("rgId").addEventListener("input", (e) => {
+    const v = (e.target.value = e.target.value.toLowerCase()); clearTimeout(idTimer); const seq = ++idSeq;
+    if (!v) return hint("rgIdHint", "4～20 字，小寫字母開頭，可用小寫字母、數字、_；別人用這個 ID 邀請你");
+    if (!ID_RE.test(v)) return hint("rgIdHint", "需小寫字母開頭，只能用小寫字母、數字、_，4～20 字", "bad");
+    hint("rgIdHint", "檢查中…");
+    idTimer = setTimeout(async () => {
+      try { const d = await api("/api/users/check-id?id=" + encodeURIComponent(v)); if (seq === idSeq) hint("rgIdHint", d.available ? "可以使用" : d.reason, d.available ? "good" : "bad"); }
+      catch (err) { if (seq === idSeq) hint("rgIdHint", err.message, "bad"); }
+    }, 350);
+  });
+  $("rgPw").addEventListener("input", (e) => {
+    const n = e.target.value.length;
+    hint("rgPwHint", n === 0 ? "至少 8 個字元" : n < 8 ? `還差 ${8 - n} 個字元` : "長度足夠", n === 0 ? "" : n < 8 ? "bad" : "good");
+  });
+  $("rgPw2").addEventListener("input", (e) => {
+    const v = e.target.value, same = v === $("rgPw").value;
+    hint("rgPw2Hint", !v ? "" : same ? "兩次相同" : "兩次輸入不同", !v ? "" : same ? "good" : "bad");
+  });
+
+  $("fLogin").addEventListener("submit", async (e) => {
+    e.preventDefault(); const btn = e.submitter; if (btn) btn.disabled = true; $("liErr").textContent = "";
+    try {
+      const d = await api("/api/auth/login", { method: "POST", json: { username: $("liUser").value.trim(), password: $("liPw").value } });
+      user = d.user; csrf = d.csrf; paintSide(); close(); note(`歡迎回來，${user.username}`);
+    } catch (err) { $("liErr").textContent = err.message; }
+    finally { if (btn) btn.disabled = false; $("liPw").value = ""; }
+  });
+  $("fReg").addEventListener("submit", async (e) => {
+    e.preventDefault(); const err = $("rgErr"); err.textContent = "";
+    const u = $("rgUser").value.trim(), id = $("rgId").value.trim(), pw = $("rgPw").value;
+    if (!USER_RE.test(u)) return (err.textContent = "帳號名稱格式不正確");
+    if (!ID_RE.test(id)) return (err.textContent = "NEXUXAI ID 格式不正確");
+    if (pw.length < 8) return (err.textContent = "密碼至少 8 個字元");
+    if (pw !== $("rgPw2").value) return (err.textContent = "兩次輸入的密碼不同");
+    const btn = e.submitter; if (btn) btn.disabled = true;
+    try {
+      const d = await api("/api/auth/register", { method: "POST", json: { username: u, password: pw, public_id: id } });
+      user = d.user; csrf = d.csrf;
+      if (regAvatar) { try { await uploadAvatar(regAvatar); } catch (ae) { note("帳號已建立，但大頭貼上傳失敗：" + ae.message); } }
+      paintSide(); close(); note(`帳號建立完成，你的 ID 是 @${user.public_id}`);
+      regAvatar = null; paintAv($("regAv"), null, "+"); $("regAvClear").hidden = true; $("fReg").reset();
+      ["rgUserHint", "rgIdHint", "rgPwHint", "rgPw2Hint"].forEach((h) => $(h).classList.remove("good", "bad"));
+    } catch (er) { err.textContent = er.message; }
+    finally { if (btn) btn.disabled = false; }
+  });
+
+  let pickFor = "";
+  $("regAvPick").onclick = () => { pickFor = "reg"; $("avFile").click(); };
+  $("pfAvPick").onclick = () => { pickFor = "prof"; $("avFile").click(); };
+  $("regAvClear").onclick = () => { regAvatar = null; paintAv($("regAv"), null, "+"); $("regAvClear").hidden = true; };
+  $("avFile").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const errEl = pickFor === "reg" ? $("rgErr") : $("pfErr"), bad = checkFile(f);
+    errEl.textContent = bad; if (bad) return;
+    if (pickFor === "reg") {
+      regAvatar = f; const el = $("regAv"); el.innerHTML = ""; const img = new Image(); img.src = URL.createObjectURL(f); el.appendChild(img); $("regAvClear").hidden = false;
+    } else {
+      try { await uploadAvatar(f); show("prof"); note("大頭貼已更新"); } catch (er) { errEl.textContent = er.message; }
+    }
+  });
+  $("pfAvClear").onclick = async () => {
+    try { const d = await api("/api/me/avatar", { method: "DELETE" }); user = d.user; paintSide(); show("prof"); } catch (er) { $("pfErr").textContent = er.message; }
+  };
+  $("pfLogout").onclick = async () => {
+    try { await api("/api/auth/logout", { method: "POST" }); } catch {}
+    user = null; csrf = ""; paintSide(); close(); note("已登出");
+  };
+  document.querySelectorAll("#acctBg [data-go]").forEach((a) => (a.onclick = () => show(a.dataset.go)));
+  $("acctBtn").onclick = open; $("acctClose").onclick = close;
+  $("acctBg").addEventListener("click", (e) => { if (e.target === $("acctBg")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("acctBg").classList.contains("open")) close(); });
+  refresh();
+  return { get user() { return user; }, refresh, api, BASE };
+})();
 </script>
 </body>
 </html>

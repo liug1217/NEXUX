@@ -25,3 +25,10 @@ __pycache__/
 models/*/datasets/
 models/*/checkpoints/
 experiments/**/*.bin
+
+# TTS 模型與環境（大檔，只留本機）
+tts/models/
+tts/.venv/
+# 帳號後端資料（資料庫、頭像），只留本機
+server/data/
+tts/*.log
