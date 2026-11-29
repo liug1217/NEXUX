@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>NEXUXAI</title>
 <style>
   :root {
@@ -23,6 +23,10 @@
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
+  /* 手機：禁止縮放與整頁左右滑動（程式碼框、檔案列表等內部仍可左右捲動） */
+  html, body { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  .ide-scroll, .ws-tree, .ws-edit textarea, .ws-diff, .md table, .code-area textarea { touch-action: pan-x pan-y; }
+  @media (max-width: 860px) { body .composer textarea, body .search input, body .edit-box textarea, body .ws-edit textarea { font-size: 16px !important; } }   /* iOS 輸入框小於 16px 會自動放大 */
   body { background: var(--bg); color: var(--ink); font: var(--fs)/1.7 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
          display: flex; overflow: hidden; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; }
@@ -260,19 +264,62 @@
   .keys kbd { font-size: 12px; padding: 1px 6px; }
   @media (max-width: 860px) { .topbar .title { display: none; } .mp-menu { width: min(330px, 92vw); } .hero h1 { font-size: 27px; } }
 
-  .qm-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink); border: 1px solid var(--line);
-             border-radius: 999px; padding: 3px 9px 3px 4px; cursor: pointer; background: none; white-space: nowrap; }
-  .qm-chip:hover { background: var(--hover); }
-  .qm-chip .ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
-  .qm-chip .chev { color: var(--faint); }
-  .qm-menu { position: absolute; left: 10px; bottom: calc(100% + 6px); width: 330px; max-width: calc(100vw - 30px); background: var(--panel); border: 1px solid var(--line);
-             border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: none; z-index: 31; }
-  .qm-menu.open { display: block; animation: pop .14s ease-out; }
-  .qm-menu .hd { font-size: 12px; color: var(--faint); font-weight: 700; padding: 4px 10px 2px; }
   .mp-btn, .mp-btn span { white-space: nowrap; }
   .who { flex-wrap: wrap; row-gap: 2px; }
   .chip-set { white-space: nowrap; }
   @media (max-width: 860px) { .topbar .badge { display: none; } .mp-btn { font-size: 15px; padding: 6px 6px; } #quickLen, #charHint { display: none; } }
+
+  /* ---------- 團隊：AI 成員管理 ---------- */
+  .team-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line);
+              border-radius: 999px; padding: 4px 10px 4px 8px; cursor: pointer; background: none; white-space: nowrap; }
+  .team-btn:hover { background: var(--hover); color: var(--ink); }
+  .team-btn .n { font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0 6px; }
+  .team-modal { width: min(760px, 100%); height: min(640px, 90vh); display: flex; flex-direction: column; }
+  .team-modal header { gap: 8px; }
+  .team-modal header .back { display: none; }
+  .team-modal.sub header .back { display: inline-flex; }
+  .team-body { flex: 1; overflow: auto; padding: 16px 18px 20px; border-top: 1px solid var(--line); }
+  .team-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; color: var(--muted); padding: 20px; }
+  .team-empty .big { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--hover); color: var(--faint); }
+  .team-empty h3 { margin: 4px 0 0; color: var(--ink); font-size: 16px; }
+  .team-empty p { margin: 0; font-size: 13.5px; max-width: 340px; }
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .mcard { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+           transition: border-color .15s, transform .15s; position: relative; }
+  .mcard:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .mcard .top { display: flex; align-items: center; gap: 10px; }
+  .mav { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; flex: none; }
+  .mcard .nm { font-weight: 700; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mcard .rl { font-size: 12.5px; color: var(--muted); }
+  .mcard .ds { font-size: 13px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .mcard .ft { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+  .chip { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); white-space: nowrap; }
+  .chip.bi { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .chip.added { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+  .mcard.new { border-style: dashed; align-items: center; justify-content: center; color: var(--muted); min-height: 120px; text-align: center; }
+  .mcard.new .plus { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--hover); color: var(--accent); }
+  .mcard.disabled { cursor: default; opacity: .65; transform: none; border-color: var(--line); }
+  .team-sec { font-size: 12.5px; font-weight: 700; color: var(--faint); margin: 2px 0 8px; }
+  .team-sec + .team-grid { margin-bottom: 18px; }
+  .tform { display: flex; flex-direction: column; gap: 14px; max-width: 620px; margin: 0 auto; }
+  .tform label { font-size: 13px; font-weight: 700; display: block; margin-bottom: 5px; }
+  .tform .hint { font-size: 12px; color: var(--faint); font-weight: 400; margin-left: 6px; }
+  .tform input, .tform textarea, .tform select { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                                                 border-radius: 10px; padding: 8px 11px; outline: none; }
+  .tform input:focus, .tform textarea:focus, .tform select:focus { border-color: var(--accent); }
+  .tform textarea { resize: vertical; min-height: 120px; line-height: 1.55; }
+  .tform .row2 { display: grid; grid-template-columns: 1fr 210px; gap: 10px; align-items: end; }
+  .tform .mnote { font-size: 12px; color: var(--muted); margin-top: 5px; }
+  .tform .acts { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+  .tform .acts .grow { flex: 1; }
+  .tform .bi-note { font-size: 12.5px; color: var(--muted); background: var(--hover); border-radius: 10px; padding: 8px 11px; }
+  .av-0 { background: linear-gradient(135deg, #7048e8, #da77f2); } .av-1 { background: linear-gradient(135deg, #0ca678, #3bc9db); }
+  .av-2 { background: linear-gradient(135deg, #f76707, #fcc419); } .av-3 { background: linear-gradient(135deg, #3b5bdb, #22b8cf); }
+  .av-4 { background: linear-gradient(135deg, #e64980, #f783ac); } .av-5 { background: linear-gradient(135deg, #495057, #868e96); }
+  .tform .acts { flex-wrap: wrap; }
+  .tform .acts .btn { white-space: nowrap; }
+  @media (max-width: 860px) { .tform .row2 { grid-template-columns: 1fr; } .team-btn span { display: none; } .team-btn { padding: 5px 7px; }
+    .tform .acts .grow { display: none; } .tform .acts .btn { flex: 1 1 40%; } .team-body { padding: 12px 12px 16px; } }
 
   /* ---------- 資料夾工作區 ---------- */
   .composer { position: relative; }
@@ -399,7 +446,7 @@
       <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
       <div class="row">
         <button class="icon-btn ws-btn" id="wsBtn" title="資料夾工作區" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
-        <button class="qm-chip" id="qmChip" title="選擇模型（自動分派 / General / Code）" aria-haspopup="menu"></button>
+        <button class="team-btn" id="teamBtn" title="團隊：管理 AI 成員"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>團隊</span></button>
         <span class="ws-chip" id="wsChip" title="已連接的資料夾（點一下開啟檔案）"><span class="n" id="wsName"></span><button class="x" id="wsUnlink" title="解除連接"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
         <button class="chip-set" id="quickTemp" title="點一下切換：精準 / 平衡 / 創意"></button>
         <button class="chip-set" id="quickLen" title="點一下切換回答長度"></button>
@@ -407,7 +454,6 @@
         <span class="spacer"></span>
         <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
-      <div class="qm-menu" id="qmMenu" role="menu"></div>
       <div class="ws-menu" id="wsMenu" role="menu">
         <button data-w="pick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>選擇資料夾…</button>
         <button data-w="browse" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>瀏覽與編輯檔案</button>
@@ -471,6 +517,19 @@
   </div>
 </div>
 
+<!-- 團隊：AI 成員管理 -->
+<div class="modal-bg" id="teamBg">
+  <div class="modal team-modal" id="teamModal">
+    <header>
+      <button class="icon-btn back" id="teamBack" title="返回"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h2 id="teamTitle">團隊</h2>
+      <button class="btn primary" id="teamAdd"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" style="display:inline;vertical-align:-2px;margin-right:4px"><path d="M12 5v14M5 12h14"/></svg>新增</button>
+      <button class="icon-btn" id="teamClose" title="關閉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="team-body" id="teamBody"></div>
+  </div>
+</div>
+
 <!-- 資料夾工作區 -->
 <div class="modal-bg" id="wsBg">
   <div class="modal ws-modal">
@@ -499,6 +558,17 @@
 <input type="file" id="wsDirInput" webkitdirectory multiple hidden>
 
 <script>
+/* ================= 手機：禁止縮放 ================= */
+// iOS Safari 會忽略 user-scalable=no，所以另外擋掉雙指縮放與雙擊放大
+["gesturestart", "gesturechange", "gestureend"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener("touchend", (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 300 && !e.target.closest("textarea, input")) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+
 /* ================= 基本設定 ================= */
 const BRAND = "NEXUXAI";
 // 模型伺服器位置：本機開啟 → 本機伺服器；ai.nexuxai.net 等網站 → 透過 Tailscale 公開網址連到 NEXUXAI 的模型主機
@@ -904,20 +974,13 @@ function renderModelUI() {
   };
   const menuHTML = item("auto") + '<div class="mp-sep"></div>' + item("general") + item("code") + '<div class="mp-sep"></div>' + item("nexux1");
   $("mpMenu").innerHTML = menuHTML;
-  $("qmMenu").innerHTML = '<div class="hd">這則訊息要交給哪個模型？</div>' + menuHTML;
-  const lab = { auto: "自動分派", general: "General", code: "Code", nexux1: "第一版" }[S.model] || "自動分派";
-  $("qmChip").innerHTML = `<span class="ic ic-${(MODELS[S.model] || MODELS.auto).ic}">${MI[S.model] ? MI[S.model].replace(/15/g, "12") : MI.auto.replace(/15/g, "12")}</span><span>${lab}</span>` +
-    `<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m18 15-6-6-6 6"/></svg>`;
   $("heroModels").innerHTML = ["auto", "general", "code"].map((k) => `<span class="hm${S.model === k ? " on" : ""}" data-m="${k}" title="${esc(MODELS[k].desc)}"><span class="ic ic-${MODELS[k].ic}">${MI[k].replace(/15/g, "12")}</span>${k === "auto" ? "自動分派" : esc(MODELS[k].sub)}${k !== "auto" && !isLoaded(k) ? "・訓練中" : ""}</span>`).join("");
 }
-function setModel(k) { S.model = k; saveS(); renderModelUI(); $("mpMenu").classList.remove("open"); $("qmMenu").classList.remove("open"); toast(`已切換：${MODELS[k].name}${k === "auto" ? "（自動分派）" : ""}`); }
+function setModel(k) { S.model = k; saveS(); renderModelUI(); $("mpMenu").classList.remove("open"); toast(`已切換：${MODELS[k].name}${k === "auto" ? "（自動分派）" : ""}`); }
 $("mpBtn").onclick = (e) => { e.stopPropagation(); $("mpMenu").classList.toggle("open"); };
 $("mpMenu").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setModel(b.dataset.m); };
-$("qmMenu").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { setModel(b.dataset.m); input.focus(); } };
-$("qmChip").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); $("qmMenu").classList.toggle("open"); };
 $("heroModels").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setModel(b.dataset.m); };
-document.addEventListener("click", (e) => { if (!$("mp").contains(e.target)) $("mpMenu").classList.remove("open");
-  if (!$("qmMenu").contains(e.target) && !$("qmChip").contains(e.target)) $("qmMenu").classList.remove("open"); });
+document.addEventListener("click", (e) => { if (!$("mp").contains(e.target)) $("mpMenu").classList.remove("open"); });
 $("newChatTop").onclick = () => newChat();
 $("keysBtn").onclick = () => $("keysBg").classList.add("open");
 $("keysClose").onclick = () => $("keysBg").classList.remove("open");
@@ -1026,11 +1089,12 @@ $("exportBtn").onclick = () => {
   download(`${c.title.slice(0, 20)}.md`, md, "text/markdown");
 };
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && ["keysBg", "mpMenu", "qmMenu"].some((id) => $(id).classList.contains("open"))) { ["keysBg", "mpMenu", "qmMenu"].forEach((id) => $(id).classList.remove("open")); return; }
+  if (e.key === "Escape" && ["keysBg", "mpMenu"].some((id) => $(id).classList.contains("open"))) { ["keysBg", "mpMenu"].forEach((id) => $(id).classList.remove("open")); return; }
+  if (e.key === "Escape" && $("teamBg").classList.contains("open")) { TEAM.close(); return; }
   if (e.key === "Escape") { if ($("wsConfirmBg").classList.contains("open")) WS.confirmClose(false); else if ($("wsBg").classList.contains("open")) WS.closePanel(); else if ($("wsMenu").classList.contains("open")) WS.menu(false); else if ($("modalBg").classList.contains("open")) closeSettings(); else if (busy) stop(); }
   if (e.ctrlKey && e.shiftKey && (e.key === "O" || e.key === "o")) { e.preventDefault(); newChat(); }
   if (e.ctrlKey && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); if (document.body.classList.contains("side-closed")) openSide(); $("search").focus(); }
-  if (e.ctrlKey && (e.key === "m" || e.key === "M")) { e.preventDefault(); $("qmMenu").classList.toggle("open"); }
+  if (e.ctrlKey && (e.key === "m" || e.key === "M")) { e.preventDefault(); $("mpMenu").classList.toggle("open"); }
   if (e.ctrlKey && e.key === "/") { e.preventDefault(); $("keysBg").classList.toggle("open"); }
 });
 
@@ -1075,7 +1139,7 @@ async function loadInfo() {
   try {
     const i = await (await fetch(API + "/api/info")).json();
     SERVER_MODELS = i.models || [{ key: "nexux1", loaded: true }];
-    renderModelUI();
+    renderModelUI(); TEAM.refresh();
     $("dot").className = "dot on";
     $("m1").textContent = `${BRAND} ${(i.params_M).toFixed ? i.params_M.toFixed(1) : i.params_M}M`;
     $("m2").textContent = `第 ${i.step} 步・${i.device.toUpperCase()}・上下文 ${i.block_size}`;
@@ -1094,6 +1158,142 @@ async function loadInfo() {
     setTimeout(loadInfo, 3000);
   }
 }
+
+/* ================= 團隊：AI 成員管理 =================
+   三個概念分開：AI 成員（名稱、職責、提示詞）→ 使用一個底層模型；團隊 = 多位成員。
+   模型清單來自伺服器 /api/info 的模型註冊資料（agent: true 的模型），不在這裡寫死。
+   成員資料存在這台電腦的瀏覽器（localStorage: nx.team），刪除成員不會影響任何模型權重或訓練資料。
+   未來聊天整合：TEAM.members() / TEAM.pick(task) 提供成員與其提示詞、模型，給聊天核心選人使用（本次不改聊天核心）。 */
+const TEAM = (() => {
+  const KEY = "nx.team";
+  // 內建成員範本：只在使用者按「新增」後才出現，並且要使用者點選才會加入團隊
+  const BUILTIN = [
+    { builtin: "general-assistant", name: "General Assistant", role: "通用助理",
+      desc: "一般對話、知識問答、資料整理、分析、規劃及多輪對話。",
+      prompt: "你是 NEXUXAI 團隊的通用助理 General Assistant。請用繁體中文，清楚、有條理地回答使用者的問題；需要時先整理重點，再給出建議或規劃。不知道的事情要直接說不知道。",
+      model: "general" },
+    { builtin: "code-engineer", name: "Code Engineer", role: "程式工程師",
+      desc: "程式撰寫、程式除錯、程式碼解釋、Python、HTML、CSS、JavaScript 及技術分析。",
+      prompt: "你是 NEXUXAI 團隊的程式工程師 Code Engineer。請寫出可以直接執行、結構清楚的程式碼，並用繁體中文簡短說明做法；除錯時先指出錯誤原因，再提供修正後的完整程式碼。",
+      model: "code" },
+  ];
+  let data = load();
+  let view = "list", editing = null;   // view: list / add / edit
+  function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); return d && Array.isArray(d.members) ? d : { version: 1, members: [] }; } catch { return { version: 1, members: [] }; } }
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(data)); updateBtn(); };
+  const uid = () => "m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const tpl = (id) => BUILTIN.find((b) => b.builtin === id);
+
+  // ---------- 可用模型：讀伺服器的模型註冊資料 ----------
+  function models() {
+    if (!SERVER_MODELS) return null;   // 還沒連上伺服器
+    return SERVER_MODELS.filter((m) => m.agent === true)   // 伺服器註冊資料裡標記可供 AI 成員使用的模型
+      .map((m) => ({ key: m.key, name: m.name || m.key, loaded: !!m.loaded, desc: m.desc || "" }));
+  }
+  const modelName = (k) => (SERVER_MODELS || []).find((m) => m.key === k)?.name || (MODELS[k]?.name) || k;
+  const modelLoaded = (k) => !!(SERVER_MODELS || []).find((m) => m.key === k && m.loaded);
+
+  // ---------- 畫面 ----------
+  const avIdx = (m) => m.builtin === "general-assistant" ? 0 : m.builtin === "code-engineer" ? 1 : 2 + (m.name.charCodeAt(0) || 0) % 4;
+  const initial = (n) => esc((n.trim()[0] || "?").toUpperCase());
+  function card(m, opts = {}) {
+    const st = modelLoaded(m.model) ? "" : `<span class="chip" title="這個模型還在訓練，尚未上線">訓練中</span>`;
+    return `<div class="mcard${opts.disabled ? " disabled" : ""}" data-id="${esc(opts.id || m.id || "")}" data-tpl="${esc(opts.tpl || "")}">
+      <div class="top"><div class="mav av-${avIdx(m)}">${initial(m.name)}</div><div style="min-width:0"><div class="nm">${esc(m.name)}</div><div class="rl">${esc(m.role || "自訂成員")}</div></div></div>
+      <div class="ds">${esc(m.desc || "（尚未填寫職責）")}</div>
+      <div class="ft"><span class="chip">模型：${esc(modelName(m.model))}</span>${st}${m.builtin ? '<span class="chip bi">內建</span>' : ""}${opts.badge || ""}</div></div>`;
+  }
+  const ICON_USERS = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+  function render() {
+    const body = $("teamBody");
+    $("teamModal").classList.toggle("sub", view !== "list");
+    $("teamAdd").style.display = view === "list" ? "" : "none";
+    if (view === "list") {
+      $("teamTitle").textContent = data.members.length ? `團隊・${data.members.length} 位成員` : "團隊";
+      body.innerHTML = data.members.length
+        ? `<div class="team-grid">${data.members.map((m) => card(m)).join("")}</div>`
+        : `<div class="team-empty"><div class="big">${ICON_USERS}</div><h3>團隊裡還沒有成員</h3><p>按「新增」把 AI 成員加進團隊，每位成員都有自己的職責、提示詞和使用的模型。</p>
+           <button class="btn primary" id="teamAdd2" style="margin-top:6px">新增成員</button></div>`;
+      return;
+    }
+    if (view === "add") {
+      $("teamTitle").textContent = "新增成員";
+      body.innerHTML = `<div class="team-sec">內建 AI 成員</div><div class="team-grid">${BUILTIN.map((b) => {
+        const added = data.members.some((m) => m.builtin === b.builtin);
+        return card(b, { tpl: b.builtin, disabled: added, badge: added ? '<span class="chip added">已在團隊中</span>' : "" });
+      }).join("")}</div>
+      <div class="team-sec">自訂</div><div class="team-grid"><div class="mcard new" data-new="1"><div class="plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></div>
+        <div class="nm">建立自訂成員</div><div class="rl">自己設定名稱、職責、提示詞和模型</div></div></div>`;
+      return;
+    }
+    // 編輯（內建與自訂共用同一個表單）
+    const m = editing, isNew = !data.members.some((x) => x.id === m.id);
+    $("teamTitle").textContent = isNew ? (m.builtin ? `加入 ${m.name}` : "建立自訂成員") : `編輯 ${m.name}`;
+    const ms = models();
+    const opts = ms ? ms.map((x) => `<option value="${esc(x.key)}"${x.key === m.model ? " selected" : ""}>${esc(x.name)}${x.loaded ? "" : "（訓練中）"}</option>`).join("") : "";
+    const missing = ms && m.model && !ms.some((x) => x.key === m.model) ? `<option value="${esc(m.model)}" selected>${esc(modelName(m.model))}（目前不可用）</option>` : "";
+    body.innerHTML = `<form class="tform" id="tform" autocomplete="off">
+      ${m.builtin ? `<div class="bi-note">這是內建成員（識別碼 <code>${esc(m.builtin)}</code>）。可以自由修改，識別碼會保留，之後也能還原成預設內容。</div>` : ""}
+      <div><label for="tfName">名稱</label><input id="tfName" maxlength="40" required value="${esc(m.name)}" placeholder="例如：Writing Coach"></div>
+      <div><label for="tfDesc">職責／介紹</label><input id="tfDesc" maxlength="160" value="${esc(m.desc)}" placeholder="這位成員負責什麼工作"></div>
+      <div><label for="tfPrompt">提示詞<span class="hint">這位成員回答時要遵守的指示</span></label><textarea id="tfPrompt" maxlength="4000" placeholder="例如：你是一位寫作教練，請用繁體中文……">${esc(m.prompt)}</textarea></div>
+      <div class="row2"><div><label>使用模型<span class="hint">底層模型，從伺服器的模型註冊資料讀取</span></label>
+          <div class="mnote" id="tfModelNote">${ms ? (modelLoaded(m.model) ? "已上線" : "這個模型還在訓練，上線前聊天時會由第一版代答") : "無法讀取模型清單：模型伺服器目前未連線"}</div></div>
+        <div><select id="tfModel" aria-label="使用模型"${ms ? "" : " disabled"}>${ms ? opts + missing : `<option>${esc(modelName(m.model) || "未連線")}</option>`}</select></div></div>
+      <div class="acts">${!isNew && !m.builtin ? '<button type="button" class="btn danger" id="tfDel">刪除成員</button>' : ""}${!isNew && m.builtin ? '<button type="button" class="btn danger" id="tfDel">移出團隊</button><button type="button" class="btn" id="tfReset">還原預設</button>' : ""}
+        <span class="grow"></span><button type="button" class="btn" id="tfCancel">取消</button><button type="submit" class="btn primary">${isNew ? "加入團隊" : "儲存"}</button></div></form>`;
+    $("tfModel").onchange = () => { $("tfModelNote").textContent = modelLoaded($("tfModel").value) ? "已上線" : "這個模型還在訓練，上線前聊天時會由第一版代答"; };
+    $("tfCancel").onclick = () => go(isNew ? "add" : "list");
+    $("tform").onsubmit = (e) => {
+      e.preventDefault();
+      const name = $("tfName").value.trim(); if (!name) return toast("請填寫名稱");
+      const rec = Object.assign({}, m, { name, desc: $("tfDesc").value.trim(), prompt: $("tfPrompt").value.trim(),
+        model: ms ? $("tfModel").value : m.model, updated: Date.now() });
+      const i = data.members.findIndex((x) => x.id === m.id);
+      if (i >= 0) data.members[i] = rec; else data.members.push(Object.assign(rec, { created: Date.now() }));
+      save(); toast(i >= 0 ? `已儲存 ${name}` : `已把 ${name} 加入團隊`); go("list");
+    };
+    if ($("tfDel")) $("tfDel").onclick = () => {
+      const msg = m.builtin ? `把「${m.name}」移出團隊？之後可以從「新增」再加回來。` : `刪除自訂成員「${m.name}」？這個動作無法復原（只刪除成員設定，不影響任何模型）。`;
+      if (!confirm(msg)) return;
+      data.members = data.members.filter((x) => x.id !== m.id); save(); toast(m.builtin ? "已移出團隊" : "已刪除成員"); go("list");
+    };
+    if ($("tfReset")) $("tfReset").onclick = () => {
+      const t = tpl(m.builtin); if (!t || !confirm(`把「${m.name}」還原成內建預設內容？`)) return;
+      $("tfName").value = t.name; $("tfDesc").value = t.desc; $("tfPrompt").value = t.prompt;
+      if (ms && ms.some((x) => x.key === t.model)) { $("tfModel").value = t.model; $("tfModel").onchange(); }
+      toast("已還原，按「儲存」後生效");
+    };
+    $("tfName").focus();
+  }
+  function go(v, m) { view = v; editing = m || null; render(); $("teamBody").scrollTop = 0; }
+  $("teamBody").onclick = (e) => {
+    if (e.target.closest("#teamAdd2")) return go("add");
+    const c = e.target.closest(".mcard"); if (!c || c.classList.contains("disabled")) return;
+    if (c.dataset.new) return go("edit", { id: uid(), builtin: null, name: "", role: "", desc: "", prompt: "", model: (models() || [])[0]?.key || "general" });
+    if (c.dataset.tpl) { const t = tpl(c.dataset.tpl); return go("edit", Object.assign({ id: uid() }, JSON.parse(JSON.stringify(t)))); }
+    const m = data.members.find((x) => x.id === c.dataset.id); if (m) go("edit", JSON.parse(JSON.stringify(m)));
+  };
+  $("teamAdd").onclick = () => go("add");
+  $("teamBack").onclick = () => go(view === "edit" && !data.members.some((x) => x.id === editing?.id) ? "add" : "list");
+  function open() { data = load(); go("list"); $("teamBg").classList.add("open"); }
+  function close() { $("teamBg").classList.remove("open"); }
+  $("teamClose").onclick = close;
+  $("teamBg").onclick = (e) => { if (e.target === $("teamBg")) close(); };
+  $("teamBtn").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); open(); };
+  function updateBtn() {
+    const n = data.members.length;
+    $("teamBtn").querySelector(".n")?.remove();
+    if (n) $("teamBtn").insertAdjacentHTML("beforeend", `<span class="n">${n}</span>`);
+  }
+  updateBtn();
+  // 未來聊天整合用：依任務挑成員（目前只提供資料，不接進聊天核心）
+  function pick(text, files) {
+    const want = routeModel(text, files);
+    return data.members.find((m) => m.model === want) || data.members[0] || null;
+  }
+  return { open, close, refresh: () => { if ($("teamBg").classList.contains("open") && view !== "edit") render(); }, members: () => data.members.slice(), pick };
+})();
 
 /* ================= 資料夾工作區 =================
    只存取使用者自己選擇並授權的資料夾（File System Access API）。
@@ -1395,7 +1595,7 @@ const WS = (() => {
     renderAttached();
     const c = typeof cur === "function" && cur(); if (c) renderThread();
   }
-  $("wsBtn").onclick = (e) => { e.stopPropagation(); $("qmMenu").classList.remove("open"); menu(); };
+  $("wsBtn").onclick = (e) => { e.stopPropagation(); menu(); };
   $m.onclick = (e) => {
     const b = e.target.closest("button[data-w]"); if (!b || b.disabled) return;
     const w = b.dataset.w;

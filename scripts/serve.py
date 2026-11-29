@@ -17,7 +17,8 @@ from ownllm.utils import get_device
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "NEXUX.html"
-# 模型代號 → (顯示名稱, 用途, 預設檔案候選)
+# 模型註冊資料：代號 → (顯示名稱, 用途, 預設檔案候選)。AGENT_MODELS = 可以讓「團隊」裡的 AI 成員選用的模型
+AGENT_MODELS = {"general", "code"}
 CATALOG = {
     "nexux1": ("NEXUX-1", "第一版通用模型（一般對話＋程式混合訓練）",
                ["runs/nexux1/ownllm_infer.pt", "runs/mix_small_v2/ckpt_best.pt", "runs/code_small_v1/ckpt_best.pt", "runs/small_v1/ckpt_last.pt"]),
@@ -31,11 +32,11 @@ def load_models(pairs, device):
     for key, path in pairs:
         name, desc, _ = CATALOG.get(key, (key, "", []))
         if not path:
-            infos.append({"key": key, "name": name, "desc": desc, "loaded": False})
+            infos.append({"key": key, "name": name, "desc": desc, "loaded": False, "agent": key in AGENT_MODELS})
             continue
         model, tok, cfg, st = load_for_inference(path, device)
         models[key] = (model, tok)
-        infos.append({"key": key, "name": name, "desc": desc, "loaded": True, "ckpt": str(path), "step": st["step"],
+        infos.append({"key": key, "name": name, "desc": desc, "loaded": True, "agent": key in AGENT_MODELS, "ckpt": str(path), "step": st["step"],
                       "params_M": round(model.num_params() / 1e6, 2), "block_size": cfg.model.block_size,
                       "vocab_size": tok.vocab_size, "best_val": st.get("best_val"), "device": str(device)})
         print(f"已載入 {name}：{path}（第 {st['step']} 步）")
