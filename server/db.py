@@ -106,6 +106,13 @@ MIGRATIONS = [
         PRIMARY KEY (room_id, ai_key)
     );
     """,
+    # v5：共享對話（一般 AI 對話邀請別人加入，畫面不變；訊息同步）
+    """
+    ALTER TABLE rooms ADD COLUMN kind TEXT NOT NULL DEFAULT 'chat';
+    ALTER TABLE messages ADD COLUMN data TEXT;
+    ALTER TABLE messages ADD COLUMN client_id TEXT;
+    CREATE INDEX idx_msg_client ON messages(room_id, client_id);
+    """,
 ]
 
 

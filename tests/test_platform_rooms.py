@@ -169,7 +169,7 @@ def test_realtime_push(users):
             w.receive_json()
     rid = make_room(o, "即時測試")
     with x.c.websocket_connect("/api/ws", headers=wsh(x)) as wx, o.c.websocket_connect("/api/ws", headers=wsh(o)) as wo:
-        assert wx.receive_json()["type"] == "hello" and wo.receive_json()["type"] == "hello"
+        recv_until(wx, "hello"); recv_until(wo, "hello")   # 上線狀態更新可能先到
         sec.LIMITER.hits.clear()
         inv = o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).json()["invitation"]
         assert recv_until(wx, "invitation.new")["invitation"]["id"] == inv["id"]
@@ -271,3 +271,22 @@ def test_room_ai_members(users, monkeypatch):
     assert o.post(f"/api/rooms/{rid}/messages", json={"content": "大家好"}).json()["ai_queued"] == ["程式人員", "通用人員"]
     assert m.delete(f"/api/rooms/{rid}/ai/code-engineer").status_code == 200
     assert m.delete(f"/api/rooms/{rid}/ai/code-engineer").status_code == 404
+
+
+def test_shared_conversation_sync(users):
+    o, m, x = users["rowner"], users["rmem"], users["radmin"]
+    r = o.post("/api/rooms", json={"name": "一般對話標題", "kind": "conv"}).json()["room"]
+    assert r["kind"] == "conv"
+    rid = r["id"]
+    m.post("/api/rooms/join", json={"code": r["join_code"]})
+    a = o.post(f"/api/rooms/{rid}/sync", json={"client_id": "msg_1", "role": "user", "content": "幫我規劃網站", "data": {"files": []}}).json()["message"]
+    b = o.post(f"/api/rooms/{rid}/sync", json={"client_id": "msg_2", "role": "assistant", "content": "好的，規劃如下",
+                                                "data": {"memberId": "tpl:code-engineer", "memberName": "程式人員", "model": "coder"}}).json()["message"]
+    assert a["kind"] == "user" and b["kind"] == "ai" and b["ai_member"] == "程式人員" and b["data"]["model"] == "coder"
+    again = o.post(f"/api/rooms/{rid}/sync", json={"client_id": "msg_1", "role": "user", "content": "幫我規劃網站"}).json()["message"]
+    assert again["id"] == a["id"]                                         # 重送不會重複
+    got = m.get(f"/api/rooms/{rid}/messages", params={"after": a["id"] - 1}).json()["messages"]
+    assert [g["client_id"] for g in got] == ["msg_1", "msg_2"]
+    assert x.post(f"/api/rooms/{rid}/sync", json={"client_id": "z", "role": "user", "content": "hi"}).status_code == 404
+    assert o.post(f"/api/rooms/{rid}/sync", json={"client_id": "z", "role": "system", "content": "hi"}).status_code == 400
+    assert next(x for x in o.get("/api/rooms").json()["rooms"] if x["id"] == rid)["kind"] == "conv"

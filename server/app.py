@@ -24,7 +24,7 @@ from .avatars import MAX_BYTES, AvatarError, avatar_path, delete_avatar, save_av
 from .db import connect, migrate
 from .deps import avatar_url, client_ip, current, current_write, err, norm
 from .realtime import HUB
-from .rooms import router as rooms_router, run_ai_job
+from .rooms import presence_changed, router as rooms_router, run_ai_job
 from .ai import WORKER
 
 app = FastAPI(title="NEXUXAI Platform API", docs_url=None, redoc_url=None, openapi_url=None)
@@ -247,7 +247,10 @@ async def ws_endpoint(ws: WebSocket):
         await ws.close(code=4401); return
     await ws.accept()
     uid = s["user_id"]
+    was_online = HUB.online(uid)
     HUB.add(uid, ws, s["id"])
+    if not was_online:
+        await run_in_threadpool(presence_changed, uid)
     try:
         await ws.send_json({"type": "hello"})
         while True:
@@ -258,6 +261,11 @@ async def ws_endpoint(ws: WebSocket):
         pass
     finally:
         HUB.remove(uid, ws)
+        if not HUB.online(uid):
+            try:
+                await run_in_threadpool(presence_changed, uid)
+            except Exception:
+                pass
 
 
 @app.exception_handler(HTTPException)

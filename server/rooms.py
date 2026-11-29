@@ -89,16 +89,23 @@ def expire_invites(conn) -> None:
 
 def msg_out(row) -> dict:
     sender = {"username": row["username"], "public_id": row["public_id"], "avatar_url": avatar_url(row["avatar_file"])} if row["username"] else None
+    data = None
+    if row["data"]:
+        try:
+            data = json.loads(row["data"])
+        except ValueError:
+            data = None
     return {"id": row["id"], "room_id": row["room_id"], "kind": row["kind"], "sender": sender, "ai_member": row["ai_member"],
-            "content": row["content"], "created_at": row["created_at"]}
+            "content": row["content"], "created_at": row["created_at"], "data": data, "client_id": row["client_id"]}
 
 
 MSG_SELECT = """SELECT m.*, u.username, u.public_id, u.avatar_file FROM messages m LEFT JOIN users u ON u.id = m.user_id"""
 
 
-def add_message(conn, rid: str, kind: str, content: str, user_id: int | None = None, ai_member: str | None = None) -> dict:
-    cur = conn.execute("INSERT INTO messages (room_id, kind, user_id, ai_member, content, created_at) VALUES (?,?,?,?,?,?)",
-                       (rid, kind, user_id, ai_member, content, sec.now()))
+def add_message(conn, rid: str, kind: str, content: str, user_id: int | None = None, ai_member: str | None = None,
+                data: str | None = None, client_id: str | None = None) -> dict:
+    cur = conn.execute("INSERT INTO messages (room_id, kind, user_id, ai_member, content, created_at, data, client_id) VALUES (?,?,?,?,?,?,?,?)",
+                       (rid, kind, user_id, ai_member, content, sec.now(), data, client_id))
     conn.execute("UPDATE rooms SET updated_at = ? WHERE id = ?", (sec.now(), rid))
     return msg_out(conn.execute(MSG_SELECT + " WHERE m.id = ?", (cur.lastrowid,)).fetchone())
 
@@ -118,7 +125,7 @@ def room_out(conn, rid: str, uid: int) -> dict:
     ai_members = [{"key": r["ai_key"], **{k: AI.CATALOG[r["ai_key"]][k] for k in ("name", "sub")},
                    "online": bool(st["online"] and st["loaded"].get(AI.CATALOG[r["ai_key"]]["model"]))}
                   for r in conn.execute("SELECT ai_key FROM room_ai WHERE room_id = ? ORDER BY added_at", (rid,)) if r["ai_key"] in AI.CATALOG]
-    out = {"id": rid, "name": room["name"], "created_at": room["created_at"], "updated_at": room["updated_at"], "my_role": my_role,
+    out = {"id": rid, "kind": room["kind"], "name": room["name"], "created_at": room["created_at"], "updated_at": room["updated_at"], "my_role": my_role,
            "members": members, "ai_members": ai_members, "model_server_online": st["online"]}
     if RANK.get(my_role, 0) >= RANK["admin"]:
         if not room["join_code"]:
@@ -139,6 +146,13 @@ def broadcast_room(conn, rid: str, extra_users=()) -> None:
             HUB.push([uid], {"type": "room.updated", "room": room_out(conn, rid, uid)})
 
 
+def presence_changed(uid: int) -> None:
+    """有人上線或離線：把他所在的聊天室最新資料（含上線狀態）推給成員。"""
+    conn = connect()
+    for r in conn.execute("SELECT room_id FROM room_members WHERE user_id = ?", (uid,)).fetchall():
+        broadcast_room(conn, r["room_id"])
+
+
 def tx(conn):
     conn.execute("BEGIN IMMEDIATE")
 
@@ -146,17 +160,18 @@ def tx(conn):
 # ---------- 聊天室 ----------
 class RoomIn(BaseModel):
     name: str
+    kind: str = "chat"          # chat = 聊天室；conv = 共享的 AI 對話（用一般對話畫面顯示）
 
 
 @router.get("/rooms")
 def list_rooms(s=Depends(current)):
     conn = connect()
-    rows = conn.execute("""SELECT r.id, r.name, r.updated_at, rm.role,
+    rows = conn.execute("""SELECT r.id, r.kind, r.name, r.updated_at, rm.role,
                                   (SELECT COUNT(*) FROM room_members x WHERE x.room_id = r.id) AS n,
                                   (SELECT content FROM messages m WHERE m.room_id = r.id ORDER BY m.id DESC LIMIT 1) AS last
                            FROM rooms r JOIN room_members rm ON rm.room_id = r.id AND rm.user_id = ?
                            ORDER BY r.updated_at DESC""", (s["user_id"],)).fetchall()
-    return {"rooms": [{"id": r["id"], "name": r["name"], "updated_at": r["updated_at"], "my_role": r["role"], "member_count": r["n"],
+    return {"rooms": [{"id": r["id"], "kind": r["kind"], "name": r["name"], "updated_at": r["updated_at"], "my_role": r["role"], "member_count": r["n"],
                        "last_message": (r["last"] or "")[:80]} for r in rows]}
 
 
@@ -167,9 +182,10 @@ def create_room(body: RoomIn, s=Depends(current_write)):
     name, conn, t = clean_name(body.name), connect(), sec.now()
     rid = secrets.token_urlsafe(9)
     tx(conn)
-    conn.execute("INSERT INTO rooms (id, name, owner_id, created_at, updated_at, join_code) VALUES (?,?,?,?,?,?)", (rid, name, s["user_id"], t, t, new_code(conn)))
+    kind = body.kind if body.kind in ("chat", "conv") else "chat"
+    conn.execute("INSERT INTO rooms (id, name, owner_id, created_at, updated_at, join_code, kind) VALUES (?,?,?,?,?,?,?)", (rid, name, s["user_id"], t, t, new_code(conn), kind))
     conn.execute("INSERT INTO room_members (room_id, user_id, role, joined_at) VALUES (?,?,?,?)", (rid, s["user_id"], "owner", t))
-    add_message(conn, rid, "system", "聊天室已建立")
+    add_message(conn, rid, "system", "聊天室已建立" if kind == "chat" else "共享對話已建立")
     conn.execute("COMMIT")
     return {"room": room_out(conn, rid, s["user_id"])}
 
@@ -345,11 +361,14 @@ class MsgIn(BaseModel):
 
 
 @router.get("/rooms/{rid}/messages")
-def get_messages(rid: str, before: int = 0, limit: int = 50, s=Depends(current)):
+def get_messages(rid: str, before: int = 0, after: int = 0, limit: int = 50, s=Depends(current)):
     conn = connect()
     need(conn, rid, s["user_id"])
-    limit = max(1, min(limit, 100))
+    limit = max(1, min(limit, 200))
     q, args = MSG_SELECT + " WHERE m.room_id = ?", [rid]
+    if after > 0:     # 補抓：從舊到新
+        rows = conn.execute(q + " AND m.id > ? ORDER BY m.id LIMIT ?", (rid, after, limit)).fetchall()
+        return {"messages": [msg_out(r) for r in rows], "has_more": len(rows) == limit}
     if before > 0:
         q += " AND m.id < ?"; args.append(before)
     rows = conn.execute(q + " ORDER BY m.id DESC LIMIT ?", (*args, limit)).fetchall()
@@ -378,6 +397,41 @@ def send_message(rid: str, body: MsgIn, s=Depends(current_write)):
     if queued:
         HUB.push(member_ids(conn, rid), {"type": "ai.queued", "room_id": rid, "names": queued})
     return {"message": m, "ai_queued": queued}
+
+
+# ---------- 共享對話：同步一般對話裡的訊息（含發送者瀏覽器產生的 AI 回答） ----------
+class SyncIn(BaseModel):
+    client_id: str
+    role: str                    # user / assistant
+    content: str
+    data: dict | None = None     # 前端顯示需要的欄位（成員、模型、任務卡…）
+
+
+@router.post("/rooms/{rid}/sync")
+def sync_message(rid: str, body: SyncIn, s=Depends(current_write)):
+    conn, uid = connect(), s["user_id"]
+    need(conn, rid, uid)
+    if not sec.LIMITER.hit(f"sync:{uid}", 120, 60):
+        err(429, "同步太頻繁，請稍等一下")
+    cid = (body.client_id or "")[:64]
+    if not cid or body.role not in ("user", "assistant"):
+        err(400, "資料格式不正確")
+    old = conn.execute(MSG_SELECT + " WHERE m.room_id = ? AND m.client_id = ?", (rid, cid)).fetchone()
+    if old:                      # 重送：回傳原本那則（不重複寫入）
+        return {"message": msg_out(old)}
+    text = CTRL_RE.sub("", body.content or "").strip()
+    if not text or len(text) > 20000:
+        err(400, "訊息不能是空的，也不能超過 20,000 字")
+    data = json.dumps(body.data or {}, ensure_ascii=False)
+    if len(data) > 30000:
+        err(400, "訊息資料太大")
+    if body.role == "user":
+        m = add_message(conn, rid, "user", text, user_id=uid, data=data, client_id=cid)
+    else:                        # AI 回答：記錄是哪位使用者的瀏覽器送來的（user_id），名稱用成員名稱
+        name = str((body.data or {}).get("memberName") or (body.data or {}).get("model") or "NEXUX-1")[:40]
+        m = add_message(conn, rid, "ai", text, user_id=uid, ai_member=name, data=data, client_id=cid)
+    HUB.push(member_ids(conn, rid), {"type": "message.new", "message": m})
+    return {"message": m}
 
 
 # ---------- 聊天室裡的 AI 成員 ----------
