@@ -1,0 +1,50 @@
+{
+  "run_name": "nexux-1-general",
+  "data": {
+    "raw_dir": "models/nexux-1-general/datasets/raw",
+    "processed_dir": "models/nexux-1-general/datasets/processed",
+    "tokenizer_path": "models/nexux-1-general/tokenizer/tokenizer.json",
+    "vocab_size": 32000,
+    "min_frequency": 2,
+    "val_ratio": 0.005,
+    "seed": 1337,
+    "repeat": {
+      "zh_wiki": 1,
+      "zh_govtw_open": 1,
+      "zh_general_chat": 8,
+      "zh_general_sample": 10
+    }
+  },
+  "model": {
+    "block_size": 1024,
+    "n_layer": 12,
+    "n_head": 8,
+    "n_embd": 512,
+    "dropout": 0.0,
+    "bias": false
+  },
+  "train": {
+    "batch_size": 16,
+    "grad_accum_steps": 4,
+    "max_steps": 100000,
+    "lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 500,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 500,
+    "eval_batches": 40,
+    "save_interval": 500,
+    "log_interval": 50,
+    "amp": true,
+    "seed": 1337,
+    "num_workers": 2,
+    "train_stride": 1024,
+    "out_dir": "models/nexux-1-general/checkpoints",
+    "time_budget_min": 600,
+    "init_from": ""
+  },
+  "model_key": "general"
+}

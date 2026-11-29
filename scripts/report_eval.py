@@ -66,6 +66,18 @@ P = [
 ]
 
 
+CODE_CATS = {"Python", "JavaScript", "HTML", "SQL", "程式觀念"}
+
+
+def suite(name):
+    """general：一般聊天、知識、推理（35 題）；code：程式（13 題）；all：全部 48 題。"""
+    if name == "general":
+        return [x for x in P if x[0] not in CODE_CATS]
+    if name == "code":
+        return [x for x in P if x[0] in CODE_CATS]
+    return P
+
+
 def judge(reply, rule):
     if rule is None:
         return None, "人工判讀"
@@ -84,13 +96,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ckpts", nargs="+")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--suite", choices=["all", "general", "code"], default="all")
     a = ap.parse_args()
+    PS = suite(a.suite)
     dev = get_device("auto")
-    result = {"prompts": [dict(cat=c, seen=s, q=q) for c, s, q, _ in P], "models": []}
+    result = {"suite": a.suite, "prompts": [dict(cat=c, seen=s, q=q) for c, s, q, _ in PS], "models": []}
     for ck in a.ckpts:
         model, tok, cfg, st = load_for_inference(ck, dev)
         rows, t0 = [], time.time()
-        for c, s, q, rule in P:
+        for c, s, q, rule in PS:
             r = chat_reply(model, tok, [{"role": "user", "content": q}], max_new_tokens=400, temperature=0)
             ok, why = judge(r, rule)
             rows.append(dict(reply=r, ok=ok, why=why))

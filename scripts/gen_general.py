@@ -13,8 +13,9 @@ from general_bank_knowledge2 import KNOWLEDGE2, TEXTS  # noqa: F401
 from general_bank_knowledge3 import KNOWLEDGE3
 from general_bank_multi import DIALOGUES
 from general_bank_knowledge4 import CAPITAL_A, CAPITAL_Q, CAPITALS, KNOWLEDGE4, POEM_Q, POEMS, STORIES, STORY_Q
+from general_bank_knowledge5 import KNOWLEDGE5, POEMS2, STORIES2
 
-KNOWLEDGE = _K1 + KNOWLEDGE2 + KNOWLEDGE3 + KNOWLEDGE4
+KNOWLEDGE = _K1 + KNOWLEDGE2 + KNOWLEDGE3 + KNOWLEDGE4 + KNOWLEDGE5
 
 WEEK = "一二三四五六日"
 Q_PREFIX = ["", "", "請問", "我想問", "可以告訴我", "你知道", "問一下，", "想請教"]
@@ -78,10 +79,10 @@ def gen_creative():
     for c, k in CAPITALS:
         for q in CAPITAL_Q:
             out.append((u(q.format(c=c), CAPITAL_A[len(c + q) % len(CAPITAL_A)].format(c=c, k=k)), ["一般知識", "地理"]))
-    for t, poem in POEMS:
+    for t, poem in POEMS + POEMS2:
         for q in POEM_Q:
             out.append((u(q.format(t=t), poem), ["一般對話", "創作"]))
-    for t, story in STORIES:
+    for t, story in STORIES + STORIES2:
         for q in STORY_Q:
             out.append((u(q.format(t=t), story), ["一般對話", "創作"]))
     return out

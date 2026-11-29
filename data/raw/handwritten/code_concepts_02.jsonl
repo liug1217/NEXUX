@@ -1,0 +1,75 @@
+{"messages": [{"role": "user", "content": "Python 的 list 和 tuple 有什麼不同？"}, {"role": "assistant", "content": "list 用中括號 [ ] 建立，建立後可以新增、刪除、修改元素；tuple 用小括號 ( ) 建立，建立後就不能修改。不需要改變的資料（例如座標）適合用 tuple，比較安全也稍微快一點。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問Python 的 list 和 tuple 有什麼不同？"}, {"role": "assistant", "content": "list 用中括號 [ ] 建立，建立後可以新增、刪除、修改元素；tuple 用小括號 ( ) 建立，建立後就不能修改。不需要改變的資料（例如座標）適合用 tuple，比較安全也稍微快一點。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道Python 的 list 和 tuple 有什麼不同？"}, {"role": "assistant", "content": "list 用中括號 [ ] 建立，建立後可以新增、刪除、修改元素；tuple 用小括號 ( ) 建立，建立後就不能修改。不需要改變的資料（例如座標）適合用 tuple，比較安全也稍微快一點。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是變數？"}, {"role": "assistant", "content": "變數就像一個貼了名字的盒子，用來存放資料。例如 age = 18，就是把 18 放進名叫 age 的盒子，之後用 age 就能拿到這個值。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是變數？"}, {"role": "assistant", "content": "變數就像一個貼了名字的盒子，用來存放資料。例如 age = 18，就是把 18 放進名叫 age 的盒子，之後用 age 就能拿到這個值。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是變數？"}, {"role": "assistant", "content": "變數就像一個貼了名字的盒子，用來存放資料。例如 age = 18，就是把 18 放進名叫 age 的盒子，之後用 age 就能拿到這個值。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是函式？"}, {"role": "assistant", "content": "函式是一段有名字、可以重複使用的程式。用 def 定義，可以接收參數、回傳結果。把常用的步驟寫成函式，程式會更簡潔、好維護。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是函式？"}, {"role": "assistant", "content": "函式是一段有名字、可以重複使用的程式。用 def 定義，可以接收參數、回傳結果。把常用的步驟寫成函式，程式會更簡潔、好維護。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是函式？"}, {"role": "assistant", "content": "函式是一段有名字、可以重複使用的程式。用 def 定義，可以接收參數、回傳結果。把常用的步驟寫成函式，程式會更簡潔、好維護。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是迴圈？"}, {"role": "assistant", "content": "迴圈讓同一段程式重複執行。for 迴圈適合走訪串列或固定次數；while 迴圈會在條件成立時一直重複，要記得讓條件最後變成不成立，否則會無窮迴圈。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是迴圈？"}, {"role": "assistant", "content": "迴圈讓同一段程式重複執行。for 迴圈適合走訪串列或固定次數；while 迴圈會在條件成立時一直重複，要記得讓條件最後變成不成立，否則會無窮迴圈。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是迴圈？"}, {"role": "assistant", "content": "迴圈讓同一段程式重複執行。for 迴圈適合走訪串列或固定次數；while 迴圈會在條件成立時一直重複，要記得讓條件最後變成不成立，否則會無窮迴圈。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 if 判斷？"}, {"role": "assistant", "content": "if 用來根據條件決定要執行哪段程式。條件成立就執行 if 下面的程式，不成立可以接 elif 再判斷，或用 else 處理其他情況。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 if 判斷？"}, {"role": "assistant", "content": "if 用來根據條件決定要執行哪段程式。條件成立就執行 if 下面的程式，不成立可以接 elif 再判斷，或用 else 處理其他情況。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 if 判斷？"}, {"role": "assistant", "content": "if 用來根據條件決定要執行哪段程式。條件成立就執行 if 下面的程式，不成立可以接 elif 再判斷，或用 else 處理其他情況。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "Python 的字典是什麼？"}, {"role": "assistant", "content": "字典（dict）用鍵和值成對存資料，例如 {\"名字\": \"小明\", \"年齡\": 18}。用鍵就能很快查到對應的值，鍵不能重複。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問Python 的字典是什麼？"}, {"role": "assistant", "content": "字典（dict）用鍵和值成對存資料，例如 {\"名字\": \"小明\", \"年齡\": 18}。用鍵就能很快查到對應的值，鍵不能重複。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道Python 的字典是什麼？"}, {"role": "assistant", "content": "字典（dict）用鍵和值成對存資料，例如 {\"名字\": \"小明\", \"年齡\": 18}。用鍵就能很快查到對應的值，鍵不能重複。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 Bug？"}, {"role": "assistant", "content": "Bug 是程式裡的錯誤，會讓程式出現不正確的結果或直接當掉。找出並修正錯誤的過程叫做除錯（debug）。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 Bug？"}, {"role": "assistant", "content": "Bug 是程式裡的錯誤，會讓程式出現不正確的結果或直接當掉。找出並修正錯誤的過程叫做除錯（debug）。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 Bug？"}, {"role": "assistant", "content": "Bug 是程式裡的錯誤，會讓程式出現不正確的結果或直接當掉。找出並修正錯誤的過程叫做除錯（debug）。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "怎麼看懂 Python 的錯誤訊息？"}, {"role": "assistant", "content": "先看最後一行，它會告訴你錯誤的種類，例如 NameError、TypeError；再往上看 Traceback，找到出錯的檔案和行號，回到那一行檢查。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問怎麼看懂 Python 的錯誤訊息？"}, {"role": "assistant", "content": "先看最後一行，它會告訴你錯誤的種類，例如 NameError、TypeError；再往上看 Traceback，找到出錯的檔案和行號，回到那一行檢查。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道怎麼看懂 Python 的錯誤訊息？"}, {"role": "assistant", "content": "先看最後一行，它會告訴你錯誤的種類，例如 NameError、TypeError；再往上看 Traceback，找到出錯的檔案和行號，回到那一行檢查。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 NameError？"}, {"role": "assistant", "content": "NameError 代表程式用到一個還沒定義的名字，常見原因是變數或函式名稱打錯、或是在定義之前就使用。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 NameError？"}, {"role": "assistant", "content": "NameError 代表程式用到一個還沒定義的名字，常見原因是變數或函式名稱打錯、或是在定義之前就使用。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 NameError？"}, {"role": "assistant", "content": "NameError 代表程式用到一個還沒定義的名字，常見原因是變數或函式名稱打錯、或是在定義之前就使用。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 TypeError？"}, {"role": "assistant", "content": "TypeError 代表對不合適的型別做運算，例如把字串和數字直接相加 \"年齡\" + 18。可以用 str() 或 int() 先轉換型別。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 TypeError？"}, {"role": "assistant", "content": "TypeError 代表對不合適的型別做運算，例如把字串和數字直接相加 \"年齡\" + 18。可以用 str() 或 int() 先轉換型別。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 TypeError？"}, {"role": "assistant", "content": "TypeError 代表對不合適的型別做運算，例如把字串和數字直接相加 \"年齡\" + 18。可以用 str() 或 int() 先轉換型別。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 IndexError？"}, {"role": "assistant", "content": "IndexError 代表用超出範圍的位置去存取串列，例如串列只有 3 個元素卻用 [5]。記得索引從 0 開始，最後一個是 len(串列) - 1。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 IndexError？"}, {"role": "assistant", "content": "IndexError 代表用超出範圍的位置去存取串列，例如串列只有 3 個元素卻用 [5]。記得索引從 0 開始，最後一個是 len(串列) - 1。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 IndexError？"}, {"role": "assistant", "content": "IndexError 代表用超出範圍的位置去存取串列，例如串列只有 3 個元素卻用 [5]。記得索引從 0 開始，最後一個是 len(串列) - 1。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是縮排？"}, {"role": "assistant", "content": "縮排是程式碼前面的空白。在 Python 裡縮排決定程式的區塊，例如 if、for、def 下面的程式都要往內縮，同一個區塊的縮排要一致，通常用 4 個空格。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是縮排？"}, {"role": "assistant", "content": "縮排是程式碼前面的空白。在 Python 裡縮排決定程式的區塊，例如 if、for、def 下面的程式都要往內縮，同一個區塊的縮排要一致，通常用 4 個空格。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是縮排？"}, {"role": "assistant", "content": "縮排是程式碼前面的空白。在 Python 裡縮排決定程式的區塊，例如 if、for、def 下面的程式都要往內縮，同一個區塊的縮排要一致，通常用 4 個空格。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是註解？"}, {"role": "assistant", "content": "註解是寫給人看的說明，程式執行時會忽略。Python 用 # 開頭寫單行註解。好的註解說明「為什麼這樣寫」，讓別人更容易看懂。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是註解？"}, {"role": "assistant", "content": "註解是寫給人看的說明，程式執行時會忽略。Python 用 # 開頭寫單行註解。好的註解說明「為什麼這樣寫」，讓別人更容易看懂。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是註解？"}, {"role": "assistant", "content": "註解是寫給人看的說明，程式執行時會忽略。Python 用 # 開頭寫單行註解。好的註解說明「為什麼這樣寫」，讓別人更容易看懂。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是演算法？"}, {"role": "assistant", "content": "演算法是解決問題的步驟。例如找出串列中最大的數，可以先假設第一個最大，再一個一個比較，這一系列步驟就是一個演算法。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是演算法？"}, {"role": "assistant", "content": "演算法是解決問題的步驟。例如找出串列中最大的數，可以先假設第一個最大，再一個一個比較，這一系列步驟就是一個演算法。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是演算法？"}, {"role": "assistant", "content": "演算法是解決問題的步驟。例如找出串列中最大的數，可以先假設第一個最大，再一個一個比較，這一系列步驟就是一個演算法。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是排序？"}, {"role": "assistant", "content": "排序是把資料依照某種順序排列，例如數字由小到大。Python 可以用 sorted() 回傳新的排序結果，或用 list.sort() 直接排序原本的串列。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是排序？"}, {"role": "assistant", "content": "排序是把資料依照某種順序排列，例如數字由小到大。Python 可以用 sorted() 回傳新的排序結果，或用 list.sort() 直接排序原本的串列。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是排序？"}, {"role": "assistant", "content": "排序是把資料依照某種順序排列，例如數字由小到大。Python 可以用 sorted() 回傳新的排序結果，或用 list.sort() 直接排序原本的串列。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "HTML、CSS、JavaScript 各負責什麼？"}, {"role": "assistant", "content": "HTML 負責網頁的內容和結構（標題、段落、按鈕）；CSS 負責外觀（顏色、大小、排版）；JavaScript 負責互動（按下按鈕後要做什麼）。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問HTML、CSS、JavaScript 各負責什麼？"}, {"role": "assistant", "content": "HTML 負責網頁的內容和結構（標題、段落、按鈕）；CSS 負責外觀（顏色、大小、排版）；JavaScript 負責互動（按下按鈕後要做什麼）。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道HTML、CSS、JavaScript 各負責什麼？"}, {"role": "assistant", "content": "HTML 負責網頁的內容和結構（標題、段落、按鈕）；CSS 負責外觀（顏色、大小、排版）；JavaScript 負責互動（按下按鈕後要做什麼）。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 API？"}, {"role": "assistant", "content": "API 是程式和程式之間溝通的規則。例如天氣 App 透過氣象單位提供的 API 取得資料，不需要知道對方內部怎麼運作。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 API？"}, {"role": "assistant", "content": "API 是程式和程式之間溝通的規則。例如天氣 App 透過氣象單位提供的 API 取得資料，不需要知道對方內部怎麼運作。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 API？"}, {"role": "assistant", "content": "API 是程式和程式之間溝通的規則。例如天氣 App 透過氣象單位提供的 API 取得資料，不需要知道對方內部怎麼運作。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是 Git？"}, {"role": "assistant", "content": "Git 是版本控制工具，可以記錄每次修改、隨時回到以前的版本，也方便多人一起開發。GitHub 則是放 Git 專案的網站。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是 Git？"}, {"role": "assistant", "content": "Git 是版本控制工具，可以記錄每次修改、隨時回到以前的版本，也方便多人一起開發。GitHub 則是放 Git 專案的網站。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是 Git？"}, {"role": "assistant", "content": "Git 是版本控制工具，可以記錄每次修改、隨時回到以前的版本，也方便多人一起開發。GitHub 則是放 Git 專案的網站。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是物件導向？"}, {"role": "assistant", "content": "物件導向是把資料和處理資料的函式包在一起，形成「物件」。用 class 定義類別，例如「狗」類別有名字和叫聲，每一隻狗都是一個物件。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是物件導向？"}, {"role": "assistant", "content": "物件導向是把資料和處理資料的函式包在一起，形成「物件」。用 class 定義類別，例如「狗」類別有名字和叫聲，每一隻狗都是一個物件。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是物件導向？"}, {"role": "assistant", "content": "物件導向是把資料和處理資料的函式包在一起，形成「物件」。用 class 定義類別，例如「狗」類別有名字和叫聲，每一隻狗都是一個物件。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "print 和 return 有什麼不同？"}, {"role": "assistant", "content": "print 只是把結果顯示在畫面上；return 會把結果交回給呼叫函式的地方，讓程式可以繼續使用這個值。函式想要提供結果給別人用，就要用 return。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問print 和 return 有什麼不同？"}, {"role": "assistant", "content": "print 只是把結果顯示在畫面上；return 會把結果交回給呼叫函式的地方，讓程式可以繼續使用這個值。函式想要提供結果給別人用，就要用 return。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道print 和 return 有什麼不同？"}, {"role": "assistant", "content": "print 只是把結果顯示在畫面上；return 會把結果交回給呼叫函式的地方，讓程式可以繼續使用這個值。函式想要提供結果給別人用，就要用 return。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "== 和 = 有什麼不同？"}, {"role": "assistant", "content": "= 是指定，把右邊的值存進左邊的變數；== 是比較，判斷兩邊是否相等，結果是 True 或 False。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問== 和 = 有什麼不同？"}, {"role": "assistant", "content": "= 是指定，把右邊的值存進左邊的變數；== 是比較，判斷兩邊是否相等，結果是 True 或 False。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道== 和 = 有什麼不同？"}, {"role": "assistant", "content": "= 是指定，把右邊的值存進左邊的變數；== 是比較，判斷兩邊是否相等，結果是 True 或 False。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是空串列？"}, {"role": "assistant", "content": "空串列就是沒有任何元素的串列，寫成 []。很多函式要先檢查是不是空串列，例如計算平均值時，避免除以 0。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是空串列？"}, {"role": "assistant", "content": "空串列就是沒有任何元素的串列，寫成 []。很多函式要先檢查是不是空串列，例如計算平均值時，避免除以 0。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是空串列？"}, {"role": "assistant", "content": "空串列就是沒有任何元素的串列，寫成 []。很多函式要先檢查是不是空串列，例如計算平均值時，避免除以 0。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "JavaScript 的 const 和 let 有什麼不同？"}, {"role": "assistant", "content": "const 宣告後不能重新指定新的值，let 可以重新指定。不會改變的值用 const，需要改變的（例如計數器）用 let。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問JavaScript 的 const 和 let 有什麼不同？"}, {"role": "assistant", "content": "const 宣告後不能重新指定新的值，let 可以重新指定。不會改變的值用 const，需要改變的（例如計數器）用 let。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道JavaScript 的 const 和 let 有什麼不同？"}, {"role": "assistant", "content": "const 宣告後不能重新指定新的值，let 可以重新指定。不會改變的值用 const，需要改變的（例如計數器）用 let。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "什麼是陣列？"}, {"role": "assistant", "content": "陣列（在 Python 叫串列）是一組有順序的資料，可以用位置（索引）取出元素，例如 nums[0] 是第一個元素。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問什麼是陣列？"}, {"role": "assistant", "content": "陣列（在 Python 叫串列）是一組有順序的資料，可以用位置（索引）取出元素，例如 nums[0] 是第一個元素。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道什麼是陣列？"}, {"role": "assistant", "content": "陣列（在 Python 叫串列）是一組有順序的資料，可以用位置（索引）取出元素，例如 nums[0] 是第一個元素。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "SQL 的 WHERE 是做什麼的？"}, {"role": "assistant", "content": "WHERE 用來篩選資料，只留下符合條件的資料列。例如 SELECT * FROM students WHERE score > 80; 只會找出分數大於 80 的學生。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "請問SQL 的 WHERE 是做什麼的？"}, {"role": "assistant", "content": "WHERE 用來篩選資料，只留下符合條件的資料列。例如 SELECT * FROM students WHERE score > 80; 只會找出分數大於 80 的學生。"}], "tags": ["程式觀念"]}
+{"messages": [{"role": "user", "content": "我想知道SQL 的 WHERE 是做什麼的？"}, {"role": "assistant", "content": "WHERE 用來篩選資料，只留下符合條件的資料列。例如 SELECT * FROM students WHERE score > 80; 只會找出分數大於 80 的學生。"}], "tags": ["程式觀念"]}

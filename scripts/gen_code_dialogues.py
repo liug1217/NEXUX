@@ -211,6 +211,8 @@ PY = [
 # 物件導向 / 不易用單一呼叫測試的題目：用 check 程式碼驗證
 from gen_code_extra import PY_EXTRA  # noqa: E402  NEXUX-1 擴充題庫
 PY = PY + PY_EXTRA
+from gen_code_extra2 import JS_EXTRA, PY_EXTRA2  # noqa: E402  NEXUX-1 增強題庫
+PY = PY + PY_EXTRA2
 
 PY_CLASS = [
     dict(key="stack", desc="實作一個堆疊（Stack）類別，有 push、pop、peek、is_empty 方法", name=["Stack", "MyStack"],
@@ -461,6 +463,7 @@ def h_grid(rng):
 HTML_TASKS = [h_counter, h_todo, h_card, h_table, h_form, h_nav, h_button, h_clock, h_color, h_grid]
 from gen_code_html import HTML_EXTRA  # noqa: E402  NEXUX-1 擴充網頁範本
 HTML_TASKS = HTML_TASKS + HTML_EXTRA
+JS = JS + JS_EXTRA
 
 CSS_SNIPPETS = [
     ("怎麼用 CSS 讓一個 div 水平垂直置中？", ".parent {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  height: 100vh;\n}\n",
@@ -658,7 +661,7 @@ def make_sql(rng):
     return [("user", q), ("assistant", ans)], ["sql"]
 
 
-DEFAULT_N = 20000
+DEFAULT_N = 30000
 
 
 def verify_bank() -> bool:

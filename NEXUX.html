@@ -206,6 +206,64 @@
   .preview-bar button { font: inherit; font-size: 12px; border: 1px solid #c8c8cc; background: #fff; border-radius: 5px; padding: 1px 8px; cursor: pointer; }
   .preview iframe { width: 100%; height: 360px; border: 0; display: block; background: #fff; }
 
+  /* ---------- 資料夾工作區 ---------- */
+  .composer { position: relative; }
+  .ws-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
+  .ws-btn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+  .ws-chip { display: none; align-items: center; gap: 6px; max-width: 220px; font-size: 12.5px; color: var(--accent); background: var(--accent-soft);
+             border-radius: 999px; padding: 3px 6px 3px 10px; cursor: pointer; }
+  .ws-chip.show { display: inline-flex; }
+  .ws-chip .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-chip .x { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; }
+  .ws-chip .x:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .ws-chip.stale { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+  .ws-menu { position: absolute; left: 10px; bottom: calc(100% + 6px); min-width: 230px; max-width: 320px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             box-shadow: var(--shadow); padding: 5px; display: none; z-index: 30; }
+  .ws-menu.open { display: block; }
+  .ws-menu button { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+                    color: var(--ink); font-size: 13.5px; text-align: left; }
+  .ws-menu button:hover { background: var(--hover); }
+  .ws-menu button[disabled] { color: var(--faint); cursor: default; background: none; }
+  .ws-menu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+  .ws-menu .note { font-size: 12px; color: var(--muted); padding: 4px 10px 6px; line-height: 1.45; }
+  .ws-menu .note:empty { display: none; }
+  .ws-attached { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 4px; }
+  .ws-attached:empty { display: none; }
+  .ws-attached span { font-size: 12px; background: var(--hover); border-radius: 7px; padding: 2px 4px 2px 8px; display: inline-flex; align-items: center; gap: 4px; }
+  .ws-attached button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 3px; font-size: 13px; }
+  .ws-modal { width: min(980px, 100%); height: min(680px, 90vh); display: flex; flex-direction: column; }
+  .ws-modal header .sub { font-size: 12.5px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .ws-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr; border-top: 1px solid var(--line); }
+  .ws-tree { overflow: auto; border-right: 1px solid var(--line); padding: 6px; font-size: 13px; }
+  .ws-tree .f { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 7px; cursor: pointer; white-space: nowrap; color: var(--ink); }
+  .ws-tree .f:hover { background: var(--hover); }
+  .ws-tree .f.sel { background: var(--accent-soft); color: var(--accent); }
+  .ws-tree .f.bin { color: var(--faint); }
+  .ws-tree .f .p { overflow: hidden; text-overflow: ellipsis; }
+  .ws-tree .f .ctx { margin-left: auto; font-size: 11px; color: var(--accent); }
+  .ws-tree .tip { color: var(--muted); font-size: 12px; padding: 8px; line-height: 1.5; }
+  .ws-edit { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .ws-edit .bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .ws-edit .bar .name { font-family: Consolas, monospace; font-size: 13px; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-edit .bar .dirty { color: var(--warn); font-size: 12px; display: none; }
+  .ws-edit.dirty .bar .dirty { display: inline; }
+  .ws-edit .bar label { font-size: 12.5px; display: inline-flex; gap: 4px; align-items: center; color: var(--muted); }
+  .ws-edit textarea { flex: 1; border: 0; outline: none; resize: none; padding: 10px 14px; background: var(--bg); color: var(--ink);
+                      font: 13.5px/1.55 Consolas, "Cascadia Mono", monospace; tab-size: 4; white-space: pre; }
+  .ws-edit .empty { margin: auto; color: var(--muted); font-size: 13.5px; text-align: center; padding: 20px; line-height: 1.6; }
+  .ws-foot { padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .ws-confirm { width: min(720px, 100%); }
+  .ws-confirm .pane { display: block; }
+  .ws-diff { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; font: 12.5px/1.5 Consolas, monospace; margin: 10px 0; }
+  .ws-diff div { padding: 0 10px; white-space: pre-wrap; word-break: break-all; }
+  .ws-diff .a { background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .ws-diff .d { background: color-mix(in srgb, var(--warn) 14%, transparent); text-decoration: line-through; opacity: .8; }
+  .ws-diff .s { color: var(--faint); }
+  .ws-confirm label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+  .ws-confirm .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .user-files { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
+  @media (max-width: 860px) { .ws-body { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; } .ws-tree { border-right: 0; border-bottom: 1px solid var(--line); } }
+
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--ink); color: var(--bg); padding: 7px 16px;
            border-radius: 10px; font-size: 13px; opacity: 0; transition: .2s; pointer-events: none; z-index: 60; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -261,13 +319,24 @@
   <button class="to-bottom" id="toBottom" title="捲到最新"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
   <div class="composer-wrap">
     <div class="composer">
+      <div class="ws-attached" id="wsAttached"></div>
       <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
       <div class="row">
+        <button class="icon-btn ws-btn" id="wsBtn" title="資料夾工作區" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+        <span class="ws-chip" id="wsChip" title="已連接的資料夾（點一下開啟檔案）"><span class="n" id="wsName"></span><button class="x" id="wsUnlink" title="解除連接"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
         <button class="chip-set" id="quickTemp" title="點一下切換：精準 / 平衡 / 創意"></button>
         <button class="chip-set" id="quickLen" title="點一下切換回答長度"></button>
         <span class="hint" id="charHint"></span>
         <span class="spacer"></span>
         <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+      <div class="ws-menu" id="wsMenu" role="menu">
+        <button data-w="pick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>選擇資料夾…</button>
+        <button data-w="browse" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>瀏覽與編輯檔案</button>
+        <button data-w="new" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M12 12v6M9 15h6"/></svg>建立新檔案…</button>
+        <div class="sep"></div>
+        <button data-w="unlink" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 15l6-6M10 6l1-1a4.2 4.2 0 0 1 6 6l-1 1M14 18l-1 1a4.2 4.2 0 0 1-6-6l1-1"/></svg>解除連接</button>
+        <div class="note" id="wsNote"></div>
       </div>
     </div>
     <div class="foot-note">模型可能出錯，程式碼請先檢查再使用。對話只存在這台電腦的瀏覽器裡。</div>
@@ -308,6 +377,33 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- 資料夾工作區 -->
+<div class="modal-bg" id="wsBg">
+  <div class="modal ws-modal">
+    <header><h2>工作區<span class="sub" id="wsSub"></span></h2>
+      <button class="btn" id="wsNewBtn">建立新檔案</button>&nbsp;
+      <button class="btn" id="wsRefresh">重新整理</button>&nbsp;
+      <button class="icon-btn" id="wsClose" title="關閉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="ws-body">
+      <div class="ws-tree" id="wsTree"></div>
+      <div class="ws-edit" id="wsEdit"></div>
+    </div>
+    <div class="ws-foot" id="wsFoot"></div>
+  </div>
+</div>
+<div class="modal-bg" id="wsConfirmBg">
+  <div class="modal ws-confirm">
+    <header><h2 id="wcTitle">確認寫入檔案</h2></header>
+    <div class="pane">
+      <div class="desc" id="wcDesc"></div>
+      <div class="ws-diff" id="wcDiff"></div>
+      <label id="wcBakRow"><input type="checkbox" id="wcBak" checked> 覆蓋前先把原檔複製成 <code id="wcBakName"></code></label>
+      <div class="row"><button class="btn" id="wcCancel">取消</button><button class="btn primary" id="wcOk">確認寫入</button></div>
+    </div>
+  </div>
+</div>
+<input type="file" id="wsDirInput" webkitdirectory multiple hidden>
 
 <script>
 /* ================= 基本設定 ================= */
@@ -620,6 +716,7 @@ function userTurn(msg, idx) {
     <button class="icon-btn" data-a="copy" title="複製">${ICON.copy}</button>
     <button class="icon-btn" data-a="edit" title="編輯後重新送出">${ICON.edit}</button></div>`;
   t.querySelector(".bubble").textContent = msg.content;
+  if (msg.files?.length) t.querySelector(".bubble").insertAdjacentHTML("afterend", `<div class="user-files">附上檔案：${msg.files.map(esc).join("、")}</div>`);
   return t;
 }
 function renderThread() {
@@ -631,6 +728,7 @@ function renderThread() {
   $("convTitle").textContent = c && !empty ? c.title : "";
   if (empty) return;
   c.messages.forEach((m, i) => th.appendChild(m.role === "user" ? userTurn(m, i) : aiTurn(m, i, i === c.messages.length - 1)));
+  if (typeof WS !== "undefined") WS.decorate(th, c);
   scrollBottom(false);
 }
 $("thread").addEventListener("click", async (e) => {
@@ -686,7 +784,7 @@ function newConv(firstText) {
 function send(text) {
   if (!text || busy) return;
   const c = cur() || newConv(text);
-  c.messages.push({ role: "user", content: text });
+  c.messages.push(Object.assign({ role: "user", content: text }, WS.takeAttach(text)));
   c.updated = Date.now();
   input.value = ""; autoGrow(input);
   saveC(); renderList(); renderThread(); generate();
@@ -701,6 +799,7 @@ async function generate() {
   t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body"><div class="content"><div class="thinking"><i></i><i></i><i></i></div></div></div>`;
   th.appendChild(t); scrollBottom(true);
   const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m) => !m.error).map(({ role, content }) => ({ role, content }));
+  try { await WS.augment(hist, c.messages[c.messages.length - 1]); } catch (e) { toast("讀取工作區檔案失敗：" + e.message); }
   ctrl = new AbortController();
   const t0 = performance.now();
   let msg;
@@ -760,7 +859,7 @@ $("exportBtn").onclick = () => {
   download(`${c.title.slice(0, 20)}.md`, md, "text/markdown");
 };
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { if ($("modalBg").classList.contains("open")) closeSettings(); else if (busy) stop(); }
+  if (e.key === "Escape") { if ($("wsConfirmBg").classList.contains("open")) WS.confirmClose(false); else if ($("wsBg").classList.contains("open")) WS.closePanel(); else if ($("wsMenu").classList.contains("open")) WS.menu(false); else if ($("modalBg").classList.contains("open")) closeSettings(); else if (busy) stop(); }
   if (e.ctrlKey && e.shiftKey && (e.key === "O" || e.key === "o")) { e.preventDefault(); newChat(); }
 });
 
@@ -820,6 +919,330 @@ async function loadInfo() {
     setTimeout(loadInfo, 3000);
   }
 }
+
+/* ================= 資料夾工作區 =================
+   只存取使用者自己選擇並授權的資料夾（File System Access API）。
+   不支援的瀏覽器改用「選擇資料夾上傳」的唯讀模式：可以讀檔、附給模型，但不能寫回原資料夾（存檔改成下載）。
+   檔案內容只在送出那一刻附給模型，不寫進對話紀錄；寫入一律先顯示差異並由使用者確認；不執行資料夾裡的任何程式。 */
+const WS = (() => {
+  const CAN_WRITE = "showDirectoryPicker" in window && window.isSecureContext;
+  const SKIP_DIRS = new Set([".git", "node_modules", "__pycache__", ".venv", "venv", ".idea", ".vscode", "dist", "build", ".next", ".cache"]);
+  const TEXT_EXT = new Set(("txt md markdown py js mjs cjs ts tsx jsx json jsonl html htm css scss less xml yml yaml toml ini cfg conf csv tsv " +
+    "sql sh bat ps1 c h cpp hpp cc java kt go rs rb php swift lua r m vue svelte env gitignore log tex").split(" "));
+  const MAX_FILES = 3000, MAX_DEPTH = 10, MAX_OPEN = 1024 * 1024;   // 只開 1MB 以內的文字檔
+  const CTX_CHARS = 1800;          // 模型上下文只有 1,024 tokens：每次最多附約 1,800 字的檔案內容
+  const SECRET_RE = /(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]/i;
+  const st = { root: null, name: "", readOnly: false, files: [], attached: new Set(), sel: null, orig: "", fallback: null, stale: null };
+  const $m = $("wsMenu"), chip = $("wsChip");
+
+  // ---------- IndexedDB：記住授權過的資料夾（重新開頁面時只要再按一次授權） ----------
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const r = indexedDB.open("nexux-ws", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("h");
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction("h", mode); const q = fn(tx.objectStore("h")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+  });
+  const saveHandle = (h) => idb("readwrite", (s) => h ? s.put(h, "root") : s.delete("root")).catch(() => {});
+
+  const ext = (p) => { const b = p.split("/").pop().toLowerCase(); return b.startsWith(".") && !b.slice(1).includes(".") ? b.slice(1) : b.split(".").pop(); };
+  const isText = (p) => TEXT_EXT.has(ext(p)) || !p.split("/").pop().includes(".");
+  const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+
+  async function scan(dir, prefix = "", depth = 0, out = []) {
+    for await (const [name, h] of dir.entries()) {
+      if (out.length >= MAX_FILES) break;
+      if (h.kind === "directory") { if (!SKIP_DIRS.has(name) && depth < MAX_DEPTH) await scan(h, prefix + name + "/", depth + 1, out); }
+      else { const f = await h.getFile(); out.push({ path: prefix + name, handle: h, size: f.size }); }
+    }
+    return out;
+  }
+  async function connect(handle) {
+    st.root = handle; st.name = handle.name; st.readOnly = false; st.fallback = null; st.stale = null;
+    st.files = (await scan(handle)).sort((a, b) => a.path.localeCompare(b.path));
+    st.attached.clear(); st.sel = null;
+    await saveHandle(handle);
+    refreshUI(); toast(`已連接資料夾「${st.name}」（${st.files.length} 個檔案）`);
+  }
+  function connectFallback(fileList) {
+    const arr = [...fileList].filter((f) => !f.webkitRelativePath.split("/").some((d) => SKIP_DIRS.has(d)));
+    if (!arr.length) return toast("這個資料夾裡沒有可讀取的檔案");
+    st.root = null; st.readOnly = true; st.name = arr[0].webkitRelativePath.split("/")[0];
+    st.files = arr.slice(0, MAX_FILES).map((f) => ({ path: f.webkitRelativePath.split("/").slice(1).join("/"), file: f, size: f.size }))
+      .sort((a, b) => a.path.localeCompare(b.path));
+    st.attached.clear(); st.sel = null; st.stale = null;
+    refreshUI(); toast(`已載入「${st.name}」（唯讀模式：這個瀏覽器不能把修改寫回原資料夾）`);
+  }
+  async function pick() {
+    menu(false);
+    if (!CAN_WRITE) { $("wsDirInput").value = ""; $("wsDirInput").click(); return; }
+    try {
+      const h = await window.showDirectoryPicker({ id: "nexux-ws", mode: "readwrite" });
+      if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") return toast("沒有取得資料夾的讀寫授權");
+      await connect(h);
+    } catch (e) { if (e.name !== "AbortError") toast("無法開啟資料夾：" + e.message); }
+  }
+  async function reauth() {
+    const h = st.stale; if (!h) return;
+    try {
+      if ((await h.requestPermission({ mode: "readwrite" })) === "granted") await connect(h);
+      else toast("沒有取得授權，資料夾維持未連接");
+    } catch (e) { toast("重新授權失敗：" + e.message); }
+  }
+  function unlink() {
+    menu(false); closePanel();
+    st.root = null; st.files = []; st.attached.clear(); st.sel = null; st.readOnly = false; st.stale = null; st.name = "";
+    saveHandle(null); refreshUI(); toast("已解除資料夾連接（檔案本身沒有任何變動）");
+  }
+
+  // ---------- 讀寫 ----------
+  const find = (path) => st.files.find((f) => f.path === path);
+  async function readText(path) {
+    const f = find(path); if (!f) throw new Error("找不到檔案 " + path);
+    if (!isText(path)) throw new Error(`「${path}」不是支援的文字檔類型`);
+    const file = f.file || await f.handle.getFile();
+    if (file.size > MAX_OPEN) throw new Error(`「${path}」有 ${fmtSize(file.size)}，超過 1 MB 上限`);
+    return await file.text();
+  }
+  async function dirOf(path, create) {
+    let d = st.root; const parts = path.split("/"); const name = parts.pop();
+    for (const p of parts) d = await d.getDirectoryHandle(p, { create });
+    return [d, name];
+  }
+  function checkPath(path) {
+    path = path.trim().replace(/\\/g, "/").replace(/^\.\/+/, "");
+    if (!path || path.startsWith("/") || /(^|\/)\.\.(\/|$)/.test(path) || /[<>:"|?*\x00-\x1f]/.test(path) || path.endsWith("/"))
+      throw new Error("檔名不合法（不能用絕對路徑、..、或 < > : \" | ? *）");
+    return path;
+  }
+  async function writeText(path, text, backup) {
+    if (st.readOnly) { download(path.split("/").pop(), text); toast("唯讀模式：已改成下載檔案，原資料夾沒有變動"); return; }
+    if ((await st.root.queryPermission({ mode: "readwrite" })) !== "granted" && (await st.root.requestPermission({ mode: "readwrite" })) !== "granted")
+      throw new Error("沒有寫入授權");
+    const [dir, name] = await dirOf(path, true);
+    const old = find(path);
+    if (old && backup) {   // 先把原檔複製一份，不刪除任何東西
+      const bak = await uniqueName(dir, name + ".bak");
+      const w = await (await dir.getFileHandle(bak, { create: true })).createWritable();
+      await w.write(await (await old.handle.getFile()).text()); await w.close();
+    }
+    const fh = await dir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable(); await w.write(text); await w.close();
+    st.files = (await scan(st.root)).sort((a, b) => a.path.localeCompare(b.path));
+  }
+  async function uniqueName(dir, base) {
+    for (let i = 0; i < 100; i++) {
+      const n = i ? `${base}${i}` : base;
+      try { await dir.getFileHandle(n); } catch { return n; }
+    }
+    throw new Error("找不到可用的備份檔名");
+  }
+
+  // ---------- 差異比對（逐行 LCS） ----------
+  function diffHTML(a, b) {
+    const A = a.split("\n"), B = b.split("\n");
+    if (A.length * B.length > 4e6) return `<div class="s">檔案太大，略過逐行比對：原本 ${A.length} 行 → 修改後 ${B.length} 行</div>`;
+    const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const rows = []; let i = 0, j = 0, same = 0;
+    const flush = () => { if (same > 0) rows.push(`<div class="s">⋯ ${same} 行相同 ⋯</div>`); same = 0; };
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) { same++; i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { flush(); rows.push(`<div class="a">+ ${esc(B[j++])}</div>`); }
+      else { flush(); rows.push(`<div class="d">- ${esc(A[i++])}</div>`); }
+    }
+    flush();
+    return rows.join("") || `<div class="s">內容沒有變動</div>`;
+  }
+  let confirmResolve = null;
+  function confirmWrite({ title, desc, before, after, isNew, path }) {
+    $("wcTitle").textContent = title; $("wcDesc").textContent = desc;
+    $("wcDiff").innerHTML = isNew ? (after ? diffHTML("", after) : `<div class="s">（建立空白檔案）</div>`) : diffHTML(before, after);
+    $("wcBakRow").style.display = isNew || st.readOnly ? "none" : "";
+    $("wcBakName").textContent = path.split("/").pop() + ".bak";
+    $("wcOk").textContent = st.readOnly ? "下載檔案" : isNew ? "建立檔案" : "確認覆蓋";
+    $("wsConfirmBg").classList.add("open");
+    return new Promise((res) => confirmResolve = res);
+  }
+  function confirmClose(ok) { $("wsConfirmBg").classList.remove("open"); confirmResolve?.(ok ? { backup: $("wcBak").checked } : null); confirmResolve = null; }
+  $("wcOk").onclick = () => confirmClose(true);
+  $("wcCancel").onclick = () => confirmClose(false);
+
+  async function saveWithConfirm(path, text) {
+    path = checkPath(path);
+    const exists = !!find(path);
+    const before = exists ? await readText(path) : "";
+    if (exists && before === text) return toast("內容沒有變動");
+    const ok = await confirmWrite({ path, before, after: text, isNew: !exists,
+      title: exists ? `確認修改 ${path}` : `確認建立 ${path}`,
+      desc: st.readOnly ? "這個瀏覽器不能寫回原資料夾，按下後會改成下載這個檔案。"
+        : exists ? "下面是修改前後的差異。確認後才會寫回你的資料夾。" : `會在「${st.name}」裡建立新檔案。` });
+    if (!ok) return toast("已取消，檔案沒有變動");
+    await writeText(path, text, ok.backup);
+    if (!st.readOnly) toast(exists ? `已儲存 ${path}${ok.backup ? "（原檔已備份成 .bak）" : ""}` : `已建立 ${path}`);
+    return true;
+  }
+  async function newFile() {
+    menu(false);
+    if (!st.root && !st.readOnly) return toast("請先連接資料夾");
+    if (st.readOnly) return toast("唯讀模式不能在原資料夾建立檔案（這個瀏覽器不支援寫入）");
+    const name = prompt("新檔案名稱（可包含子資料夾，例如 notes/todo.txt）：");
+    if (!name) return;
+    try {
+      const path = checkPath(name);
+      if (find(path)) return toast("已經有同名檔案：" + path);
+      if (!isText(path)) return toast("只能建立文字檔（例如 .txt .md .py .js .html）");
+      if (await saveWithConfirm(path, "")) { openPanel(); openFile(path); }
+    } catch (e) { toast(e.message); }
+  }
+
+  // ---------- 面板 ----------
+  function openPanel() {
+    menu(false);
+    if (!st.files.length && !st.root) return toast("請先連接資料夾");
+    renderTree(); renderEditor();
+    $("wsSub").textContent = `${st.name}・${st.files.length} 個檔案${st.readOnly ? "・唯讀" : ""}`;
+    $("wsNewBtn").style.display = st.readOnly ? "none" : "";
+    $("wsFoot").textContent = st.readOnly
+      ? "唯讀模式：這個瀏覽器不支援 File System Access API，只能讀取；儲存會改成下載。建議用電腦版 Chrome 或 Edge。"
+      : `已授權讀寫「${st.name}」。只會讀寫你在這裡開啟或確認的檔案，不會執行任何程式，也不會上傳整個資料夾。` + (st.files.length >= MAX_FILES ? `（只列出前 ${MAX_FILES} 個檔案）` : "");
+    $("wsBg").classList.add("open");
+  }
+  async function closePanel() {
+    if ($("wsEdit").classList.contains("dirty") && !confirm("還有沒儲存的修改，確定要關閉？")) return;
+    $("wsBg").classList.remove("open");
+  }
+  function renderTree() {
+    $("wsTree").innerHTML = st.files.length ? st.files.map((f) => `<div class="f${isText(f.path) ? "" : " bin"}${f.path === st.sel ? " sel" : ""}" data-p="${esc(f.path)}" title="${esc(f.path)}・${fmtSize(f.size)}">
+      <span class="p">${esc(f.path)}</span>${st.attached.has(f.path) ? '<span class="ctx">對話中</span>' : ""}</div>`).join("")
+      : `<div class="tip">這個資料夾是空的。</div>`;
+  }
+  function renderEditor(text) {
+    const box = $("wsEdit"); box.classList.remove("dirty");
+    if (!st.sel) { box.innerHTML = `<div class="empty">從左邊選一個文字檔來檢視或編輯。<br>勾選「加入對話」的檔案，下次提問時會附給模型參考。</div>`; return; }
+    box.innerHTML = `<div class="bar"><span class="name">${esc(st.sel)}</span><span class="dirty">● 未儲存</span>
+      <label><input type="checkbox" id="wsCtx"${st.attached.has(st.sel) ? " checked" : ""}> 加入對話</label>
+      <button class="btn" id="wsRevert">還原</button><button class="btn primary" id="wsSave">${st.readOnly ? "下載" : "儲存"}</button></div>
+      <textarea spellcheck="false" wrap="off"></textarea>`;
+    const ta = box.querySelector("textarea"); ta.value = text;
+    ta.oninput = () => box.classList.toggle("dirty", ta.value !== st.orig);
+    ta.onkeydown = (e) => { if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("    ", ta.selectionStart, ta.selectionEnd, "end"); ta.oninput(); }
+                            if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("wsSave").click(); } };
+    $("wsCtx").onchange = (e) => { attach(st.sel, e.target.checked); renderTree(); };
+    $("wsRevert").onclick = () => { ta.value = st.orig; ta.oninput(); };
+    $("wsSave").onclick = async () => {
+      try { if (await saveWithConfirm(st.sel, ta.value)) { st.orig = ta.value; box.classList.remove("dirty"); renderTree(); } }
+      catch (e) { toast("儲存失敗：" + e.message); }
+    };
+  }
+  async function openFile(path) {
+    if ($("wsEdit").classList.contains("dirty") && !confirm("目前的修改還沒儲存，確定要切換檔案？")) return;
+    if (!isText(path)) return toast(`不支援開啟「${path.split("/").pop()}」：只能檢視與編輯文字檔`);
+    try { const t = await readText(path); st.sel = path; st.orig = t; renderTree(); renderEditor(t); }
+    catch (e) { toast(e.message); }
+  }
+  $("wsTree").onclick = (e) => { const f = e.target.closest(".f"); if (f) openFile(f.dataset.p); };
+  $("wsClose").onclick = closePanel;
+  $("wsBg").onclick = (e) => { if (e.target === $("wsBg")) closePanel(); };
+  $("wsNewBtn").onclick = newFile;
+  $("wsRefresh").onclick = async () => { if (st.root) { st.files = (await scan(st.root)).sort((a, b) => a.path.localeCompare(b.path)); openPanel(); toast("已重新整理"); } };
+
+  // ---------- 附給模型的檔案 ----------
+  function attach(path, on) {
+    if (on && /(^|\/)\.env/.test(path)) { if (!confirm(`「${path}」可能含有金鑰或密碼，確定要附給模型？`)) return renderAttached(); }
+    on ? st.attached.add(path) : st.attached.delete(path); renderAttached();
+  }
+  function renderAttached() {
+    $("wsAttached").innerHTML = [...st.attached].map((p) => `<span title="下次提問會附上這個檔案">${esc(p)}<button data-p="${esc(p)}" title="移除">×</button></span>`).join("");
+  }
+  $("wsAttached").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b) { st.attached.delete(b.dataset.p); renderAttached(); if ($("wsBg").classList.contains("open")) { renderTree(); renderEditor(st.orig); } } };
+  // 送出時決定要附哪些檔案：使用者勾選的 + 問題裡直接提到檔名的（例如「app.py 哪裡錯了」）。只存檔名，不存內容。
+  function takeAttach(text) {
+    if (!st.files.length) return {};
+    const set = new Set(st.attached), low = text.toLowerCase();
+    for (const f of st.files) {
+      const base = f.path.split("/").pop().toLowerCase();
+      if (base.length >= 3 && isText(f.path) && (low.includes(f.path.toLowerCase()) || new RegExp(`(^|[^\\w.])${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w])`).test(low))) set.add(f.path);
+    }
+    const files = [...set].slice(0, 4);
+    return files.length ? { files } : {};
+  }
+  async function augment(hist, lastMsg) {
+    if (!lastMsg?.files?.length || !hist.length) return;
+    let budget = CTX_CHARS, parts = [], warned = false;
+    for (const p of lastMsg.files) {
+      if (budget <= 0) break;
+      let t;
+      try { t = await readText(p); } catch (e) { toast(e.message); continue; }
+      if (SECRET_RE.test(t) && !warned) { warned = true; toast(`提醒：${p} 看起來含有金鑰或密碼（內容不會存進對話紀錄）`); }
+      const cut = t.length > budget;
+      parts.push(`檔案 ${p}${cut ? `（只附前 ${budget} 字，全檔 ${t.length} 字）` : ""}：\n\`\`\`${ext(p)}\n${t.slice(0, budget)}\n\`\`\``);
+      budget -= Math.min(t.length, budget);
+    }
+    if (parts.length) hist[hist.length - 1] = { role: "user", content: parts.join("\n\n") + "\n\n" + hist[hist.length - 1].content };
+  }
+  // AI 回答裡的程式碼框：加上「存到工作區」，預設存回這次提問附上的第一個檔案，存檔前一樣要確認
+  function decorate(th, c) {
+    if (!st.files.length && !st.root) return;
+    th.querySelectorAll(".turn.ai").forEach((turn) => {
+      const idx = +turn.dataset.idx, prev = c.messages[idx - 1];
+      turn.querySelectorAll(".ide").forEach((ide) => {
+        const bar = ide.querySelector(".ide-bar"); if (!bar || bar.querySelector(".apply-ws")) return;
+        const b = document.createElement("button"); b.className = "apply-ws"; b.textContent = st.readOnly ? "下載" : "存到工作區";
+        b.onclick = async () => {
+          const def = prev?.files?.[0] || "";
+          const target = prompt(`要存成工作區裡的哪個檔案？（可以是已有的檔案或新檔名）\n資料夾：${st.name}`, def);
+          if (!target) return;
+          try { await saveWithConfirm(target, ide.querySelector("textarea").value); } catch (e) { toast(e.message); }
+        };
+        bar.insertBefore(b, bar.querySelector("button"));
+      });
+    });
+  }
+
+  // ---------- 選單與狀態 ----------
+  function menu(open) {
+    $m.classList.toggle("open", open ?? !$m.classList.contains("open"));
+    const on = !!(st.root || st.readOnly);
+    $m.querySelector('[data-w="browse"]').disabled = !on;
+    $m.querySelector('[data-w="new"]').disabled = !on || st.readOnly;
+    $m.querySelector('[data-w="unlink"]').disabled = !on;
+    $m.querySelector('[data-w="pick"]').lastChild.textContent = on ? "更換資料夾…" : st.stale ? `重新授權「${st.stale.name}」…` : "選擇資料夾…";
+    $("wsNote").textContent = !CAN_WRITE
+      ? "這個瀏覽器不支援直接存取資料夾，會改用唯讀模式（只能讀取，修改改成下載）。電腦版 Chrome / Edge 可以完整讀寫。"
+      : on ? `已連接：${st.name}（${st.files.length} 個檔案）` : "選擇資料夾後，瀏覽器會詢問是否允許讀寫；只有你選的資料夾會被存取。";
+  }
+  function refreshUI() {
+    const on = !!(st.root || st.readOnly);
+    $("wsBtn").classList.toggle("on", on);
+    chip.classList.toggle("show", on || !!st.stale);
+    chip.classList.toggle("stale", !on && !!st.stale);
+    $("wsName").textContent = on ? st.name + (st.readOnly ? "（唯讀）" : "") : st.stale ? `${st.stale.name}（需重新授權）` : "";
+    renderAttached();
+    const c = typeof cur === "function" && cur(); if (c) renderThread();
+  }
+  $("wsBtn").onclick = (e) => { e.stopPropagation(); menu(); };
+  $m.onclick = (e) => {
+    const b = e.target.closest("button[data-w]"); if (!b || b.disabled) return;
+    const w = b.dataset.w;
+    if (w === "pick") (st.stale && !st.root ? (menu(false), reauth()) : pick());
+    if (w === "browse") openPanel();
+    if (w === "new") newFile();
+    if (w === "unlink") unlink();
+  };
+  document.addEventListener("click", (e) => { if (!$m.contains(e.target) && e.target !== $("wsBtn")) $m.classList.remove("open"); });
+  chip.onclick = (e) => { if (e.target.closest("#wsUnlink")) return; st.root || st.readOnly ? openPanel() : reauth(); };
+  $("wsUnlink").onclick = (e) => { e.stopPropagation(); unlink(); };
+  $("wsDirInput").onchange = (e) => { if (e.target.files.length) connectFallback(e.target.files); };
+
+  // 重新開啟頁面：找回上次授權過的資料夾（瀏覽器規定要使用者再按一次才能恢復權限）
+  if (CAN_WRITE) idb("readonly", (s) => s.get("root")).then(async (h) => {
+    if (!h) return;
+    try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return connect(h); } catch { return; }
+    st.stale = h; refreshUI();
+  }).catch(() => {});
+
+  return { augment, takeAttach, decorate, menu, closePanel, confirmClose, connect, openPanel, openFile, _st: st, CAN_WRITE };
+})();
 
 /* ================= 啟動 ================= */
 const h = new Date().getHours();

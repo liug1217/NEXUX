@@ -20,3 +20,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv*/
+
+# 雙模型：資料與權重只留本機
+models/*/datasets/
+models/*/checkpoints/
+experiments/**/*.bin
