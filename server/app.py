@@ -10,9 +10,11 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+import asyncio
+
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
@@ -20,6 +22,9 @@ from pydantic import BaseModel
 from . import security as sec
 from .avatars import MAX_BYTES, AvatarError, avatar_path, delete_avatar, save_avatar
 from .db import connect, migrate
+from .deps import avatar_url, client_ip, current, current_write, err, norm
+from .realtime import HUB
+from .rooms import router as rooms_router
 
 app = FastAPI(title="NEXUXAI Platform API", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origins=sorted(sec.ALLOWED_ORIGINS), allow_credentials=True,
@@ -27,18 +32,18 @@ app.add_middleware(CORSMiddleware, allow_origins=sorted(sec.ALLOWED_ORIGINS), al
 
 
 @app.on_event("startup")
-def _startup():
+async def _startup():
     migrate()
+    HUB.bind(asyncio.get_running_loop())
+
+
+app.include_router(rooms_router)
 
 
 # ---------- 驗證規則（前端也有一份相同規則，後端一定再檢查） ----------
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 PUBLIC_ID_RE = re.compile(r"^[a-z][a-z0-9_]{3,19}$")
 RESERVED_IDS = {"admin", "administrator", "root", "system", "support", "nexux", "nexuxai", "official", "help", "staff", "moderator", "null", "undefined"}
-
-
-def norm(s: str) -> str:
-    return unicodedata.normalize("NFKC", s or "").strip().lower()
 
 
 def check_username(u: str) -> str | None:
@@ -64,33 +69,9 @@ def check_password(pw: str) -> str | None:
     return None
 
 
-def client_ip(req: Request) -> str:
-    # 經過 Cloudflare Tunnel 時取 CF-Connecting-IP；本機直接連線取來源位址
-    return req.headers.get("cf-connecting-ip") or (req.client.host if req.client else "?")
-
-
 def user_public(row) -> dict:
     return {"username": row["username"], "public_id": row["public_id"], "avatar_url": f"/api/avatars/{row['avatar_file']}" if row["avatar_file"] else None,
             "created_at": row["created_at"], "updated_at": row["updated_at"], "status": row["status"]}
-
-
-def err(status: int, msg: str):
-    raise HTTPException(status_code=status, detail=msg)
-
-
-# ---------- 登入狀態 ----------
-def current(req: Request):
-    s = sec.get_session(req.cookies.get(sec.SESSION_COOKIE))
-    if not s:
-        err(401, "請先登入")
-    return s
-
-
-def current_write(req: Request):
-    s = current(req)
-    if not sec.check_csrf(s, req.headers.get("x-csrf-token"), req.headers.get("origin")):
-        err(403, "安全驗證失敗，請重新整理頁面後再試")
-    return s
 
 
 def set_cookie(resp: Response, token: str) -> None:
@@ -185,6 +166,7 @@ def login(body: LoginIn, req: Request, resp: Response):
 @app.post("/api/auth/logout")
 def logout(req: Request, resp: Response, s=Depends(current_write)):
     sec.delete_session(req.cookies.get(sec.SESSION_COOKIE))
+    HUB.close_session(s["id"])
     resp.delete_cookie(sec.SESSION_COOKIE, path="/")
     return {"ok": True}
 
@@ -240,6 +222,30 @@ def get_avatar(name: str):
     if not p:
         err(404, "找不到頭像")
     return FileResponse(p, media_type="image/webp", headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+
+# ---------- 即時通訊 ----------
+@app.websocket("/api/ws")
+async def ws_endpoint(ws: WebSocket):
+    # 瀏覽器一定會帶 Origin；不在允許清單就拒絕（防止其他網站借用登入 Cookie 開連線）
+    if ws.headers.get("origin") not in sec.ALLOWED_ORIGINS:
+        await ws.close(code=1008); return
+    s = await run_in_threadpool(sec.get_session, ws.cookies.get(sec.SESSION_COOKIE))
+    if not s:
+        await ws.close(code=4401); return
+    await ws.accept()
+    uid = s["user_id"]
+    HUB.add(uid, ws, s["id"])
+    try:
+        await ws.send_json({"type": "hello"})
+        while True:
+            msg = await ws.receive_text()
+            if msg == "ping":
+                await ws.send_text("pong")
+    except WebSocketDisconnect:
+        pass
+    finally:
+        HUB.remove(uid, ws)
 
 
 @app.exception_handler(HTTPException)

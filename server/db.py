@@ -42,6 +42,55 @@ MIGRATIONS = [
     CREATE INDEX idx_sessions_user ON sessions(user_id);
     CREATE INDEX idx_sessions_expires ON sessions(expires_at);
     """,
+    # v2：多人聊天室、成員、邀請、訊息、通知
+    """
+    CREATE TABLE rooms (
+        id TEXT PRIMARY KEY,                         -- 隨機字串，不用連號，避免被猜
+        name TEXT NOT NULL,
+        owner_id INTEGER NOT NULL REFERENCES users(id),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE room_members (
+        room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
+        joined_at INTEGER NOT NULL,
+        PRIMARY KEY (room_id, user_id)
+    );
+    CREATE INDEX idx_members_user ON room_members(user_id);
+    CREATE TABLE invitations (
+        id INTEGER PRIMARY KEY,
+        room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+        inviter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        invitee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'rejected', 'cancelled', 'expired')),
+        created_at INTEGER NOT NULL,
+        responded_at INTEGER,
+        expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_inv_invitee ON invitations(invitee_id, status);
+    CREATE INDEX idx_inv_room ON invitations(room_id, status);
+    CREATE TABLE messages (
+        id INTEGER PRIMARY KEY,
+        room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('user', 'ai', 'system')),
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        ai_member TEXT,                              -- AI 成員名稱（Phase 5 協作引擎使用）
+        content TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_msg_room ON messages(room_id, id);
+    CREATE TABLE notifications (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        body TEXT NOT NULL,                          -- JSON
+        read_at INTEGER,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_notif_user ON notifications(user_id, id);
+    """,
 ]
 
 

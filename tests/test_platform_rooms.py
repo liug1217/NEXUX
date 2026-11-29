@@ -1,0 +1,183 @@
+"""聊天室、邀請、權限、即時推送驗收測試（暫存資料夾，不碰正式資料庫）。"""
+import os
+import sqlite3
+import tempfile
+
+os.environ.setdefault("NEXUX_DATA_DIR", tempfile.mkdtemp(prefix="nx_rooms_test_"))
+os.environ.setdefault("NEXUX_COOKIE_SECURE", "1")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from server import db  # noqa: E402
+from server import security as sec  # noqa: E402
+from server.app import app  # noqa: E402
+
+ORIGIN = "https://ai.nexuxai.net"
+
+
+class U:
+    """一位登入中的使用者（自己的 Cookie 與 CSRF）。"""
+
+    def __init__(self, name):
+        sec.LIMITER.hits.clear()
+        self.c = TestClient(app, base_url="https://testserver")
+        self.c.__enter__()
+        self.c.headers["Origin"] = ORIGIN
+        r = self.c.post("/api/auth/register", json={"username": name, "password": "password-123", "public_id": name + "_id"})
+        assert r.status_code == 200, r.text
+        self.pid = name + "_id"
+        self.c.headers["X-CSRF-Token"] = r.json()["csrf"]
+
+    def __getattr__(self, k):
+        return getattr(self.c, k)
+
+
+@pytest.fixture(scope="module")
+def users():
+    return {n: U(n) for n in ("rowner", "radmin", "rmem", "rout", "rspam")}
+
+
+@pytest.fixture(autouse=True)
+def _clear():
+    sec.LIMITER.hits.clear()
+
+
+def make_room(u, name="專案討論"):
+    r = u.post("/api/rooms", json={"name": name})
+    assert r.status_code == 200, r.text
+    return r.json()["room"]["id"]
+
+
+def invite_and_accept(owner, user, rid):
+    inv = owner.post(f"/api/rooms/{rid}/invitations", json={"public_id": user.pid})
+    assert inv.status_code == 200, inv.text
+    r = user.post(f"/api/invitations/{inv.json()['invitation']['id']}/accept")
+    assert r.status_code == 200, r.text
+
+
+def test_create_invite_accept_and_chat(users):
+    o, a, m, x = users["rowner"], users["radmin"], users["rmem"], users["rout"]
+    rid = make_room(o)
+    assert o.get("/api/rooms").json()["rooms"][0]["my_role"] == "owner"
+    invite_and_accept(o, a, rid)
+    invite_and_accept(o, m, rid)
+    assert o.patch(f"/api/rooms/{rid}/members/{a.pid}", json={"role": "admin"}).status_code == 200
+    room = m.get(f"/api/rooms/{rid}").json()["room"]
+    assert [x["role"] for x in room["members"]] == ["owner", "admin", "member"]
+    assert "pending_invitations" not in room                       # 一般成員看不到待回覆邀請
+    assert m.post(f"/api/rooms/{rid}/messages", json={"content": "大家好"}).status_code == 200
+    msgs = o.get(f"/api/rooms/{rid}/messages").json()["messages"]
+    assert msgs[-1]["content"] == "大家好" and msgs[-1]["sender"]["public_id"] == m.pid
+    assert any(x["kind"] == "system" and "加入了聊天室" in x["content"] for x in msgs)
+    # 外人：看不到、不能發言、不能邀請（一律 404，不透露聊天室存在）
+    assert x.get(f"/api/rooms/{rid}").status_code == 404
+    assert x.get(f"/api/rooms/{rid}/messages").status_code == 404
+    assert x.post(f"/api/rooms/{rid}/messages", json={"content": "hi"}).status_code == 404
+    assert x.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).status_code == 404
+    assert x.get("/api/rooms/../rooms").status_code in (404, 405, 200)
+    # 一般成員不能邀請、不能改名、不能移除人
+    assert m.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).status_code == 403
+    assert m.patch(f"/api/rooms/{rid}", json={"name": "改"}).status_code == 403
+    assert m.delete(f"/api/rooms/{rid}/members/{a.pid}").status_code == 403
+    # 管理員不能移除建立者或其他管理員，可以移除一般成員
+    assert a.delete(f"/api/rooms/{rid}/members/{o.pid}").status_code == 403
+    assert a.patch(f"/api/rooms/{rid}/members/{m.pid}", json={"role": "admin"}).status_code == 403   # 只有建立者能設管理員
+    assert a.delete(f"/api/rooms/{rid}/members/{m.pid}").status_code == 200
+    assert m.get(f"/api/rooms/{rid}").status_code == 404
+    assert any(n["kind"] == "removed" for n in m.get("/api/notifications").json()["notifications"])
+
+
+def test_invitation_states(users):
+    o, x = users["rowner"], users["rout"]
+    rid = make_room(o, "邀請測試")
+    inv = o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).json()["invitation"]
+    assert inv["status"] == "pending"
+    assert o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).status_code == 409    # 重複邀請
+    assert o.post(f"/api/rooms/{rid}/invitations", json={"public_id": o.pid}).status_code == 400    # 邀請自己
+    assert o.post(f"/api/rooms/{rid}/invitations", json={"public_id": "no_such_id"}).status_code == 404
+    assert x.get("/api/invitations").json()["incoming"][0]["id"] == inv["id"]
+    # 別人不能替被邀請者接受；邀請者不能自己接受
+    assert o.post(f"/api/invitations/{inv['id']}/accept").status_code == 404
+    # 取消 → 不能再接受
+    assert o.post(f"/api/invitations/{inv['id']}/cancel").status_code == 200
+    assert x.post(f"/api/invitations/{inv['id']}/accept").status_code == 409
+    # 拒絕 → 24 小時內不能再邀請
+    inv2 = o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).json()["invitation"]
+    assert x.post(f"/api/invitations/{inv2['id']}/reject").status_code == 200
+    assert x.post(f"/api/invitations/{inv2['id']}/accept").status_code == 409
+    assert o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).status_code == 429
+    # 過期：把到期時間改到過去
+    con = sqlite3.connect(db.DB_PATH)
+    con.execute("UPDATE invitations SET responded_at = responded_at - 90000 WHERE id = ?", (inv2["id"],)); con.commit()
+    inv3 = o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).json()["invitation"]
+    con.execute("UPDATE invitations SET expires_at = 1 WHERE id = ?", (inv3["id"],)); con.commit()
+    assert x.post(f"/api/invitations/{inv3['id']}/accept").status_code == 409
+    st = con.execute("SELECT status FROM invitations WHERE id = ?", (inv3["id"],)).fetchone()[0]
+    assert st == "expired"
+    assert x.get(f"/api/rooms/{rid}").status_code == 404
+
+
+def test_rate_limits_and_validation(users):
+    s = users["rspam"]
+    rid = make_room(s, "限制測試")
+    assert s.post("/api/rooms", json={"name": ""}).status_code == 400
+    assert s.post("/api/rooms", json={"name": "x" * 41}).status_code == 400
+    assert s.post(f"/api/rooms/{rid}/messages", json={"content": "   "}).status_code == 400
+    assert s.post(f"/api/rooms/{rid}/messages", json={"content": "x" * 4001}).status_code == 400
+    codes = [s.post(f"/api/rooms/{rid}/messages", json={"content": f"m{i}"}).status_code for i in range(31)]
+    assert codes[:30] == [200] * 30 and codes[30] == 429
+    codes = [s.post(f"/api/rooms/{rid}/invitations", json={"public_id": "nobody_" + str(i)}).status_code for i in range(21)]
+    assert codes[20] == 429
+    # 沒帶 CSRF
+    h = dict(s.c.headers); h.pop("x-csrf-token", None)
+    assert s.c.post(f"/api/rooms/{rid}/messages", json={"content": "hi"}, headers={"X-CSRF-Token": ""}).status_code == 403
+
+
+def test_owner_leave_transfers(users):
+    o, a = users["rowner"], users["radmin"]
+    rid = make_room(o, "交接測試")
+    invite_and_accept(o, a, rid)
+    assert o.post(f"/api/rooms/{rid}/leave").status_code == 200
+    room = a.get(f"/api/rooms/{rid}").json()["room"]
+    assert room["my_role"] == "owner" and len(room["members"]) == 1
+    assert a.post(f"/api/rooms/{rid}/leave").status_code == 200       # 最後一人離開 → 聊天室刪除
+    con = sqlite3.connect(db.DB_PATH)
+    assert con.execute("SELECT COUNT(*) FROM rooms WHERE id = ?", (rid,)).fetchone()[0] == 0
+
+
+def wsh(u, origin=ORIGIN):
+    # TestClient 的 WebSocket 不會自動帶 Secure Cookie，手動帶上（瀏覽器會自動帶）
+    return {"Origin": origin, "Cookie": "nx_session=" + u.c.cookies["nx_session"]}
+
+
+def recv_until(ws, typ, n=10, text=None):
+    for _ in range(n):
+        ev = ws.receive_json()
+        if ev.get("type") == typ and (text is None or ev.get("message", {}).get("content") == text):
+            return ev
+    raise AssertionError(f"沒收到 {typ}")
+
+
+def test_realtime_push(users):
+    o, x = users["rowner"], users["rout"]
+    with pytest.raises(Exception):     # 錯誤來源不能連
+        with x.c.websocket_connect("/api/ws", headers=wsh(x, "https://evil.example")) as w:
+            w.receive_json()
+    with pytest.raises(Exception):     # 沒登入不能連
+        with x.c.websocket_connect("/api/ws", headers={"Origin": ORIGIN}) as w:
+            w.receive_json()
+    rid = make_room(o, "即時測試")
+    with x.c.websocket_connect("/api/ws", headers=wsh(x)) as wx, o.c.websocket_connect("/api/ws", headers=wsh(o)) as wo:
+        assert wx.receive_json()["type"] == "hello" and wo.receive_json()["type"] == "hello"
+        sec.LIMITER.hits.clear()
+        inv = o.post(f"/api/rooms/{rid}/invitations", json={"public_id": x.pid}).json()["invitation"]
+        assert recv_until(wx, "invitation.new")["invitation"]["id"] == inv["id"]
+        x.post(f"/api/invitations/{inv['id']}/accept")
+        assert "加入了聊天室" in recv_until(wo, "message.new")["message"]["content"]
+        o.post(f"/api/rooms/{rid}/messages", json={"content": "即時訊息"})
+        assert recv_until(wx, "message.new", text="即時訊息")["message"]["content"] == "即時訊息"
+        # 登出後，這個 Session 的即時連線會被關掉
+        x.post("/api/auth/logout")
+        with pytest.raises(Exception):
+            recv_until(wx, "never", n=5)
