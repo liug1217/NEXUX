@@ -206,6 +206,74 @@
   .preview-bar button { font: inherit; font-size: 12px; border: 1px solid #c8c8cc; background: #fff; border-radius: 5px; padding: 1px 8px; cursor: pointer; }
   .preview iframe { width: 100%; height: 360px; border: 0; display: block; background: #fff; }
 
+  /* ---------- 介面升級：模型選單、首頁、訊息標頭 ---------- */
+  .mp { position: relative; }
+  .mp-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 10px; border-radius: 10px; cursor: pointer;
+            font-weight: 700; font-size: 15.5px; color: var(--ink); }
+  .mp-btn:hover { background: var(--hover); }
+  .mp-btn .sub { font-weight: 500; color: var(--muted); font-size: 13.5px; }
+  .mp-btn svg { color: var(--faint); }
+  .mp-menu { position: absolute; top: calc(100% + 6px); left: 0; width: 330px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+             box-shadow: var(--shadow); padding: 6px; display: none; z-index: 40; }
+  .mp-menu.open { display: block; animation: pop .14s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+  .mp-item { display: flex; gap: 11px; align-items: flex-start; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 10px; cursor: pointer; color: var(--ink); }
+  .mp-item:hover { background: var(--hover); }
+  .mp-item .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff; }
+  .mp-item .tx { flex: 1; min-width: 0; }
+  .mp-item .nm { font-weight: 650; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .mp-item .ds { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .mp-item .ck { color: var(--accent); visibility: hidden; margin-top: 6px; }
+  .mp-item.on .ck { visibility: visible; }
+  .mp-sep { height: 1px; background: var(--line); margin: 5px 8px; }
+  .st { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 0 7px; line-height: 17px; }
+  .st.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .st.wait { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .ic-auto { background: linear-gradient(135deg, #3b5bdb, #22b8cf); }
+  .ic-general { background: linear-gradient(135deg, #7048e8, #da77f2); }
+  .ic-code { background: linear-gradient(135deg, #0ca678, #3bc9db); }
+  .ic-nexux1 { background: linear-gradient(135deg, #495057, #868e96); }
+  .topbar .title { position: absolute; left: 50%; transform: translateX(-50%); max-width: 36vw; color: var(--muted); font-weight: 500; font-size: 14px; }
+  .topbar .new-btn { display: none; }
+  body.side-closed .topbar .new-btn { display: inline-flex; }
+  .hero h1 { font-size: 34px; background: linear-gradient(90deg, var(--ink), color-mix(in srgb, var(--accent) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero-models { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: -10px 0 8px; }
+  .hm { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 4px 11px 4px 5px; border-radius: 999px; border: 1px solid var(--line);
+        background: var(--panel); color: var(--muted); cursor: pointer; }
+  .hm:hover { border-color: var(--accent); color: var(--ink); }
+  .hm.on { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
+  .hm .ic { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; }
+  .card { display: flex; gap: 11px; align-items: flex-start; }
+  .card .ci { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--hover); color: var(--accent); }
+  .card .k .to { margin-left: auto; font-weight: 600; color: var(--faint); font-size: 11px; }
+  .card > div:last-child { flex: 1; min-width: 0; }
+  .who { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 3px 0 4px; }
+  .who .tag { font-weight: 600; font-size: 11px; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+  .who .fb { font-weight: 500; color: var(--warn); font-size: 11.5px; }
+  .turn { animation: rise .22s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .conv .pin { color: var(--accent); flex: none; }
+  .models-mini { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+  .models-mini div { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .models-mini .dot { width: 6px; height: 6px; }
+  .keys { display: grid; grid-template-columns: 1fr auto; gap: 9px 18px; font-size: 14px; }
+  .keys kbd { font-size: 12px; padding: 1px 6px; }
+  @media (max-width: 860px) { .topbar .title { display: none; } .mp-menu { width: min(330px, 92vw); } .hero h1 { font-size: 27px; } }
+
+  .qm-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink); border: 1px solid var(--line);
+             border-radius: 999px; padding: 3px 9px 3px 4px; cursor: pointer; background: none; white-space: nowrap; }
+  .qm-chip:hover { background: var(--hover); }
+  .qm-chip .ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+  .qm-chip .chev { color: var(--faint); }
+  .qm-menu { position: absolute; left: 10px; bottom: calc(100% + 6px); width: 330px; max-width: calc(100vw - 30px); background: var(--panel); border: 1px solid var(--line);
+             border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: none; z-index: 31; }
+  .qm-menu.open { display: block; animation: pop .14s ease-out; }
+  .qm-menu .hd { font-size: 12px; color: var(--faint); font-weight: 700; padding: 4px 10px 2px; }
+  .mp-btn, .mp-btn span { white-space: nowrap; }
+  .who { flex-wrap: wrap; row-gap: 2px; }
+  .chip-set { white-space: nowrap; }
+  @media (max-width: 860px) { .topbar .badge { display: none; } .mp-btn { font-size: 15px; padding: 6px 6px; } #quickLen, #charHint { display: none; } }
+
   /* ---------- 資料夾工作區 ---------- */
   .composer { position: relative; }
   .ws-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
@@ -302,16 +370,24 @@
 <main>
   <div class="topbar">
     <button class="icon-btn" id="openSide" title="展開側邊欄"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+    <button class="icon-btn new-btn" id="newChatTop" title="新對話（Ctrl+Shift+O）"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    <div class="mp" id="mp">
+      <button class="mp-btn" id="mpBtn" aria-haspopup="menu"><span id="mpName">NEXUX-1</span><span class="sub" id="mpSub">自動</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="mp-menu" id="mpMenu" role="menu"></div>
+    </div>
     <span class="title" id="convTitle"></span>
     <span class="spacer"></span>
     <span class="badge" id="modelBadge">本機模型</span>
+    <button class="icon-btn" id="keysBtn" title="鍵盤快捷鍵（Ctrl+/）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
     <button class="icon-btn" id="exportBtn" title="匯出這段對話（Markdown）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
   </div>
   <div class="scroller" id="scroller">
     <div class="hero" id="hero">
       <div class="logo" id="heroLogo"></div>
       <h1 id="greet">今天想做什麼？</h1>
-      <p>從零訓練的自有模型・擅長程式碼・所有回答都在你的電腦上產生</p>
+      <p>NEXUXAI 從零訓練的自有模型・一般對話交給 General、程式交給 Code・回答都在 NEXUXAI 的主機上產生</p>
+      <div class="hero-models" id="heroModels"></div>
       <div class="cards" id="cards"></div>
     </div>
     <div class="thread" id="thread"></div>
@@ -323,6 +399,7 @@
       <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
       <div class="row">
         <button class="icon-btn ws-btn" id="wsBtn" title="資料夾工作區" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+        <button class="qm-chip" id="qmChip" title="選擇模型（自動分派 / General / Code）" aria-haspopup="menu"></button>
         <span class="ws-chip" id="wsChip" title="已連接的資料夾（點一下開啟檔案）"><span class="n" id="wsName"></span><button class="x" id="wsUnlink" title="解除連接"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
         <button class="chip-set" id="quickTemp" title="點一下切換：精準 / 平衡 / 創意"></button>
         <button class="chip-set" id="quickLen" title="點一下切換回答長度"></button>
@@ -330,6 +407,7 @@
         <span class="spacer"></span>
         <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
+      <div class="qm-menu" id="qmMenu" role="menu"></div>
       <div class="ws-menu" id="wsMenu" role="menu">
         <button data-w="pick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>選擇資料夾…</button>
         <button data-w="browse" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>瀏覽與編輯檔案</button>
@@ -377,6 +455,21 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="keysBg">
+  <div class="modal" style="width:min(440px,100%)">
+    <header><h2>鍵盤快捷鍵</h2><button class="icon-btn" id="keysClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="pane on"><div class="keys">
+      <span>送出訊息</span><span><kbd>Enter</kbd></span>
+      <span>換行</span><span><kbd>Shift</kbd> + <kbd>Enter</kbd></span>
+      <span>新對話</span><span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></span>
+      <span>搜尋對話</span><span><kbd>Ctrl</kbd> + <kbd>K</kbd></span>
+      <span>切換模型</span><span><kbd>Ctrl</kbd> + <kbd>M</kbd></span>
+      <span>停止產生／關閉視窗</span><span><kbd>Esc</kbd></span>
+      <span>顯示這個說明</span><span><kbd>Ctrl</kbd> + <kbd>/</kbd></span>
+    </div></div>
+  </div>
+</div>
 
 <!-- 資料夾工作區 -->
 <div class="modal-bg" id="wsBg">
@@ -427,23 +520,32 @@ const ICON = {
   down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 14V3h3v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/></svg>',
   edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>',
   pen: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 3h6l-1 6 4 3v2H6v-2l4-3z"/></svg>',
   trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
   send: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
   stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
 };
 
+const CI = {
+  code: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>',
+  web: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>',
+  idea: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
+  chat: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  db: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  book: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>',
+};
 const SUGGEST = [
-  ["程式", "用 Python 寫一個函式，判斷一個整數是不是質數"],
-  ["網頁", "做一個藍色主題的計數器網頁，有加一、減一和歸零按鈕"],
-  ["知識", "為什麼天空是藍色的？"],
-  ["聊天", "我今天好累"],
-  ["SQL", "資料表 students(name TEXT, class TEXT, score INTEGER)，請寫 SQL：找出分數大於 80 的學生"],
-  ["觀念", "什麼是遞迴？"],
+  ["程式", "code", "Code", "用 Python 寫一個函式，判斷一個整數是不是質數"],
+  ["網頁", "web", "Code", "做一個藍色主題的計數器網頁，有加一、減一和歸零按鈕"],
+  ["知識", "idea", "General", "為什麼天空是藍色的？"],
+  ["聊天", "chat", "General", "我今天好累"],
+  ["SQL", "db", "Code", "資料表 students(name TEXT, class TEXT, score INTEGER)，請寫 SQL：找出分數大於 80 的學生"],
+  ["觀念", "book", "Code", "什麼是遞迴？"],
 ];
-$("cards").innerHTML = SUGGEST.map(([k, q]) => `<div class="card" data-q="${esc(q)}"><div class="k">${k}</div><div class="q">${esc(q)}</div></div>`).join("");
+$("cards").innerHTML = SUGGEST.map(([k, ic, to, q]) => `<div class="card" data-q="${esc(q)}"><div class="ci">${CI[ic]}</div><div><div class="k">${k}<span class="to">→ ${to}</span></div><div class="q">${esc(q)}</div></div></div>`).join("");
 
 /* ================= 設定與儲存 ================= */
-const DEF = { temp: 0.3, topP: 0.9, topK: 40, max: 400, ctx: "1", theme: "auto", font: "15.5px", type: "1", side: "1" };
+const DEF = { temp: 0.3, topP: 0.9, topK: 40, max: 400, ctx: "1", theme: "auto", font: "15.5px", type: "1", side: "1", model: "auto" };
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("nx.settings") || "{}"));
 const saveS = () => localStorage.setItem("nx.settings", JSON.stringify(S));
 let convs = JSON.parse(localStorage.getItem("nx.convs") || "[]");   // [{id,title,created,updated,messages:[{role,content,meta,fb}]}]
@@ -659,15 +761,15 @@ function groupOf(ts) {
 function renderList() {
   const q = $("search").value.trim().toLowerCase();
   const list = convs.filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)))
-                    .sort((a, b) => b.updated - a.updated);
+                    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated);
   const box = $("convList");
   if (!list.length) { box.innerHTML = `<div class="side-empty">${q ? "找不到符合的對話" : "還沒有對話，開始問第一個問題吧"}</div>`; return; }
   let html = "", lastG = "";
   for (const c of list) {
-    const g = groupOf(c.updated);
+    const g = c.pinned ? "釘選" : groupOf(c.updated);
     if (g !== lastG) { html += `<div class="conv-group">${g}</div>`; lastG = g; }
-    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}"><span class="t">${esc(c.title)}</span>
-      <span class="acts"><button class="icon-btn" data-a="rename" title="重新命名">${ICON.pen}</button><button class="icon-btn" data-a="del" title="刪除">${ICON.trash}</button></span></div>`;
+    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}">${c.pinned ? `<span class="pin">${ICON.pin}</span>` : ""}<span class="t">${esc(c.title)}</span>
+      <span class="acts"><button class="icon-btn" data-a="pin" title="${c.pinned ? "取消釘選" : "釘選"}">${ICON.pin}</button><button class="icon-btn" data-a="rename" title="重新命名">${ICON.pen}</button><button class="icon-btn" data-a="del" title="刪除">${ICON.trash}</button></span></div>`;
   }
   box.innerHTML = html;
 }
@@ -681,6 +783,7 @@ $("convList").addEventListener("click", (e) => {
     if (curId === id) curId = null;
     saveC(); renderList(); renderThread(); return;
   }
+  if (a === "pin") { c.pinned = !c.pinned; saveC(); renderList(); toast(c.pinned ? "已釘選" : "已取消釘選"); return; }
   if (a === "rename") {
     const t = row.querySelector(".t"); const inp = document.createElement("input"); inp.value = c.title; t.replaceWith(inp); inp.focus(); inp.select();
     const done = () => { c.title = inp.value.trim() || c.title; saveC(); renderList(); renderThread(); };
@@ -697,7 +800,7 @@ function fmtMeta(meta) { return meta ? `${meta.sec.toFixed(1)} 秒・${meta.char
 function aiTurn(msg, idx, isLast) {
   const t = document.createElement("div");
   t.className = "turn ai" + (isLast ? " last" : "");
-  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body"><div class="content"></div>
+  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body">${whoHTML(msg)}<div class="content"></div>
     <div class="msg-acts">
       <button class="icon-btn" data-a="copy" title="複製">${ICON.copy}</button>
       <button class="icon-btn" data-a="regen" title="重新生成">${ICON.redo}</button>
@@ -759,6 +862,67 @@ $("thread").addEventListener("click", async (e) => {
   }
 });
 
+/* ================= 模型系統：選單、自動分派 ================= */
+const MODELS = {
+  auto: { name: "NEXUX-1", sub: "自動", desc: "依問題內容自動交給 General 或 Code", ic: "auto" },
+  general: { name: "NEXUX-1 General", sub: "General", desc: "一般聊天、知識問答、分析與推理", ic: "general" },
+  code: { name: "NEXUX-1 Code", sub: "Code", desc: "程式生成、理解、除錯與技術問題", ic: "code" },
+  nexux1: { name: "NEXUX-1", sub: "第一版", desc: "第一版混合模型（一般＋程式一起訓練）", ic: "nexux1" },
+};
+const MI = {
+  auto: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+  general: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  code: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>',
+  nexux1: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 19V5l14 14V5"/></svg>',
+};
+let SERVER_MODELS = null;   // 伺服器回報的模型清單（null = 還沒連線）
+const isLoaded = (k) => k === "auto" || !!SERVER_MODELS?.find((m) => m.key === k && m.loaded) || (!SERVER_MODELS && k === "nexux1");
+// 自動分派：有程式碼、程式關鍵字、報錯訊息或附了程式檔 → Code；其他 → General
+const CODE_RE = /```|\b(python|javascript|typescript|java|c\+\+|c#|golang|rust|php|ruby|sql|html|css|json|regex|api|bug|debug|error|exception|traceback|function|class|def|import|return|console\.log|npm|pip|git|linux|bash|docker|react|vue|node|django|flask|list|tuple|dict|array|string|int|float|bool|boolean|null|undefined|lambda|async|await|stack|queue)\b|\w*(Error|Exception)\b|程式|函式|函數|變數|迴圈|陣列|串列|字典|演算法|資料結構|編譯|語法|除錯|報錯|錯誤訊息|網頁|前端|後端|資料庫|資料表|伺服器|寫一個.*(程式|函式|網頁)|遞迴|物件導向|\b[a-z_]\w*\([^)\n]*\)|=>|;\s*$/im;
+const CODE_FILE = /\.(py|js|mjs|ts|tsx|jsx|html?|css|scss|java|c|h|cpp|go|rs|rb|php|sql|sh|bat|ps1|json|ya?ml|toml|vue|svelte)$/i;
+function routeModel(text, files) {
+  if (files?.some((f) => CODE_FILE.test(f))) return "code";
+  return CODE_RE.test(text || "") ? "code" : "general";
+}
+function whoHTML(msg) {
+  const k = msg.model || (msg.asked || "nexux1");
+  const m = MODELS[k] || MODELS.nexux1;
+  const asked = msg.asked && msg.asked !== k ? MODELS[msg.asked] : null;
+  if (!msg.model && !msg.asked) return "";
+  return `<div class="who">${esc(m.name)}${msg.auto ? '<span class="tag">自動分派</span>' : ""}${asked ? `<span class="fb">${esc(asked.sub)} 訓練中，暫由 ${esc(m.name)} 回答</span>` : ""}</div>`;
+}
+function renderModelUI() {
+  const cur = MODELS[S.model] || MODELS.auto;
+  $("mpName").textContent = S.model === "auto" ? "NEXUX-1" : cur.name;
+  $("mpSub").textContent = S.model === "auto" ? "自動" : S.model === "nexux1" ? "第一版" : "";
+  const item = (k) => {
+    const m = MODELS[k], ok = isLoaded(k);
+    const st = k === "auto" ? "" : `<span class="st ${ok ? "ok" : "wait"}">${ok ? "已上線" : "訓練中"}</span>`;
+    return `<button class="mp-item${S.model === k ? " on" : ""}" data-m="${k}" role="menuitemradio"><span class="ic ic-${m.ic}">${MI[k]}</span>
+      <span class="tx"><span class="nm">${esc(m.name)}${k === "auto" ? "・自動" : ""} ${st}</span><span class="ds">${esc(m.desc)}${!ok && k !== "auto" ? "；尚未上線時由第一版代答" : ""}</span></span>
+      <svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12l5 5L20 7"/></svg></button>`;
+  };
+  const menuHTML = item("auto") + '<div class="mp-sep"></div>' + item("general") + item("code") + '<div class="mp-sep"></div>' + item("nexux1");
+  $("mpMenu").innerHTML = menuHTML;
+  $("qmMenu").innerHTML = '<div class="hd">這則訊息要交給哪個模型？</div>' + menuHTML;
+  const lab = { auto: "自動分派", general: "General", code: "Code", nexux1: "第一版" }[S.model] || "自動分派";
+  $("qmChip").innerHTML = `<span class="ic ic-${(MODELS[S.model] || MODELS.auto).ic}">${MI[S.model] ? MI[S.model].replace(/15/g, "12") : MI.auto.replace(/15/g, "12")}</span><span>${lab}</span>` +
+    `<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m18 15-6-6-6 6"/></svg>`;
+  $("heroModels").innerHTML = ["auto", "general", "code"].map((k) => `<span class="hm${S.model === k ? " on" : ""}" data-m="${k}" title="${esc(MODELS[k].desc)}"><span class="ic ic-${MODELS[k].ic}">${MI[k].replace(/15/g, "12")}</span>${k === "auto" ? "自動分派" : esc(MODELS[k].sub)}${k !== "auto" && !isLoaded(k) ? "・訓練中" : ""}</span>`).join("");
+}
+function setModel(k) { S.model = k; saveS(); renderModelUI(); $("mpMenu").classList.remove("open"); $("qmMenu").classList.remove("open"); toast(`已切換：${MODELS[k].name}${k === "auto" ? "（自動分派）" : ""}`); }
+$("mpBtn").onclick = (e) => { e.stopPropagation(); $("mpMenu").classList.toggle("open"); };
+$("mpMenu").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setModel(b.dataset.m); };
+$("qmMenu").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { setModel(b.dataset.m); input.focus(); } };
+$("qmChip").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); $("qmMenu").classList.toggle("open"); };
+$("heroModels").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setModel(b.dataset.m); };
+document.addEventListener("click", (e) => { if (!$("mp").contains(e.target)) $("mpMenu").classList.remove("open");
+  if (!$("qmMenu").contains(e.target) && !$("qmChip").contains(e.target)) $("qmMenu").classList.remove("open"); });
+$("newChatTop").onclick = () => newChat();
+$("keysBtn").onclick = () => $("keysBg").classList.add("open");
+$("keysClose").onclick = () => $("keysBg").classList.remove("open");
+$("keysBg").onclick = (e) => { if (e.target === $("keysBg")) $("keysBg").classList.remove("open"); };
+
 /* ================= 送出與生成 ================= */
 let busy = false, ctrl = null;
 const input = $("input"), sendBtn = $("send");
@@ -796,7 +960,9 @@ async function generate() {
   th.querySelectorAll(".turn.last").forEach((x) => x.classList.remove("last"));
   const t = document.createElement("div");
   t.className = "turn ai last";
-  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body"><div class="content"><div class="thinking"><i></i><i></i><i></i></div></div></div>`;
+  const lastU = c.messages[c.messages.length - 1];
+  const target = S.model === "auto" ? routeModel(lastU.content, lastU.files) : S.model;
+  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body">${whoHTML({ model: target, auto: S.model === "auto" })}<div class="content"><div class="thinking"><i></i><i></i><i></i></div></div></div>`;
   th.appendChild(t); scrollBottom(true);
   const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m) => !m.error).map(({ role, content }) => ({ role, content }));
   try { await WS.augment(hist, c.messages[c.messages.length - 1]); } catch (e) { toast("讀取工作區檔案失敗：" + e.message); }
@@ -805,11 +971,12 @@ async function generate() {
   let msg;
   try {
     const r = await fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
-      body: JSON.stringify({ history: hist, temperature: +S.temp, top_p: +S.topP, top_k: +S.topK, max_new_tokens: +S.max }) });
+      body: JSON.stringify({ history: hist, model: target, temperature: +S.temp, top_p: +S.topP, top_k: +S.topK, max_new_tokens: +S.max }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
     const reply = j.reply || "（模型沒有產生任何文字）";
-    msg = { role: "assistant", content: reply, meta: { sec: (performance.now() - t0) / 1000, chars: reply.length } };
+    msg = { role: "assistant", content: reply, meta: { sec: (performance.now() - t0) / 1000, chars: reply.length },
+            model: j.model || "nexux1", asked: target, auto: S.model === "auto" };
     if (S.type === "1") await typeOut(t.querySelector(".content"), reply);
   } catch (err) {
     const aborted = err.name === "AbortError";
@@ -859,8 +1026,12 @@ $("exportBtn").onclick = () => {
   download(`${c.title.slice(0, 20)}.md`, md, "text/markdown");
 };
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && ["keysBg", "mpMenu", "qmMenu"].some((id) => $(id).classList.contains("open"))) { ["keysBg", "mpMenu", "qmMenu"].forEach((id) => $(id).classList.remove("open")); return; }
   if (e.key === "Escape") { if ($("wsConfirmBg").classList.contains("open")) WS.confirmClose(false); else if ($("wsBg").classList.contains("open")) WS.closePanel(); else if ($("wsMenu").classList.contains("open")) WS.menu(false); else if ($("modalBg").classList.contains("open")) closeSettings(); else if (busy) stop(); }
   if (e.ctrlKey && e.shiftKey && (e.key === "O" || e.key === "o")) { e.preventDefault(); newChat(); }
+  if (e.ctrlKey && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); if (document.body.classList.contains("side-closed")) openSide(); $("search").focus(); }
+  if (e.ctrlKey && (e.key === "m" || e.key === "M")) { e.preventDefault(); $("qmMenu").classList.toggle("open"); }
+  if (e.ctrlKey && e.key === "/") { e.preventDefault(); $("keysBg").classList.toggle("open"); }
 });
 
 /* ================= 設定視窗 ================= */
@@ -903,6 +1074,8 @@ $("wipeAll").onclick = () => { if (!confirm("確定刪除所有對話？這個�
 async function loadInfo() {
   try {
     const i = await (await fetch(API + "/api/info")).json();
+    SERVER_MODELS = i.models || [{ key: "nexux1", loaded: true }];
+    renderModelUI();
     $("dot").className = "dot on";
     $("m1").textContent = `${BRAND} ${(i.params_M).toFixed ? i.params_M.toFixed(1) : i.params_M}M`;
     $("m2").textContent = `第 ${i.step} 步・${i.device.toUpperCase()}・上下文 ${i.block_size}`;
@@ -910,7 +1083,9 @@ async function loadInfo() {
     const ck = (i.ckpt || "").split(/[\\/]/).slice(-2).join("/");
     $("aboutKv").innerHTML = `<span>狀態</span><span>已連線</span><span>參數量</span><span>${i.params_M} M</span><span>訓練步數</span><span>${i.step}</span>
       <span>上下文長度</span><span>${i.block_size} tokens</span><span>詞彙表</span><span>${i.vocab_size}</span><span>驗證損失</span><span>${(+i.best_val).toFixed(3)}</span>
-      <span>運算裝置</span><span>${i.device}</span><span>模型檔</span><span>${esc(ck)}</span>`;
+      <span>運算裝置</span><span>${i.device}</span><span>模型檔</span><span>${esc(ck)}</span>` +
+      SERVER_MODELS.map((m) => `<span>${esc(m.name || m.key)}</span><span>${m.loaded ? `已上線・第 ${m.step} 步・${m.params_M}M` : "訓練中，尚未上線"}</span>`).join("");
+    $("m2").insertAdjacentHTML("afterend", `<div class="models-mini">${SERVER_MODELS.filter((m) => m.key !== "nexux1").map((m) => `<div><span class="dot ${m.loaded ? "on" : "off"}"></span>${esc((m.name || m.key).replace("NEXUX-1 ", ""))}：${m.loaded ? "已上線" : "訓練中"}</div>`).join("")}</div>`);
   } catch {
     $("dot").className = "dot off";
     $("m1").textContent = "未連線";
@@ -1220,7 +1395,7 @@ const WS = (() => {
     renderAttached();
     const c = typeof cur === "function" && cur(); if (c) renderThread();
   }
-  $("wsBtn").onclick = (e) => { e.stopPropagation(); menu(); };
+  $("wsBtn").onclick = (e) => { e.stopPropagation(); $("qmMenu").classList.remove("open"); menu(); };
   $m.onclick = (e) => {
     const b = e.target.closest("button[data-w]"); if (!b || b.disabled) return;
     const w = b.dataset.w;
@@ -1248,7 +1423,7 @@ const WS = (() => {
 const h = new Date().getHours();
 $("greet").textContent = h < 5 ? "夜深了，還在努力嗎？" : h < 11 ? "早安，今天想做什麼？" : h < 14 ? "午安，需要什麼幫忙？" : h < 18 ? "午後好，今天想做什麼？" : "晚上好，想聊什麼？";
 input.placeholder = innerWidth <= 860 ? `傳訊息給 ${BRAND}…` : `傳訊息給 ${BRAND}…（Enter 送出，Shift+Enter 換行）`;
-applyLook(); syncSettingsUI(); renderList(); renderThread(); updateSend(); loadInfo();
+applyLook(); syncSettingsUI(); renderModelUI(); renderList(); renderThread(); updateSend(); loadInfo();
 addEventListener("resize", applyLook);
 </script>
 </body>

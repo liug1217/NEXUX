@@ -1,5 +1,8 @@
-"""本機網頁聊天伺服器（只用 Python 標準函式庫，不連任何雲端 API）。
-python scripts/serve.py --ckpt runs/small_v1/ckpt_best.pt
+"""本機網頁聊天伺服器（只用 Python 標準函式庫，不連任何雲端 API）。可同時載入多個模型，網頁依 model 參數選擇。
+
+python scripts/serve.py                      # 自動載入找得到的模型（NEXUX-1、General、Code）
+python scripts/serve.py --ckpt runs/x.pt     # 只載入指定的一個（舊用法）
+python scripts/serve.py --model general=runs/nexux-1-general/ownllm_infer.pt --model code=...
 然後用瀏覽器開 http://127.0.0.1:8790"""
 import _bootstrap  # noqa: F401
 import argparse
@@ -12,11 +15,37 @@ from ownllm.checkpoint import load_for_inference
 from ownllm.generate import chat_reply
 from ownllm.utils import get_device
 
-HTML = Path(__file__).resolve().parent.parent / "NEXUX.html"
+ROOT = Path(__file__).resolve().parent.parent
+HTML = ROOT / "NEXUX.html"
+# 模型代號 → (顯示名稱, 用途, 預設檔案候選)
+CATALOG = {
+    "nexux1": ("NEXUX-1", "第一版通用模型（一般對話＋程式混合訓練）",
+               ["runs/nexux1/ownllm_infer.pt", "runs/mix_small_v2/ckpt_best.pt", "runs/code_small_v1/ckpt_best.pt", "runs/small_v1/ckpt_last.pt"]),
+    "general": ("NEXUX-1 General", "一般聊天、知識問答、分析與推理", ["runs/nexux-1-general/ownllm_infer.pt"]),
+    "code": ("NEXUX-1 Code", "程式生成、理解、除錯與技術問題", ["runs/nexux-1-code/ownllm_infer.pt"]),
+}
 
 
-def make_handler(model, tok, info):
+def load_models(pairs, device):
+    models, infos = {}, []
+    for key, path in pairs:
+        name, desc, _ = CATALOG.get(key, (key, "", []))
+        if not path:
+            infos.append({"key": key, "name": name, "desc": desc, "loaded": False})
+            continue
+        model, tok, cfg, st = load_for_inference(path, device)
+        models[key] = (model, tok)
+        infos.append({"key": key, "name": name, "desc": desc, "loaded": True, "ckpt": str(path), "step": st["step"],
+                      "params_M": round(model.num_params() / 1e6, 2), "block_size": cfg.model.block_size,
+                      "vocab_size": tok.vocab_size, "best_val": st.get("best_val"), "device": str(device)})
+        print(f"已載入 {name}：{path}（第 {st['step']} 步）")
+    return models, infos
+
+
+def make_handler(models, infos, default):
     lock = threading.Lock()
+    base = next(i for i in infos if i["key"] == default)
+    info = dict(base, models=infos, default=default)   # 保留舊欄位（單一模型時的格式），另外列出全部模型
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, body: bytes, ctype: str):
@@ -52,6 +81,9 @@ def make_handler(model, tok, info):
                 history = [m for m in req["history"] if m.get("role") in ("user", "assistant") and m.get("content")]
                 if not history or history[-1]["role"] != "user":
                     return self._json(400, {"error": "最後一則必須是使用者訊息"})
+                want = req.get("model") or default
+                key = want if want in models else default        # 要求的模型還沒載入 → 用預設模型，並在回應中註明
+                model, tok = models[key]
                 kw = dict(
                     temperature=float(req.get("temperature", 0.7)),
                     top_k=int(req.get("top_k", 40)),
@@ -60,7 +92,7 @@ def make_handler(model, tok, info):
                 )
                 with lock:   # GPU 一次只處理一個請求
                     reply = chat_reply(model, tok, history, **kw)
-                self._json(200, {"reply": reply})
+                self._json(200, {"reply": reply, "model": key, "requested": want, "fallback": key != want})
             except Exception as e:  # noqa: BLE001
                 self._json(500, {"error": f"{type(e).__name__}: {e}"})
 
@@ -72,25 +104,24 @@ def make_handler(model, tok, info):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default=None, help="不指定時依序找 nexux1、mix_small_v2、code_small_v1、small_v1")
+    ap.add_argument("--ckpt", default=None, help="只載入這一個 checkpoint（當作 NEXUX-1）")
+    ap.add_argument("--model", action="append", default=[], help="代號=檔案，例如 general=runs/nexux-1-general/ownllm_infer.pt")
     ap.add_argument("--port", type=int, default=8790)
     ap.add_argument("--device", default="auto")
     a = ap.parse_args()
-    if a.ckpt is None:
-        root = Path(__file__).resolve().parent.parent / "runs"
-        for cand in ("nexux1/ownllm_infer.pt", "mix_small_v2/ckpt_best.pt", "code_small_v1/ckpt_best.pt", "small_v1/ckpt_last.pt"):
-            if (root / cand).exists():
-                a.ckpt = str(root / cand)
-                break
-        else:
-            raise SystemExit("找不到任何 checkpoint，請先訓練模型或用 --ckpt 指定")
+    if a.ckpt:
+        pairs = [("nexux1", a.ckpt)]
+    elif a.model:
+        pairs = [tuple(x.split("=", 1)) for x in a.model]
+    else:   # 自動：每個模型找第一個存在的檔案；找不到的標成「尚未上線」
+        pairs = [(k, next((str(ROOT / c) for c in cands if (ROOT / c).exists()), None)) for k, (_, _, cands) in CATALOG.items()]
     device = get_device(a.device)
-    model, tok, cfg, st = load_for_inference(a.ckpt, device)
-    info = {"ckpt": a.ckpt, "step": st["step"], "params_M": round(model.num_params() / 1e6, 2),
-            "device": str(device), "block_size": cfg.model.block_size, "vocab_size": tok.vocab_size,
-            "best_val": st.get("best_val")}
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(model, tok, info))
-    print(f"模型已載入：{info}")
+    models, infos = load_models(pairs, device)
+    if not models:
+        raise SystemExit("找不到任何 checkpoint，請先訓練模型或用 --ckpt 指定")
+    default = "nexux1" if "nexux1" in models else next(iter(models))
+    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(models, infos, default))
+    print(f"預設模型：{default}；可用：{list(models)}")
     print(f"請用瀏覽器開啟 http://127.0.0.1:{a.port}  （Ctrl+C 停止）")
     try:
         srv.serve_forever()
