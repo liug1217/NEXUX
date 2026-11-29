@@ -114,7 +114,7 @@ def make_handler(models, infos, default):
             self._send(204, b"", "text/plain")
 
         def do_GET(self):
-            if self.path in ("/", "/NEXUX.html", "/AI.html", "/index.html"):
+            if self.path.split("?")[0] in ("/", "/NEXUX.html", "/AI.html", "/index.html"):   # 網址可能帶 ?join=聊天室代碼
                 self._send(200, HTML.read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/api/info":
                 self._json(200, info)

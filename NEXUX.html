@@ -536,6 +536,7 @@
   .rooms-head span.t { flex: 1; }
   .rooms-head .icon-btn { padding: 5px; position: relative; }
   .badge-n { position: absolute; top: -1px; right: -2px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--ink); color: var(--panel); font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+  .badge-n[hidden], .code-box[hidden], .qr-img[hidden], .rv-sec-h[hidden] { display: none; }
   .rooms-list { overflow-y: auto; min-height: 0; }
   .room-item { display: flex; gap: 9px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
   .room-item:hover { background: var(--hover); }
@@ -606,6 +607,26 @@
     .rv-composer textarea { font-size: 16px; }
     .rv-conn .lbl { display: none; }
   }
+
+  /* ---------- 人頭選單：邀請使用者、代碼、QR ---------- */
+  .pk-tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
+  .pk-tabs button { background: none; border: 0; padding: 7px 10px; font-size: 13px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+  .pk-tabs button.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+  #pkAi { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  #pkAi[hidden], #pkHuman[hidden] { display: none; }
+  .pk-human { padding: 4px 14px 14px; overflow-y: auto; }
+  .ph-sec { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .ph-sec:last-child { border-bottom: 0; }
+  .ph-t { font-size: 13.5px; font-weight: 700; margin-bottom: 2px; }
+  .ph-d { font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+  .ph-login { padding: 18px 4px; text-align: center; font-size: 13.5px; color: var(--muted); }
+  .ph-login .btn { margin-top: 10px; }
+  .code-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .code-val { font-family: Consolas, "Cascadia Mono", monospace; font-size: 17px; font-weight: 700; letter-spacing: 2px; }
+  .code-box .mem-acts button { font-size: 12px; }
+  .qr-img { width: 168px; height: 168px; background: #fff; border-radius: 10px; padding: 6px; display: block; margin-top: 8px; }
+  .scan-modal { width: min(440px, 100%); }
+  .scan-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #000; display: block; }
 </style>
 </head>
 <body class="empty">
@@ -683,6 +704,8 @@
         <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
       <div class="party-menu" id="partyMenu">
+        <div class="pk-tabs" id="pkTabs"><button type="button" data-tab="ai" class="on">AI 成員</button><button type="button" data-tab="human">邀請使用者</button></div>
+        <div id="pkAi">
         <div class="pk-h"><div class="t">選擇 AI 成員加入對話</div>
           <input type="search" id="pkSearch" placeholder="搜尋成員（名稱或專長）" aria-label="搜尋成員">
           <div class="sub" id="pkCount"></div></div>
@@ -691,6 +714,20 @@
           <div class="r"><label><input type="checkbox" id="pkAuto"> 沒指定成員時，由系統依任務自動選擇</label></div>
           <div class="r">協作方式 <div class="seg" id="pkMode"><button data-v="parallel">平行</button><button data-v="sequential">順序交接</button><button data-v="discuss">團隊討論</button></div></div>
           <div class="acts"><button class="btn" id="pkClear">清空這次對話的成員</button><button class="btn" id="pkManage">管理團隊</button><button class="btn primary" id="pkCreate">＋ 新增成員（建立新的 AI）</button></div>
+        </div>
+        </div>
+        <div id="pkHuman" class="pk-human" hidden>
+          <div class="ph-login" id="phLogin" hidden>登入 NEXUXAI 帳號後，才能邀請其他使用者一起聊天。<br><button class="btn primary" type="button" id="phLoginBtn">登入 / 註冊</button></div>
+          <div id="phMain">
+            <div class="ph-sec"><div class="ph-t">用 ID 邀請使用者</div><div class="ph-d" id="phInvDesc">會建立一個多人聊天室並邀請對方，對方接受後就能一起聊天</div>
+              <form class="rv-inv" id="phInvForm"><input id="phInvId" placeholder="對方的 NEXUXAI ID" autocapitalize="off" spellcheck="false" maxlength="20"><button class="btn primary" type="submit">邀請</button></form>
+              <div class="hint" id="phInvHint" style="margin-top:4px"></div></div>
+            <div class="ph-sec"><div class="ph-t">輸入聊天室代碼</div><div class="ph-d">對方給你的 8 碼代碼，大小寫都可以</div>
+              <form class="rv-inv" id="phJoinForm"><input id="phCode" placeholder="例如 ABCD-2345" autocapitalize="characters" spellcheck="false" maxlength="12"><button class="btn" type="submit">加入</button></form>
+              <div class="hint" id="phJoinHint" style="margin-top:4px"></div></div>
+            <div class="ph-sec"><div class="ph-t">掃描 QR Code</div><div class="ph-d">掃描對方聊天室的 QR Code 加入；也可以直接用手機相機掃，會打開加入連結</div>
+              <button class="btn" type="button" id="phScan">開啟相機掃描</button></div>
+          </div>
         </div>
       </div>
       <div class="timer-menu" id="timerMenu">
@@ -733,6 +770,9 @@
           <div class="rv-sec-h">用 ID 邀請</div>
           <form id="rvInvForm" class="rv-inv"><input id="rvInvId" placeholder="對方的 NEXUXAI ID" autocapitalize="off" spellcheck="false" maxlength="20"><button class="btn" type="submit">邀請</button></form>
           <div class="hint" id="rvInvHint" style="margin-top:4px"></div>
+          <div class="rv-sec-h">聊天室代碼</div>
+          <div class="code-box"><span class="code-val" id="rvCode"></span><div class="mem-acts"><button type="button" id="rvCodeCopy">複製連結</button><button type="button" id="rvCodeReset">重設</button></div></div>
+          <img class="qr-img" id="rvQr" alt="加入聊天室的 QR Code">
           <div id="rvPending"></div>
         </div>
         <div class="rv-sec-h">聊天室</div>
@@ -776,6 +816,14 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- 掃描 QR Code -->
+<div class="modal-bg" id="scanBg">
+  <div class="modal scan-modal" role="dialog" aria-label="掃描 QR Code">
+    <header><h2>掃描聊天室 QR Code</h2><button class="icon-btn" id="scanClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="pane on"><video class="scan-video" id="scanVideo" playsinline muted></video><div class="hint" id="scanHint" style="margin-top:8px">把 QR Code 對準畫面中央</div></div>
+  </div>
+</div>
 
 <!-- 邀請與通知 -->
 <div class="modal-bg" id="invBg">
@@ -2735,6 +2783,7 @@ const ROOMS = (() => {
     $("rvPending").innerHTML = pend.length ? `<div class="rv-sec-h" style="padding-top:10px">等待回覆</div>` + pend.map((i) => `<div class="rv-pend"><span>${E(i.invitee.username)} @${E(i.invitee.public_id)}</span><div class="mem-acts"><button data-act="cancel" data-id="${i.id}">取消</button></div></div>`).join("") : "";
     $("rvRename").hidden = cur.my_role !== "owner"; $("rvDelete").hidden = cur.my_role !== "owner";
     $("rvSide").querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => memberAct(b.dataset)));
+    document.dispatchEvent(new CustomEvent("nx:room", { detail: cur }));
   }
   async function memberAct(d) {
     const rid = encodeURIComponent(cur.id);
@@ -2887,6 +2936,132 @@ const ROOMS = (() => {
     ["invBg", "roomNameBg"].forEach((id) => $(id).classList.remove("open"));
   });
   return { open: openRoom, close: closeRoom, reload: loadRooms };
+})();
+/* ================= 人頭選單：邀請使用者、聊天室代碼、QR Code ================= */
+const HUMAN = (() => {
+  const api = (p, o) => ACCT.api(p, o);
+  const fmtCode = (c) => (c ? c.slice(0, 4) + "-" + c.slice(4) : "");
+  const joinBase = () => (/^https?:$/.test(location.protocol) && !location.hostname.endsWith(".ts.net") ? location.origin : "https://ai.nexuxai.net");
+  const joinLink = (code) => `${joinBase()}/?join=${code}`;
+  const hint = (id, t, cls = "") => { const h = $(id); h.textContent = t; h.className = "hint " + cls; };
+
+  // 分頁切換
+  $("pkTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
+    $("pkTabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    $("pkAi").hidden = b.dataset.tab !== "ai"; $("pkHuman").hidden = b.dataset.tab !== "human";
+    if (b.dataset.tab === "human") paint();
+  });
+  function paint() {
+    const u = ACCT.user;
+    $("phLogin").hidden = !!u; $("phMain").hidden = !u;
+    const c = convs.find((x) => x.id === curId);
+    $("phInvDesc").textContent = c && c.messages && c.messages.length
+      ? `會建立多人聊天室「${c.title}」並邀請對方，對方接受後就能一起聊天`
+      : "會建立一個多人聊天室並邀請對方，對方接受後就能一起聊天";
+  }
+  $("phLoginBtn").onclick = () => { $("partyMenu").classList.remove("open"); $("acctBtn").click(); };
+  ["phInvId"].forEach((id) => $(id).addEventListener("input", (e) => (e.target.value = e.target.value.toLowerCase())));
+
+  // 用 ID 邀請：建立聊天室（用這個對話的標題命名）→ 邀請 → 打開聊天室
+  $("phInvForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const id = $("phInvId").value.trim(); if (!id) return;
+    const btn = e.submitter; if (btn) btn.disabled = true; hint("phInvHint", "處理中…");
+    try {
+      const who = await api("/api/users/lookup?id=" + encodeURIComponent(id));
+      if (ACCT.user && who.public_id === ACCT.user.public_id) throw new Error("不能邀請自己");
+      const c = convs.find((x) => x.id === curId);
+      const name = ((c && c.messages && c.messages.length ? c.title : "") || `和 ${who.username} 的聊天`).slice(0, 40);
+      const room = (await api("/api/rooms", { method: "POST", json: { name } })).room;
+      await api(`/api/rooms/${encodeURIComponent(room.id)}/invitations`, { method: "POST", json: { public_id: who.public_id } });
+      hint("phInvHint", `已邀請 ${who.username}，等待對方接受`, "good"); $("phInvId").value = "";
+      $("partyMenu").classList.remove("open"); await ROOMS.reload(); ROOMS.open(room.id);
+      toast(`已建立「${name}」並邀請 ${who.username}`);
+    } catch (er) { hint("phInvHint", er.message, "bad"); }
+    finally { if (btn) btn.disabled = false; }
+  });
+
+  // 用代碼加入
+  async function join(code, silent) {
+    const d = await api("/api/rooms/join", { method: "POST", json: { code } });
+    await ROOMS.reload(); ROOMS.open(d.room.id);
+    if (!silent || !d.already) toast(d.already ? `你已經在「${d.room.name}」裡了` : `已加入「${d.room.name}」`);
+    return d;
+  }
+  $("phJoinForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const code = $("phCode").value.trim(); if (!code) return;
+    hint("phJoinHint", "加入中…");
+    try { await join(code); $("phCode").value = ""; hint("phJoinHint", ""); $("partyMenu").classList.remove("open"); }
+    catch (er) { hint("phJoinHint", er.message, "bad"); }
+  });
+
+  // 掃描 QR（瀏覽器支援 BarcodeDetector 才能在網頁內掃；不支援時請用手機相機）
+  let stream = null, scanTimer = 0;
+  function parseCode(text) {
+    try { const u = new URL(text); const c = u.searchParams.get("join"); if (c) return c; } catch {}
+    const m = String(text).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return m.length === 8 ? m : "";
+  }
+  function stopScan() { clearInterval(scanTimer); if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; $("scanBg").classList.remove("open"); }
+  $("phScan").onclick = async () => {
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+      toast("這個瀏覽器不支援網頁內掃描，請用手機相機掃 QR Code，或輸入代碼"); return;
+    }
+    let det;
+    try { det = new BarcodeDetector({ formats: ["qr_code"] }); } catch { toast("這個瀏覽器不支援 QR 掃描，請輸入代碼"); return; }
+    $("partyMenu").classList.remove("open"); $("scanBg").classList.add("open"); hint("scanHint", "正在開啟相機…");
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      const v = $("scanVideo"); v.srcObject = stream; await v.play(); hint("scanHint", "把 QR Code 對準畫面中央");
+      scanTimer = setInterval(async () => {
+        try {
+          const found = await det.detect(v); if (!found.length) return;
+          const code = parseCode(found[0].rawValue);
+          if (!code) { hint("scanHint", "這不是 NEXUXAI 聊天室的 QR Code", "bad"); return; }
+          stopScan(); await join(code);
+        } catch (er) { if (er && er.message) { stopScan(); toast(er.message); } }
+      }, 350);
+    } catch { stopScan(); toast("無法使用相機：請允許相機權限，或改用輸入代碼"); }
+  };
+  $("scanClose").onclick = stopScan;
+  $("scanBg").addEventListener("click", (e) => { if (e.target === $("scanBg")) stopScan(); });
+
+  // 聊天室成員面板：代碼、QR、複製連結、重設
+  let qrFor = "";
+  function paintRoomCode(room) {
+    const show = !!(room && room.join_code);
+    ["rvCode", "rvQr"].forEach((id) => ($(id).hidden = !show));
+    $("rvCode").parentElement.hidden = !show; $("rvCode").parentElement.previousElementSibling.hidden = !show;
+    if (!show) return;
+    $("rvCode").textContent = fmtCode(room.join_code);
+    const key = room.id + ":" + room.join_code;
+    if (qrFor !== key) { qrFor = key; $("rvQr").src = `${ACCT.BASE}/api/rooms/${encodeURIComponent(room.id)}/qr.svg?base=${encodeURIComponent(joinBase())}&v=${room.join_code}`; }
+    $("rvCodeCopy").onclick = async () => {
+      const link = joinLink(room.join_code);
+      try { await navigator.clipboard.writeText(link); toast("已複製加入連結"); } catch { prompt("複製這個連結給對方：", link); }
+    };
+    $("rvCodeReset").onclick = async () => {
+      if (!confirm("重設後舊的代碼和 QR Code 會失效，確定嗎？")) return;
+      try { await api(`/api/rooms/${encodeURIComponent(room.id)}/code/reset`, { method: "POST" }); toast("代碼已重設"); } catch (er) { toast(er.message); }
+    };
+  }
+  document.addEventListener("nx:room", (e) => paintRoomCode(e.detail));
+
+  // 網址帶 ?join=代碼（掃 QR 或點連結進來）：登入後自動加入
+  const params = new URLSearchParams(location.search);
+  if (params.get("join")) {
+    sessionStorage.setItem("nx.join", params.get("join"));
+    params.delete("join");
+    history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+  }
+  let asked = false;
+  document.addEventListener("nx:user", async (e) => {
+    const code = sessionStorage.getItem("nx.join"); if (!code) return;
+    if (!e.detail) { if (!asked) { asked = true; setTimeout(() => { $("acctBtn").click(); toast("登入或註冊後就會自動加入聊天室"); }, 300); } return; }
+    sessionStorage.removeItem("nx.join");
+    try { await join(code, true); } catch (er) { toast(er.message); }
+  });
+  return { join };
 })();
 </script>
 </body>

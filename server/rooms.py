@@ -9,11 +9,12 @@
 """
 from __future__ import annotations
 
+import io
 import json
 import re
 import secrets
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
 from . import security as sec
@@ -29,6 +30,19 @@ MAX_MSG = 4000
 RANK = {"owner": 3, "admin": 2, "member": 1}
 ROOM_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,24}$")
 CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # 去掉容易看錯的 0 O 1 I
+PUBLIC_URL = "https://ai.nexuxai.net"
+
+
+def new_code(conn) -> str:
+    while True:
+        c = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
+        if not conn.execute("SELECT 1 FROM rooms WHERE join_code = ?", (c,)).fetchone():
+            return c
+
+
+def norm_code(c: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", (c or "").upper())
 
 
 # ---------- 共用 ----------
@@ -101,6 +115,10 @@ def room_out(conn, rid: str, uid: int) -> dict:
            WHERE rm.room_id = ? ORDER BY CASE rm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, rm.joined_at""", (rid,))]
     out = {"id": rid, "name": room["name"], "created_at": room["created_at"], "updated_at": room["updated_at"], "my_role": my_role, "members": members}
     if RANK.get(my_role, 0) >= RANK["admin"]:
+        if not room["join_code"]:
+            conn.execute("UPDATE rooms SET join_code = ? WHERE id = ?", (new_code(conn), rid))
+            room = conn.execute("SELECT * FROM rooms WHERE id = ?", (rid,)).fetchone()
+        out["join_code"] = room["join_code"]
         expire_invites(conn)
         out["pending_invitations"] = [{"id": r["id"], "invitee": person(r), "created_at": r["created_at"], "expires_at": r["expires_at"]} for r in conn.execute(
             """SELECT i.id, i.created_at, i.expires_at, u.username, u.public_id, u.avatar_file FROM invitations i JOIN users u ON u.id = i.invitee_id
@@ -143,7 +161,7 @@ def create_room(body: RoomIn, s=Depends(current_write)):
     name, conn, t = clean_name(body.name), connect(), sec.now()
     rid = secrets.token_urlsafe(9)
     tx(conn)
-    conn.execute("INSERT INTO rooms (id, name, owner_id, created_at, updated_at) VALUES (?,?,?,?,?)", (rid, name, s["user_id"], t, t))
+    conn.execute("INSERT INTO rooms (id, name, owner_id, created_at, updated_at, join_code) VALUES (?,?,?,?,?,?)", (rid, name, s["user_id"], t, t, new_code(conn)))
     conn.execute("INSERT INTO room_members (room_id, user_id, role, joined_at) VALUES (?,?,?,?)", (rid, s["user_id"], "owner", t))
     add_message(conn, rid, "system", "聊天室已建立")
     conn.execute("COMMIT")
@@ -206,6 +224,67 @@ def leave_room(rid: str, s=Depends(current_write)):
     broadcast_room(conn, rid)
     HUB.push([uid], {"type": "room.removed", "room_id": rid, "reason": "left"})
     return {"ok": True}
+
+
+# ---------- 加入代碼與 QR ----------
+class JoinIn(BaseModel):
+    code: str
+
+
+@router.post("/rooms/join")
+def join_by_code(body: JoinIn, s=Depends(current_write)):
+    conn, uid = connect(), s["user_id"]
+    if not sec.LIMITER.hit(f"join:{uid}", 10, 600):
+        err(429, "嘗試太多次，請 10 分鐘後再試")
+    code = norm_code(body.code)
+    room = conn.execute("SELECT id FROM rooms WHERE join_code = ?", (code,)).fetchone() if len(code) == 8 else None
+    if not room:
+        err(404, "找不到這個聊天室代碼，可能打錯或已經重設")
+    rid = room["id"]
+    if role_of(conn, rid, uid):
+        return {"room": room_out(conn, rid, uid), "already": True}
+    tx(conn)
+    try:
+        if conn.execute("SELECT COUNT(*) FROM room_members WHERE room_id = ?", (rid,)).fetchone()[0] >= MAX_MEMBERS:
+            err(409, "聊天室人數已滿")
+        conn.execute("INSERT INTO room_members (room_id, user_id, role, joined_at) VALUES (?,?,?,?)", (rid, uid, "member", sec.now()))
+        # 原本有待回覆的邀請就一起標成已接受
+        conn.execute("UPDATE invitations SET status = 'accepted', responded_at = ? WHERE room_id = ? AND invitee_id = ? AND status = 'pending'", (sec.now(), rid, uid))
+        name = conn.execute("SELECT username FROM users WHERE id = ?", (uid,)).fetchone()["username"]
+        m = add_message(conn, rid, "system", f"{name} 用聊天室代碼加入了")
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    HUB.push(member_ids(conn, rid), {"type": "message.new", "message": m})
+    broadcast_room(conn, rid)
+    return {"room": room_out(conn, rid, uid), "already": False}
+
+
+@router.post("/rooms/{rid}/code/reset")
+def reset_code(rid: str, s=Depends(current_write)):
+    conn = connect()
+    need(conn, rid, s["user_id"], "admin")
+    conn.execute("UPDATE rooms SET join_code = ? WHERE id = ?", (new_code(conn), rid))
+    broadcast_room(conn, rid)
+    return {"room": room_out(conn, rid, s["user_id"])}
+
+
+@router.get("/rooms/{rid}/qr.svg")
+def room_qr(rid: str, base: str = "", s=Depends(current)):
+    import qrcode
+    import qrcode.image.svg
+    conn = connect()
+    need(conn, rid, s["user_id"], "admin")
+    code = room_out(conn, rid, s["user_id"])["join_code"]
+    base = base if base in sec.ALLOWED_ORIGINS else PUBLIC_URL     # 只能產生指向自己網站的連結
+    img = qrcode.make(f"{base}/?join={code}", image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=2)
+    buf = io.BytesIO()
+    img.save(buf)
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
 
 # ---------- 成員管理 ----------

@@ -91,6 +91,11 @@ MIGRATIONS = [
     );
     CREATE INDEX idx_notif_user ON notifications(user_id, id);
     """,
+    # v3：聊天室加入代碼（可重設；只有建立者與管理員看得到）
+    """
+    ALTER TABLE rooms ADD COLUMN join_code TEXT;
+    CREATE UNIQUE INDEX idx_rooms_code ON rooms(join_code);
+    """,
 ]
 
 

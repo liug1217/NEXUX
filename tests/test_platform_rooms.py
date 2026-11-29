@@ -208,3 +208,29 @@ def test_client_ip_proxy_headers():
     assert client_ip(R("127.0.0.1", {"x-forwarded-for": "5.6.7.8, 10.0.0.1"})) == "5.6.7.8"
     assert client_ip(R("9.9.9.9", {"x-forwarded-for": "1.1.1.1"})) == "9.9.9.9"     # 不是本機代理 → 不信標頭
     assert client_ip(R("127.0.0.1", {"cf-connecting-ip": "6.6.6.6"})) == "127.0.0.1"
+
+
+def test_join_code_and_qr(users):
+    o, m, x = users["rowner"], users["rmem"], users["radmin"]   # rout 在即時測試中已登出
+    rid = make_room(o, "代碼測試")
+    room = o.get(f"/api/rooms/{rid}").json()["room"]
+    code = room["join_code"]
+    assert len(code) == 8 and not set(code) & set("0O1I")
+    # 用代碼加入（大小寫、連字號、空白都可以）
+    r = m.post("/api/rooms/join", json={"code": f" {code[:4].lower()}-{code[4:]} "})
+    assert r.status_code == 200 and r.json()["already"] is False
+    assert m.post("/api/rooms/join", json={"code": code}).json()["already"] is True
+    assert "join_code" not in m.get(f"/api/rooms/{rid}").json()["room"]          # 一般成員看不到代碼
+    assert m.get(f"/api/rooms/{rid}/qr.svg").status_code == 403
+    q = o.get(f"/api/rooms/{rid}/qr.svg", params={"base": "https://evil.example"})
+    assert q.status_code == 200 and q.headers["content-type"].startswith("image/svg+xml") and b"<svg" in q.content
+    assert x.get(f"/api/rooms/{rid}/qr.svg").status_code == 404
+    # 重設後舊代碼失效
+    new = o.post(f"/api/rooms/{rid}/code/reset").json()["room"]["join_code"]
+    assert new != code
+    assert x.post("/api/rooms/join", json={"code": code}).status_code == 404
+    assert m.post(f"/api/rooms/{rid}/code/reset").status_code == 403
+    # 猜代碼的頻率限制
+    sec.LIMITER.hits.clear()
+    codes = [x.post("/api/rooms/join", json={"code": "AAAAAAAA"}).status_code for _ in range(11)]
+    assert codes[:10] == [404] * 10 and codes[10] == 429
