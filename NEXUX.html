@@ -357,6 +357,17 @@
   .tchip .icon-btn { padding: 5px; }
   @media (max-width: 860px) { .timer-dock { top: 54px; right: 8px; } .tchip { min-width: 150px; } }
 
+  /* ---------- ＋ 新增檔案（附件） ---------- */
+  .add-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
+  .att-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  .att-list:empty { display: none; }
+  .att { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; background: var(--hover); border: 1px solid var(--line); border-radius: 10px; padding: 4px 4px 4px 8px; max-width: 260px; }
+  .att svg { flex: none; color: var(--accent); }
+  .att .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att .z { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+  .att button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 4px; font-size: 14px; line-height: 1; }
+  .composer.drag { border-color: var(--accent); background: var(--accent-soft); }
+
   /* ---------- 資料夾工作區 ---------- */
   .composer { position: relative; }
   .ws-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
@@ -479,9 +490,12 @@
   <button class="to-bottom" id="toBottom" title="捲到最新"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
   <div class="composer-wrap">
     <div class="composer">
+      <div class="att-list" id="attList"></div>
       <div class="ws-attached" id="wsAttached"></div>
       <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
       <div class="row">
+        <button class="icon-btn add-btn" id="addBtn" title="新增檔案（也可以把檔案拖到這裡）"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <input type="file" id="fileInput" multiple hidden>
         <button class="icon-btn ws-btn" id="wsBtn" title="資料夾工作區" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
         <button class="icon-btn timer-btn" id="timerBtn" title="計時器"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 2 4l1.5 1.2a1 1 0 0 1 0 1.6L9 14a5 5 0 0 0-2 4v4M17 2v4a5 5 0 0 1-2 4l-1.5 1.2a1 1 0 0 0 0 1.6L15 14a5 5 0 0 1 2 4v4"/></svg></button>
         <button class="team-btn" id="teamBtn" title="團隊：管理 AI 成員"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>團隊</span></button>
@@ -936,7 +950,8 @@ function userTurn(msg, idx) {
     <button class="icon-btn" data-a="copy" title="複製">${ICON.copy}</button>
     <button class="icon-btn" data-a="edit" title="編輯後重新送出">${ICON.edit}</button></div>`;
   t.querySelector(".bubble").textContent = msg.content;
-  if (msg.files?.length) t.querySelector(".bubble").insertAdjacentHTML("afterend", `<div class="user-files">附上檔案：${msg.files.map(esc).join("、")}</div>`);
+  const allFiles = [...(msg.files || []), ...(msg.uploads || [])];
+  if (allFiles.length) t.querySelector(".bubble").insertAdjacentHTML("afterend", `<div class="user-files">附上檔案：${allFiles.map(esc).join("、")}</div>`);
   return t;
 }
 function renderThread() {
@@ -1042,7 +1057,7 @@ function updateSend() {
   sendBtn.classList.toggle("stop", busy);
   sendBtn.innerHTML = busy ? ICON.stop : ICON.send;
   sendBtn.title = busy ? "停止（Esc）" : "送出";
-  sendBtn.disabled = !busy && !input.value.trim();
+  sendBtn.disabled = !busy && !input.value.trim() && !(typeof ATT !== "undefined" && ATT.count());
   const n = input.value.length; $("charHint").textContent = n > 0 ? `${n} 字` : "";
 }
 input.addEventListener("input", () => { autoGrow(input); updateSend(); });
@@ -1057,6 +1072,7 @@ function newConv(firstText) {
   convs.push(c); curId = c.id; return c;
 }
 function send(text) {
+  if (!text && ATT.count() && !busy) text = "請看我附上的檔案";
   if (!text || busy) return;
   const tm = TIMER.parse(text);
   if (tm) {   // 計時指令由網頁自己處理，不送給模型
@@ -1068,7 +1084,7 @@ function send(text) {
     saveC(); renderList(); renderThread(); return;
   }
   const c = cur() || newConv(text);
-  c.messages.push(Object.assign({ role: "user", content: text }, WS.takeAttach(text)));
+  c.messages.push(Object.assign({ role: "user", content: text }, WS.takeAttach(text), ATT.take()));
   c.updated = Date.now();
   input.value = ""; autoGrow(input);
   saveC(); renderList(); renderThread(); generate();
@@ -1086,6 +1102,7 @@ async function generate() {
   th.appendChild(t); scrollBottom(true);
   const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m, i, a) => !m.error && !m.tool && !(a[i + 1] && a[i + 1].tool)).map(({ role, content }) => ({ role, content }));
   try { await WS.augment(hist, c.messages[c.messages.length - 1]); } catch (e) { toast("讀取工作區檔案失敗：" + e.message); }
+  ATT.augment(hist, c.messages[c.messages.length - 1]);
   ctrl = new AbortController();
   const t0 = performance.now();
   // 即時計時：等待模型時秒數一直跳，拿到回答後顯示總共花了幾秒
@@ -1222,6 +1239,64 @@ async function loadInfo() {
     setTimeout(loadInfo, 3000);
   }
 }
+
+/* ================= ＋ 新增檔案（附件） =================
+   從電腦選檔案（或拖到輸入框）附加到下一則訊息。只讀文字檔；內容只在送出時附給模型，不存進對話紀錄（紀錄只留檔名）。
+   模型上下文只有 1,024 tokens，所以每次最多附約 1,800 字，超過會截斷並註明。不執行檔案內的任何程式。 */
+const ATT = (() => {
+  const TEXT = /\.(txt|md|markdown|py|js|mjs|cjs|ts|tsx|jsx|json|jsonl|html?|css|scss|less|xml|ya?ml|toml|ini|cfg|conf|csv|tsv|sql|sh|bat|ps1|c|h|cpp|hpp|cc|java|kt|go|rs|rb|php|swift|lua|r|vue|svelte|log|tex|srt)$/i;
+  const MAX_SIZE = 1024 * 1024, MAX_FILES = 5, CTX_CHARS = 1800;
+  let files = [];                 // 等待送出的附件 [{name, size, text}]
+  const pending = new Map();      // 已送出、等待附給模型的內容（只在記憶體）
+  const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  const ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+  function render() {
+    $("attList").innerHTML = files.map((f, i) => `<span class="att" title="${esc(f.name)}">${ICON}<span class="n">${esc(f.name)}</span><span class="z">${fmtSize(f.size)}</span><button data-i="${i}" title="移除">×</button></span>`).join("");
+    updateSend();
+  }
+  async function add(list) {
+    const bad = [];
+    for (const f of list) {
+      if (files.length >= MAX_FILES) { toast(`一次最多附 ${MAX_FILES} 個檔案`); break; }
+      if (!TEXT.test(f.name)) { bad.push(f.name); continue; }
+      if (f.size > MAX_SIZE) { toast(`「${f.name}」超過 1 MB，無法附加`); continue; }
+      if (files.some((x) => x.name === f.name && x.size === f.size)) continue;
+      files.push({ name: f.name, size: f.size, text: await f.text() });
+    }
+    if (bad.length) toast(`不支援：${bad.join("、")}（目前模型只能讀文字檔，例如 .txt .md .py .js .html .csv）`);
+    render(); input.focus();
+  }
+  function take() {
+    if (!files.length) return {};
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    pending.set(id, files); const names = files.map((f) => f.name);
+    files = []; render();
+    return { uploads: names, uploadId: id };
+  }
+  function augment(hist, lastMsg) {
+    const fs = lastMsg?.uploadId && pending.get(lastMsg.uploadId);
+    if (!fs || !hist.length) return;
+    pending.delete(lastMsg.uploadId);
+    let budget = CTX_CHARS; const parts = [];
+    for (const f of fs) {
+      if (budget <= 0) { parts.push(`（檔案 ${f.name} 因為長度限制沒有附上）`); continue; }
+      const cut = f.text.length > budget;
+      const ext = (f.name.split(".").pop() || "").toLowerCase();
+      parts.push(`檔案 ${f.name}${cut ? `（只附前 ${budget} 字，全檔 ${f.text.length} 字）` : ""}：\n\`\`\`${ext}\n${f.text.slice(0, budget)}\n\`\`\``);
+      budget -= Math.min(f.text.length, budget);
+    }
+    if (fs.some((f) => f.text.length > CTX_CHARS)) toast("檔案太長，只附了前面一部分給模型");
+    hist[hist.length - 1] = { role: "user", content: parts.join("\n\n") + "\n\n" + hist[hist.length - 1].content };
+  }
+  $("addBtn").onclick = () => { $("fileInput").value = ""; $("fileInput").click(); };
+  $("fileInput").onchange = (e) => add([...e.target.files]);
+  $("attList").onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) { files.splice(+b.dataset.i, 1); render(); } };
+  const comp = document.querySelector(".composer");
+  comp.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); comp.classList.add("drag"); } });
+  comp.addEventListener("dragleave", () => comp.classList.remove("drag"));
+  comp.addEventListener("drop", (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); comp.classList.remove("drag"); add([...e.dataTransfer.files]); });
+  return { add, take, augment, count: () => files.length };
+})();
 
 /* ================= 倒數計時器 =================
    網頁本身的功能（不經過模型）：輸入框計時按鈕、聊天指令「計時 5 分鐘」「10 分鐘後提醒我喝水」。
