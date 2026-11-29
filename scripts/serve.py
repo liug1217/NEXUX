@@ -20,7 +20,7 @@ from ownllm.utils import get_device
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "NEXUX.html"
 # 模型註冊資料：代號 → (顯示名稱, 用途, 預設檔案候選)。AGENT_MODELS = 可以讓「團隊」裡的 AI 成員選用的模型及其類型（內建成員只顯示同類型的模型）
-AGENT_MODELS = {"general": "general", "code": "code", "security": "security", "stem": "stem", "insight": "insight", "lingua": "lingua"}
+AGENT_MODELS = {"general": "general", "code": "code", "coder": "coder", "security": "security", "stem": "stem", "insight": "insight", "lingua": "lingua"}
 CATALOG = {
     "nexux1": ("NEXUX-1（舊版）", "舊版混合模型（一般對話＋程式一起訓練），保留供比較",
                ["runs/nexux1/ownllm_infer.pt", "runs/mix_small_v2/ckpt_best.pt", "runs/code_small_v1/ckpt_best.pt", "runs/small_v1/ckpt_last.pt"]),
@@ -30,22 +30,62 @@ CATALOG = {
     "stem": ("NEXUX-1 STEM", "科學顧問、數學顧問共用：數學解題與驗算、科學原理", ["runs/nexux-1-stem/ownllm_infer.pt"]),
     "insight": ("NEXUX-1 Insight", "研究顧問、資料分析師共用：資料分析、技術比較、研究方法", ["runs/nexux-1-insight/ownllm_infer.pt"]),
     "lingua": ("NEXUX-1 Lingua", "語言顧問專用：校正、改寫、翻譯與寫作", ["runs/nexux-1-lingua/ownllm_infer.pt"]),
+    "coder": ("NEXUX-1 Coder", "程式人員專用：General 本體＋程式外掛，會聊天也會寫程式", ["runs/nexux-1-coder/ownllm_infer.pt"]),
 }
+
+
+def load_adapter(path, models, device):
+    """外掛模組（LoRA）：把外掛加回基礎模型（例如 General）的權重，得到這位成員專用的一份模型。"""
+    import copy
+    import torch
+    from ownllm.lora import merge
+    st = torch.load(path, map_location="cpu", weights_only=False)
+    ex = st["extra"]
+    base_key = ex.get("base")
+    if base_key not in models:
+        raise RuntimeError(f"外掛需要基礎模型 {base_key}，但它沒有載入")
+    base_model, tok = models[base_key]
+    sd = {k: v.detach().cpu() for k, v in base_model.state_dict().items()}
+    merged = merge(sd, st["adapter"], ex["lora_scale"])
+    model = copy.deepcopy(base_model).cpu()
+    model.load_state_dict(merged)
+    model.to(device).eval()
+    from ownllm.config import Config
+    return model, tok, Config.from_dict(st["config"]), st
+
+
+def is_adapter(path):
+    import torch
+    try:
+        return bool((torch.load(path, map_location="cpu", weights_only=False).get("extra") or {}).get("adapter"))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def load_models(pairs, device):
     models, infos = {}, []
+    # 先載入完整模型，再載入外掛（外掛需要基礎模型）
+    pairs = sorted(pairs, key=lambda kp: bool(kp[1]) and is_adapter(kp[1]))
     for key, path in pairs:
         name, desc, _ = CATALOG.get(key, (key, "", []))
         if not path:
             infos.append({"key": key, "name": name, "desc": desc, "loaded": False, "agent": key in AGENT_MODELS, "kind": AGENT_MODELS.get(key)})
             continue
-        model, tok, cfg, st = load_for_inference(path, device)
+        try:
+            model, tok, cfg, st = load_adapter(path, models, device) if is_adapter(path) else load_for_inference(path, device)
+        except Exception as e:  # noqa: BLE001
+            print(f"無法載入 {name}：{e}")
+            infos.append({"key": key, "name": name, "desc": desc, "loaded": False, "agent": key in AGENT_MODELS, "kind": AGENT_MODELS.get(key), "error": str(e)})
+            continue
         models[key] = (model, tok)
         infos.append({"key": key, "name": name, "desc": desc, "loaded": True, "agent": key in AGENT_MODELS, "kind": AGENT_MODELS.get(key), "ckpt": str(path), "step": st["step"],
                       "params_M": round(model.num_params() / 1e6, 2), "block_size": cfg.model.block_size,
                       "vocab_size": tok.vocab_size, "best_val": st.get("best_val"), "device": str(device)})
-        print(f"已載入 {name}：{path}（第 {st['step']} 步）")
+        if (st.get("extra") or {}).get("adapter"):
+            infos[-1]["adapter"] = True; infos[-1]["base"] = st["extra"]["base"]
+        print(f"已載入 {name}：{path}（第 {st['step']} 步{'，外掛模組' if (st.get('extra') or {}).get('adapter') else ''}）")
+    order = list(CATALOG)
+    infos.sort(key=lambda i: order.index(i["key"]) if i["key"] in order else 99)
     return models, infos
 
 
@@ -53,6 +93,7 @@ def make_handler(models, infos, default):
     lock = threading.Lock()
     base = next(i for i in infos if i["key"] == default)
     info = dict(base, models=infos, default=default)   # 保留舊欄位（單一模型時的格式），另外列出全部模型
+    info["parallel_slots"] = 1   # GPU 一次只處理一個請求（見下方 lock）；多位成員依序排程，不是真正同時
 
     class Handler(BaseHTTPRequestHandler):
         upload_lock = threading.Lock()

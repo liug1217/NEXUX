@@ -1,16 +1,16 @@
 {
-  "run_name": "nexux-1-security",
+  "run_name": "nexux-1-security-lora",
   "data": {
-    "raw_dir": "models/nexux-1-security/datasets/raw",
-    "processed_dir": "models/nexux-1-security/datasets/processed",
+    "raw_dir": "models/nexux-1-security/datasets/lora_raw",
+    "processed_dir": "models/nexux-1-security/datasets/lora_processed",
     "tokenizer_path": "models/nexux-1-security/tokenizer/tokenizer.json",
     "vocab_size": 32000,
     "min_frequency": 2,
     "val_ratio": 0.005,
     "seed": 1337,
     "repeat": {
-      "domain_security": 3,
-      "replay_general": 1
+      "domain_security": 1,
+      "role_security": 2
     }
   },
   "model": {
@@ -25,8 +25,8 @@
     "batch_size": 16,
     "grad_accum_steps": 4,
     "max_steps": 100000,
-    "lr": 0.0002,
-    "min_lr": 2e-05,
+    "lr": 0.0005,
+    "min_lr": 5e-05,
     "warmup_steps": 500,
     "weight_decay": 0.1,
     "beta1": 0.9,
@@ -42,7 +42,9 @@
     "train_stride": 1024,
     "out_dir": "models/nexux-1-security/checkpoints",
     "time_budget_min": 600,
-    "init_from": ""
+    "init_from": "",
+    "lora_r": 32,
+    "lora_alpha": 64.0
   },
   "model_key": "security",
   "base": "general"

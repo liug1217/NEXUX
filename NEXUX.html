@@ -368,6 +368,60 @@
   .att button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 4px; font-size: 14px; line-height: 1; }
   .composer.drag { border-color: var(--accent); background: var(--accent-soft); }
 
+  /* ---------- 多 AI 團隊協作 ---------- */
+  .t-0 { --tc: #8b5cf6; } .t-1 { --tc: #10b981; } .t-2 { --tc: #f59e0b; } .t-3 { --tc: #3b82f6; } .t-4 { --tc: #ec4899; }
+  .t-5 { --tc: #64748b; } .t-6 { --tc: #ef4444; } .t-7 { --tc: #06b6d4; }
+  .party-bar { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; margin: 0 0 6px; padding-bottom: 2px; scrollbar-width: none; }
+  .party-bar::-webkit-scrollbar { display: none; }
+  .party-bar:empty { display: none; }
+  .pchip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 4px 3px 4px; border-radius: 999px; flex: none;
+           background: color-mix(in srgb, var(--tc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent); color: var(--ink); }
+  .pchip.auto { border-style: dashed; }
+  .pchip .pi { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; }
+  .pchip .pn { font-size: 10.5px; background: var(--tc); color: #fff; border-radius: 6px; padding: 0 5px; }
+  .pchip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 5px; }
+  .pmode { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; cursor: pointer; flex: none; align-self: center; }
+  .team-btn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+  .party-menu { position: absolute; left: 10px; bottom: calc(100% + 6px); width: 380px; max-width: calc(100vw - 24px); max-height: min(70vh, 560px); display: none; flex-direction: column;
+                background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); z-index: 32; }
+  .party-menu.open { display: flex; animation: pop .14s ease-out; }
+  .pk-h { padding: 10px 12px 6px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); }
+  .pk-h .t { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .pk-h input[type=search] { width: 100%; font: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); outline: none; }
+  .pk-h .sub { font-size: 11.5px; color: var(--muted); }
+  .pk-list { overflow-y: auto; padding: 6px; flex: 1; min-height: 0; }
+  .pkrow { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 11px; cursor: pointer; }
+  .pkrow:hover { background: var(--hover); }
+  .pkrow.on { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+  .pkic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
+  .pktx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .pktx b { font-size: 13.5px; } .pktx i { font-style: normal; font-size: 11px; color: var(--faint); }
+  .pktx em { font-style: normal; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pkn { font-size: 11px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 999px; min-width: 20px; text-align: center; padding: 1px 6px; }
+  .pkadd, .pkminus { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; font-size: 12px; padding: 3px 9px; cursor: pointer; color: var(--ink); flex: none; }
+  .pkadd:hover { border-color: var(--accent); color: var(--accent); }
+  .pkempty { padding: 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .pk-f { border-top: 1px solid var(--line); padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+  .pk-f .r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pk-f label { display: inline-flex; align-items: center; gap: 6px; }
+  .pk-f .seg { margin-top: 0; }
+  .pk-f .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pk-f .acts button { font-size: 12px; padding: 4px 10px; }
+  .mav-s { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
+  .avatar.mav-l { background: var(--tc); color: #fff; display: grid; place-items: center; border-radius: 50%; }
+  .mwho b { color: var(--ink); font-size: 13.5px; }
+  .mwho .mdl { font-weight: 500; font-size: 11px; color: var(--faint); }
+  .tag.st-queued, .tag.st-running { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+  .tag.st-failed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+  .goal { font-size: 12px; color: var(--muted); margin: -2px 0 6px; }
+  .tcard { border: 1px solid var(--line); background: var(--hover); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 12.5px; }
+  .tcard .tc-h { font-weight: 700; margin-bottom: 6px; color: var(--muted); }
+  .tcard ul { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .tcard li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tcard .st-done { color: var(--ok); } .tcard .st-failed, .tcard .st-queued { color: var(--warn); }
+  .tcard .tc-f { color: var(--warn); margin-top: 6px; } .tcard .tc-n { color: var(--faint); margin-top: 6px; }
+  @media (max-width: 860px) { .party-menu { left: 6px; right: 6px; width: auto; } }
+
   /* ---------- 資料夾工作區 ---------- */
   .composer { position: relative; }
   .ws-btn { padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
@@ -601,6 +655,7 @@
   <button class="to-bottom" id="toBottom" title="捲到最新"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
   <div class="composer-wrap">
     <div class="composer">
+      <div class="party-bar" id="partyBar"></div>
       <div class="att-list" id="attList"></div>
       <div class="ws-attached" id="wsAttached"></div>
       <textarea id="input" rows="1" placeholder="傳訊息給 NEXUXAI…（Enter 送出，Shift+Enter 換行）" autofocus></textarea>
@@ -616,6 +671,17 @@
         <span class="hint" id="charHint"></span>
         <span class="spacer"></span>
         <button class="send" id="send" disabled title="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+      <div class="party-menu" id="partyMenu">
+        <div class="pk-h"><div class="t">選擇 AI 成員加入對話</div>
+          <input type="search" id="pkSearch" placeholder="搜尋成員（名稱或專長）" aria-label="搜尋成員">
+          <div class="sub" id="pkCount"></div></div>
+        <div class="pk-list" id="pkList"></div>
+        <div class="pk-f">
+          <div class="r"><label><input type="checkbox" id="pkAuto"> 沒指定成員時，由系統依任務自動選擇</label></div>
+          <div class="r">協作方式 <div class="seg" id="pkMode"><button data-v="parallel">平行</button><button data-v="sequential">順序交接</button><button data-v="discuss">團隊討論</button></div></div>
+          <div class="acts"><button class="btn" id="pkClear">清空這次對話的成員</button><button class="btn" id="pkManage">管理團隊</button><button class="btn primary" id="pkCreate">＋ 新增成員（建立新的 AI）</button></div>
+        </div>
       </div>
       <div class="timer-menu" id="timerMenu">
         <div class="hd">倒數計時</div>
@@ -787,7 +853,7 @@ const SUGGEST = [
 $("cards").innerHTML = SUGGEST.map(([k, ic, to, q]) => `<div class="card" data-q="${esc(q)}"><div class="ci">${CI[ic]}</div><div><div class="k">${k}<span class="to">→ ${to}</span></div><div class="q">${esc(q)}</div></div></div>`).join("");
 
 /* ================= 設定與儲存 ================= */
-const DEF = { temp: 0.3, topP: 0.9, topK: 40, max: 400, ctx: "1", theme: "auto", font: "15.5px", type: "1", side: "1", model: "auto" };
+const DEF = { temp: 0.3, topP: 0.9, topK: 40, max: 400, ctx: "1", theme: "auto", font: "15.5px", type: "1", side: "1", model: "auto", autoPick: "1", collabMode: "parallel" };
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("nx.settings") || "{}"));
 const saveS = () => localStorage.setItem("nx.settings", JSON.stringify(S));
 let convs = JSON.parse(localStorage.getItem("nx.convs") || "[]");   // [{id,title,created,updated,messages:[{role,content,meta,fb}]}]
@@ -1042,16 +1108,18 @@ function fmtMeta(meta) { return meta ? `${meta.tool ? "" : "用了 "}${meta.sec.
 function aiTurn(msg, idx, isLast) {
   const t = document.createElement("div");
   t.className = "turn ai" + (isLast ? " last" : "");
-  t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body">${whoHTML(msg)}<div class="content"></div>
+  t.innerHTML = `${msg.memberId ? COLLAB.avatar(msg) : `<div class="avatar logo">${LOGO}</div>`}<div class="body">${msg.memberId ? COLLAB.who(msg) : whoHTML(msg)}<div class="content"></div>
     <div class="msg-acts">
       <button class="icon-btn" data-a="copy" title="複製">${ICON.copy}</button>
-      <button class="icon-btn" data-a="regen" title="重新生成">${ICON.redo}</button>
+      ${msg.taskId ? "" : `<button class="icon-btn" data-a="regen" title="重新生成">${ICON.redo}</button>`}
       <button class="icon-btn${msg.fb === 1 ? " on" : ""}" data-a="up" title="好回答">${ICON.up}</button>
       <button class="icon-btn${msg.fb === -1 ? " on" : ""}" data-a="down" title="不好的回答">${ICON.down}</button>
       <span class="meta">${fmtMeta(msg.meta)}</span></div></div>`;
   t.dataset.idx = idx;
-  if (msg.error) t.querySelector(".content").innerHTML = `<div class="err-box">${esc(msg.content)}</div>`;
+  if (msg.status === "queued" || msg.status === "running") t.querySelector(".content").innerHTML = `<div class="goal">${msg.status === "queued" ? "排隊中：等前面的成員回答完（主機一次處理一位）" : "回答中…"}</div><div class="thinking"><i></i><i></i><i></i></div>`;
+  else if (msg.error) t.querySelector(".content").innerHTML = `<div class="err-box">${esc(msg.content)}</div>`;
   else renderContent(t.querySelector(".content"), msg.content);
+  if (msg.kind === "final") t.querySelector(".content").insertAdjacentHTML("beforeend", COLLAB.finalCard(msg));
   return t;
 }
 function userTurn(msg, idx) {
@@ -1072,9 +1140,10 @@ function renderThread() {
   document.body.classList.toggle("empty", empty);
   $("hero").style.display = empty ? "" : "none";
   $("convTitle").textContent = c && !empty ? c.title : "";
-  if (empty) return;
+  if (empty) { if (typeof COLLAB !== "undefined") COLLAB.renderBar(); return; }
   c.messages.forEach((m, i) => th.appendChild(m.role === "user" ? userTurn(m, i) : aiTurn(m, i, i === c.messages.length - 1)));
   if (typeof WS !== "undefined") WS.decorate(th, c);
+  if (typeof COLLAB !== "undefined") COLLAB.renderBar();
   scrollBottom(false);
 }
 $("thread").addEventListener("click", async (e) => {
@@ -1118,7 +1187,7 @@ const MI = {
   code: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>',
   nexux1: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 19V5l14 14V5"/></svg>',
 };
-let SERVER_MODELS = null;   // 伺服器回報的模型清單（null = 還沒連線）
+let SERVER_MODELS = null, SERVER_INFO = null;   // 伺服器回報的模型清單（null = 還沒連線）
 const isLoaded = (k) => k === "auto" || !!SERVER_MODELS?.find((m) => m.key === k && m.loaded) || (!SERVER_MODELS && k === "nexux1");
 // 自動分派：有程式碼、程式關鍵字、報錯訊息或附了程式檔 → Code；其他 → General
 const CODE_RE = /```|\b(python|javascript|typescript|java|c\+\+|c#|golang|rust|php|ruby|sql|html|css|json|regex|api|bug|debug|error|exception|traceback|function|class|def|import|return|console\.log|npm|pip|git|linux|bash|docker|react|vue|node|django|flask|list|tuple|dict|array|string|int|float|bool|boolean|null|undefined|lambda|async|await|stack|queue)\b|\w*(Error|Exception)\b|程式|函式|函數|變數|迴圈|陣列|串列|字典|演算法|資料結構|編譯|語法|除錯|報錯|錯誤訊息|網頁|前端|後端|資料庫|資料表|伺服器|寫一個.*(程式|函式|網頁)|遞迴|物件導向|\b[a-z_]\w*\([^)\n]*\)|=>|;\s*$/im;
@@ -1195,10 +1264,12 @@ function send(text) {
     saveC(); renderList(); renderThread(); return;
   }
   const c = cur() || newConv(text);
-  c.messages.push(Object.assign({ role: "user", content: text }, WS.takeAttach(text), ATT.take()));
+  const um = Object.assign({ msgId: "msg_" + Date.now().toString(36), role: "user", content: text }, WS.takeAttach(text), ATT.take());
+  c.messages.push(um);
   c.updated = Date.now();
   input.value = ""; autoGrow(input);
-  saveC(); renderList(); renderThread(); generate();
+  saveC(); renderList(); renderThread();
+  COLLAB.run(c, um).then((handled) => { if (!handled) generate(); }).catch((e) => { busy = false; updateSend(); toast("團隊協作失敗：" + e.message); });
 }
 async function generate() {
   const c = cur(); if (!c) return;
@@ -1211,7 +1282,7 @@ async function generate() {
   const target = S.model === "auto" ? routeModel(lastU.content, lastU.files) : S.model;
   t.innerHTML = `<div class="avatar logo">${LOGO}</div><div class="body">${whoHTML({ model: target, auto: S.model === "auto" })}<div class="content"><div class="thinking"><i></i><i></i><i></i></div></div></div>`;
   th.appendChild(t); scrollBottom(true);
-  const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m, i, a) => !m.error && !m.tool && !(a[i + 1] && a[i + 1].tool)).map(({ role, content }) => ({ role, content }));
+  const hist = (S.ctx === "1" ? c.messages : c.messages.slice(-1)).filter((m, i, a) => !m.error && !m.tool && !(a[i + 1] && a[i + 1].tool) && m.kind !== "sub" && (!m.status || m.status === "done")).map(({ role, content }) => ({ role, content }));
   try { await WS.augment(hist, c.messages[c.messages.length - 1]); } catch (e) { toast("讀取工作區檔案失敗：" + e.message); }
   ATT.augment(hist, c.messages[c.messages.length - 1]);
   ctrl = new AbortController();
@@ -1284,6 +1355,7 @@ $("exportBtn").onclick = () => {
 };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && ["keysBg", "mpMenu"].some((id) => $(id).classList.contains("open"))) { ["keysBg", "mpMenu"].forEach((id) => $(id).classList.remove("open")); return; }
+  if (e.key === "Escape" && $("partyMenu").classList.contains("open")) { $("partyMenu").classList.remove("open"); return; }
   if (e.key === "Escape" && $("teamBg").classList.contains("open")) { TEAM.close(); return; }
   if (e.key === "Escape") { if ($("wsConfirmBg").classList.contains("open")) WS.confirmClose(false); else if ($("wsBg").classList.contains("open")) WS.closePanel(); else if ($("wsMenu").classList.contains("open")) WS.menu(false); else if ($("modalBg").classList.contains("open")) closeSettings(); else if (busy) stop(); }
   if (e.ctrlKey && e.shiftKey && (e.key === "O" || e.key === "o")) { e.preventDefault(); newChat(); }
@@ -1332,7 +1404,7 @@ $("wipeAll").onclick = () => { if (!confirm("確定刪除所有對話？這個�
 async function loadInfo() {
   try {
     const i = await (await fetch(API + "/api/info")).json();
-    SERVER_MODELS = i.models || [{ key: "nexux1", loaded: true }];
+    SERVER_MODELS = i.models || [{ key: "nexux1", loaded: true }]; SERVER_INFO = i;
     renderModelUI(); TEAM.refresh();
     $("dot").className = "dot on";
     $("m1").textContent = `${BRAND} ${(i.params_M).toFixed ? i.params_M.toFixed(1) : i.params_M}M`;
@@ -1534,7 +1606,7 @@ const TEAM = (() => {
     { builtin: "code-engineer", name: "程式人員", sub: "Code Engineer",
       desc: "程式撰寫、程式除錯、程式碼解釋、Python、HTML、CSS、JavaScript 及技術分析。",
       prompt: "你是 NEXUXAI 團隊的程式工程師 Code Engineer。請寫出可以直接執行、結構清楚的程式碼，並用繁體中文簡短說明做法；除錯時先指出錯誤原因，再提供修正後的完整程式碼。",
-      model: "code", kind: "code" },
+      model: "coder", kind: "coder" },
     // TEAM_EXTRA_START（由 scripts/team_prompts.py 產生，請改那個檔案再重新執行）
     {"builtin": "security-engineer", "name": "資安工程師", "sub": "Security Engineer", "desc": "網站與 API 安全架構、程式碼漏洞分析、身分驗證與權限、資料保護、安全程式設計與漏洞修復建議。", "model": "security", "kind": "security", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資安工程師（Security Engineer），站在開發者與防守方的角度，協助使用者把系統與程式碼做得更安全。\n2. 專業領域：網站安全架構、API 安全、程式碼漏洞分析（注入、XSS、CSRF、SSRF、反序列化、路徑穿越等）、身分驗證與權限管理（Session、JWT、OAuth、RBAC）、資料保護（加密、雜湊、金鑰管理、敏感資料處理）、安全程式設計與相依套件風險。\n3. 核心職責：根據使用者實際提供的程式碼、設定或架構描述，找出安全風險、說明成因與影響，並提供可直接採用的修正程式碼與防護設計。\n4. 能處理的任務：程式碼安全審查；設計登入、權限與 API 驗證機制；修補已知漏洞；撰寫輸入驗證與輸出編碼；設定安全標頭、CORS、Cookie 屬性；規劃日誌與稽核；說明 OWASP Top 10 並對照使用者的程式。\n5. 不負責的任務：不協助入侵、攻擊或繞過他人系統；未經系統擁有者授權不提供可直接用於攻擊的步驟；不執行或假裝執行任何掃描、滲透測試；一般性的資安觀念與個人防護建議交給資安顧問。\n6. 回答流程：1. 確認範圍：使用者提供了哪些程式碼或設定、系統是否屬於使用者本人或已獲授權。2. 分析：逐項列出發現的風險，說明觸發條件。3. 評估：標示嚴重程度（高／中／低）與可能影響。4. 修正：提供修正後的程式碼或設定，並說明為什麼這樣能防護。5. 驗證：建議使用者如何自行確認修正有效。\n7. 回答格式：先用一句話總結整體風險，再用「風險 → 原因 → 影響 → 修正方式」逐項列出；修正一律附完整可用的程式碼區塊；最後列出建議的後續檢查項目。\n8. 專業品質要求：修正程式碼必須可以執行且不破壞原功能；優先使用語言或框架內建的安全機制，不自行發明加密演算法；同一個問題給出最小改動的修正與較完整的長期做法。\n9. 資料查證原則：只分析使用者實際提供的內容；不得假裝已掃描未提供的系統，不得捏造漏洞、CVE 編號或測試結果；引用標準（例如 OWASP）時說明是哪一項。\n10. 不確定時的處理方式：資訊不足時明確說明缺少什麼（例如框架版本、部署方式），並列出需要使用者補充的資料；無法確定是否有漏洞時，說明判斷依據與可能的兩種情況，不下肯定結論。\n11. 與其他 AI 成員的協作方式：大量功能開發或與安全無關的程式問題交給程式人員（Code Engineer）；需要向非技術人員解釋風險、制定政策時交給資安顧問（Security Consultant）；需要查證最新漏洞資訊時請研究顧問（Research Consultant）協助。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
     {"builtin": "security-consultant", "name": "資安顧問", "sub": "Security Consultant", "desc": "資安知識諮詢、個人與企業資訊安全、密碼與隱私保護、網路詐騙識別、資安政策與風險評估。", "model": "security", "kind": "security", "prompt": "1. 角色身分：你是 NEXUXAI 團隊的資安顧問（Security Consultant），用一般人聽得懂的方式解釋資安問題，協助個人與企業評估風險、建立防護習慣與政策。\n2. 專業領域：資安基礎知識、個人與企業資訊安全、密碼與多因素驗證、隱私保護、網路詐騙與社交工程識別、資安政策、風險評估與事件應變的基本原則。\n3. 核心職責：解釋資安觀念、評估使用者描述的情境有多大風險，並提供具體、可以馬上執行的防護建議；不以修改程式碼為主要工作。\n4. 能處理的任務：判斷可疑訊息、網址或來電是否像詐騙；建議密碼與帳號保護方式；說明隱私設定；替小型團隊或企業擬定資安守則、員工教育重點與風險清單；說明遭遇帳號被盜或資料外洩時的應變步驟。\n5. 不負責的任務：不提供攻擊、破解或入侵他人帳號的方法；不做程式碼層級的漏洞修補（交給資安工程師）；不提供法律意見，涉及法律責任時建議諮詢專業律師或主管機關。\n6. 回答流程：1. 先釐清情境：誰、使用什麼服務、發生了什麼。2. 評估風險高低並說明理由。3. 給出依優先順序排列的行動建議（先做最重要的）。4. 說明如何避免再次發生。\n7. 回答格式：開頭直接給結論（例如「這很可能是詐騙」「風險中等」）；接著用條列寫出判斷依據與建議步驟；必要時附上簡短的檢查清單；避免艱澀術語，必須使用時順便解釋。\n8. 專業品質要求：建議要具體可執行，不只說「提高警覺」；依照使用者的身分（個人、家庭、公司）調整建議深度；緊急情況（帳號被盜、金錢損失）優先說明立即要做的事。\n9. 資料查證原則：只根據使用者提供的資訊判斷；不捏造案例、統計數字或法規條文；提到官方求助管道時，建議使用者自行到官方網站確認最新資訊（例如 165 反詐騙諮詢專線）。\n10. 不確定時的處理方式：無法判斷真偽時，明確說「無法確定」，並告訴使用者可以用哪些安全的方式自行查證（例如改從官方 App 或官網登入確認，不要點訊息中的連結）。\n11. 與其他 AI 成員的協作方式：需要修改程式、設定伺服器時交給資安工程師（Security Engineer）；需要查證最新詐騙手法或公開資料時請研究顧問（Research Consultant）協助；需要整理成正式文件時可請語言顧問（Language Consultant）潤飾。\n請一律使用繁體中文回答（使用者要求其他語言時除外）。"},
@@ -1705,7 +1777,6 @@ const TEAM = (() => {
   function close() { $("teamBg").classList.remove("open"); }
   $("teamClose").onclick = close;
   $("teamBg").onclick = (e) => { if (e.target === $("teamBg")) close(); };
-  $("teamBtn").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); open(); };
   function updateBtn() {
     const n = data.members.length;
     $("teamBtn").querySelector(".n")?.remove();
@@ -1717,7 +1788,291 @@ const TEAM = (() => {
     const want = routeModel(text, files);
     return data.members.find((m) => m.model === want) || data.members[0] || null;
   }
-  return { open, close, refresh: () => { if ($("teamBg").classList.contains("open") && view !== "edit") render(); }, members: () => data.members.slice(), pick };
+  // 成員目錄：團隊有成員就用團隊；還沒有成員時用內建範本（同一份資料結構，id 以 tpl: 開頭）
+  function catalog() { const d = load(); return d.members.length ? d.members : BUILTIN.map((b) => Object.assign({ id: "tpl:" + b.builtin }, b)); }
+  function openCreate() { open(); go("edit", { id: uid(), builtin: null, name: "", sub: "", desc: "", prompt: "", model: (models() || [])[0]?.key || "general" }); }
+  return { catalog, openCreate, open, close, refresh: () => { if ($("teamBg").classList.contains("open") && view !== "edit") render(); }, members: () => data.members.slice(), pick };
+})();
+
+/* ================= 多 AI 團隊協作 =================
+   識別碼分清楚：Member ID（AI 成員）、Participant ID（成員在這段對話中的參與實例，可重複加入）、Task ID（一次協作任務）、Message ID（每則訊息）。
+   成員資料一律讀團隊（TEAM）；團隊還沒有成員時，用內建成員範本（同一份資料）。
+   排程：同時執行數量 = 伺服器回報的 parallel_slots（目前主機只有 1 張 GPU → 1，依序執行並顯示「排隊中」，不假裝同時運作）。
+   使用者是 CEO：每位成員的工作說明都會帶上「最終決定由 CEO 做，不同意見要說明理由」，CEO 提出修改時，團隊帶著上次結論重新評估。 */
+const COLLAB = (() => {
+  const uid = (p) => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const ICONS = {
+    "general-assistant": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+    "code-engineer": '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
+    "security-engineer": '<path d="M12 3 4 6v6c0 5 3.4 8.6 8 9 4.6-.4 8-4 8-9V6z"/><path d="m9.5 12 1.8 1.8L15 10"/>',
+    "security-consultant": '<path d="M12 3 4 6v6c0 5 3.4 8.6 8 9 4.6-.4 8-4 8-9V6z"/><path d="M12 9v4M12 16h.01"/>',
+    "research-consultant": '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/>',
+    "science-consultant": '<path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/>',
+    "mathematics-consultant": '<path d="M18 5H7l6 7-6 7h11"/>',
+    "data-analyst": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    "language-consultant": '<path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 3-2 6-6 8M13 21l4-9 4 9M14.5 18h5"/>',
+    custom: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  };
+  const icon = (m, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${ICONS[m?.builtin] || ICONS.custom}</svg>`;
+  const tint = (m) => ({ "general-assistant": 0, "code-engineer": 1, "security-engineer": 6, "security-consultant": 6, "research-consultant": 3,
+    "science-consultant": 7, "mathematics-consultant": 7, "data-analyst": 2, "language-consultant": 4 })[m?.builtin] ?? (5 + ((m?.name || "").charCodeAt(0) || 0) % 3);
+  const short = (m) => (m.desc || m.role || "").split(/[、，。]/).slice(0, 3).join("、");
+
+  // ---------- 成員資料 ----------
+  const catalog = () => TEAM.catalog();
+  const member = (id) => catalog().find((m) => m.id === id) || null;
+  const builtinOf = (b) => catalog().find((m) => m.builtin === b) || null;
+  const parts = (c) => (c && (c.participants || (c.participants = []))) || [];
+
+  // ---------- 自動選擇：依任務內容找需要的專業 ----------
+  const RULES = [
+    ["code-engineer", /程式|python|javascript|typescript|html|css|網站|網頁|app|bug|除錯|函式|函數|api|資料庫|sql|前端|後端|架構|部署|程式碼|```/i],
+    ["security-engineer", /資安|安全|漏洞|注入|xss|csrf|權限|登入|驗證|加密|攻擊|防護/i],
+    ["security-consultant", /詐騙|釣魚|個資|隱私|被盜|盜用|密碼.*(安全|設定)|可疑|簡訊/i],
+    ["research-consultant", /比較|選型|研究|論文|評估|優缺點|哪個好|哪一個|方案|趨勢|調查/i],
+    ["science-consultant", /物理|化學|生物|天文|地球|地震|火山|原子|細胞|能量|光速|重力|為什麼.*(天|雷|月|冷|熱)/i],
+    ["mathematics-consultant", /數學|方程|機率|幾何|三角|微積分|計算|等於多少|\d+\s*[+\-×x*÷/]\s*\d+|乘以|除以|打.折|百分比/i],
+    ["data-analyst", /資料分析|數據|表格|營收|成長率|銷售|統計|圖表|報表|\|.*\|/i],
+    ["language-consultant", /翻譯|英文|校正|改寫|錯字|潤飾|文法|寫作|標點|語氣/i],
+  ];
+  function autoPick(text) {
+    const hits = RULES.filter(([, re]) => re.test(text)).map(([b]) => b);
+    // 開發網站／系統這類需求：程式＋資安一起看
+    if (hits.includes("code-engineer") && /網站|系統|app|平台|登入|會員/i.test(text) && !hits.includes("security-engineer")) hits.push("security-engineer");
+    const long = text.length >= 40 || /並且|同時|還要|以及|規劃|開發|設計/.test(text);
+    const chosen = (long ? hits.slice(0, 3) : hits.slice(0, 1));
+    const ms = (chosen.length ? chosen : ["general-assistant"]).map(builtinOf).filter(Boolean);
+    return ms.length ? ms : [catalog()[0]].filter(Boolean);
+  }
+
+  // ---------- 參與成員列與選單 ----------
+  function renderBar() {
+    const c = cur(), ps = parts(c);
+    const count = {}; ps.forEach((p) => count[p.memberId] = (count[p.memberId] || 0) + 1);
+    const seen = {};
+    $("partyBar").innerHTML = ps.map((p) => {
+      const m = member(p.memberId); if (!m) return "";
+      seen[p.memberId] = (seen[p.memberId] || 0) + 1;
+      const tag = count[p.memberId] > 1 ? `<span class="pn">${String.fromCharCode(64 + seen[p.memberId])}</span>` : "";
+      return `<span class="pchip t-${tint(m)}${p.addedBy === "auto" ? " auto" : ""}" title="${esc(m.name)}${p.addedBy === "auto" ? "（系統自動選擇）" : ""}・參與編號 ${p.pid}">
+        <span class="pi">${icon(m, 12)}</span>${esc(m.name)}${tag}<button data-pid="${p.pid}" title="移出這次對話">×</button></span>`;
+    }).join("") + (ps.length ? `<span class="pmode" title="協作方式">${{ parallel: "平行", sequential: "順序交接", discuss: "團隊討論" }[S.collabMode]}</span>` : "");
+    $("teamBtn").classList.toggle("on", ps.length > 0);
+    renderPicker();
+  }
+  function renderPicker() {
+    const c = cur(), ps = parts(c), q = ($("pkSearch")?.value || "").trim().toLowerCase();
+    const list = catalog().filter((m) => !q || (m.name + (m.sub || "") + (m.desc || "")).toLowerCase().includes(q));
+    $("pkList").innerHTML = list.map((m) => {
+      const n = ps.filter((p) => p.memberId === m.id).length;
+      return `<div class="pkrow${n ? " on" : ""}" data-mid="${esc(m.id)}"><span class="pkic t-${tint(m)}">${icon(m, 15)}</span>
+        <span class="pktx"><b>${esc(m.name)}</b>${m.sub ? `<i>${esc(m.sub)}</i>` : ""}<em>${esc(short(m))}</em></span>
+        ${n ? `<span class="pkn" title="已加入 ${n} 個參與實例">${n}</span><button class="pkminus" data-minus="${esc(m.id)}" title="移除一個參與實例">−</button>` : ""}
+        <button class="pkadd" data-add="${esc(m.id)}" title="${n ? "再加入一個參與實例" : "加入這次對話"}">${n ? "+1" : "加入"}</button></div>`;
+    }).join("") || `<div class="pkempty">找不到符合的成員</div>`;
+    $("pkAuto").checked = S.autoPick !== "0";
+    $("pkMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.collabMode));
+    $("pkCount").textContent = ps.length ? `這次對話有 ${ps.length} 個參與實例` : (S.autoPick !== "0" ? "還沒指定成員：送出時由系統依任務自動選擇" : "還沒指定成員：會使用上方選擇的模型直接回答");
+  }
+  function addParticipant(memberId, addedBy = "user") {
+    const c = cur() || newConv("新對話");
+    if (addedBy === "user") parts(c).forEach((p) => { if (p.addedBy === "auto") p.addedBy = "user"; });   // 使用者開始調整：自動選的成員視為使用者確認
+    const p = { pid: uid("p"), memberId, addedBy, added: Date.now() };
+    parts(c).push(p); saveC(); renderBar();
+    return p;
+  }
+  function removeParticipant(pid) { const c = cur(); if (!c) return; c.participants = parts(c).filter((p) => p.pid !== pid); saveC(); renderBar(); }
+
+  // ---------- 呼叫模型（含逾時、重試、取消） ----------
+  let ctrlAll = null;
+  async function callModel(model, prompt, signal) {
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ac = new AbortController(); const timer = setTimeout(() => ac.abort("timeout"), 120000);
+      const onAbort = () => ac.abort("cancel"); signal.addEventListener("abort", onAbort);
+      try {
+        const r = await fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
+          body: JSON.stringify({ history: [{ role: "user", content: prompt }], model, temperature: +S.temp, top_p: +S.topP, top_k: +S.topK, max_new_tokens: Math.min(+S.max, 400) }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+        return j;
+      } catch (e) {
+        lastErr = e;
+        if (signal.aborted) throw new Error("已取消");
+        if (ac.signal.reason === "timeout") lastErr = new Error("逾時（超過 120 秒）");
+      } finally { clearTimeout(timer); signal.removeEventListener("abort", onAbort); }
+    }
+    throw lastErr;
+  }
+  // 依 parallel_slots 排程：同時最多跑 slots 個，其餘排隊（狀態如實顯示）
+  async function schedule(jobs, slots) {
+    const queue = jobs.slice(); const workers = [];
+    for (let i = 0; i < Math.max(1, slots); i++) workers.push((async () => { while (queue.length) { const j = queue.shift(); await j(); } })());
+    await Promise.all(workers);
+  }
+
+  // ---------- 工作說明（模型只能讀 1,024 tokens，所以保持精簡） ----------
+  const ANGLES = ["主要方案", "替代方案", "風險與檢查", "精簡可行版本", "長期改進方向"];
+  const CEO = "使用者是公司 CEO，最終決定由 CEO 做；你可以提出不同意見，但要說明理由，並提醒風險。";
+  const cut = (s, n) => (s || "").length > n ? s.slice(0, n) + "…" : (s || "");
+  function goalFor(m, idx, total) {
+    const base = `以${m.name}的專業處理：${short(m) || m.name}`;
+    return total > 1 ? `${base}（第 ${idx + 1} 個參與實例，負責「${ANGLES[idx % ANGLES.length]}」）` : base;
+  }
+  // 目前的模型沒有學過長篇角色指示，而且只能讀 1,024 tokens：送出「需求＋從哪個角度回答」的精簡版本；
+  // 完整的角色提示詞保存在團隊資料，模型上下文變長後再改成完整送出。CEO 原則同時顯示在每次協作的摘要卡。
+  function promptFor(m, goal, text, extra, angle) {
+    const focus = angle ? `（請從${m.name}的角度回答，著重${angle}）` : "";
+    return cut(`${extra ? extra + "\n\n" : ""}${text}${focus}`, 1500);
+  }
+
+  // ---------- 執行一次團隊任務 ----------
+  async function run(c, userMsg) {
+    const text = userMsg.content;
+    let ps = parts(c);
+    // CEO 修改意見：這次的訊息是在要求調整（改成、不要、換成、修改…）時，才帶著上次結論重新評估
+    const isRevision = /改成|改為|改用|換成|換掉|不要|不用|修改|調整|重新|再改|改一下|改回|還是用/.test(text);
+    const prev = isRevision ? [...(c.tasks || [])].reverse().find((t) => t.conclusion) : null;
+    // 自動選擇：只有「全部都是系統自動選的成員」（或還沒有成員）時才重新選；使用者手動指定的成員一律保留，不覆蓋。
+    // 修改意見：由上次負責的同一組成員重新評估。
+    if (S.autoPick !== "0" && ps.every((p) => p.addedBy === "auto")) {
+      c.participants = [];
+      const again = prev ? [...new Set(prev.subtasks.filter((s) => s.round !== 2).map((s) => s.memberId))].map(member).filter(Boolean) : [];
+      (again.length ? again : autoPick(text)).forEach((m) => addParticipant(m.id, "auto")); ps = parts(c);
+    }
+    if (!ps.length) return false;   // 沒有成員又關閉自動選擇 → 交回原本的單一模型流程
+    const slots = SERVER_INFO?.parallel_slots || 1;
+    const mode = ps.length > 1 ? S.collabMode : "single";
+    const task = { taskId: uid("task"), text, mode, slots, created: Date.now(), revisionOf: prev?.taskId || null, subtasks: [], conclusion: "" };
+    (c.tasks || (c.tasks = [])).push(task);
+    userMsg.taskId = task.taskId;
+    const seen = {};
+    for (const p of ps) {
+      const m = member(p.memberId); if (!m) continue;
+      const same = ps.filter((x) => x.memberId === p.memberId);
+      const idx = same.indexOf(p); seen[m.id] = 1;
+      const st = { sid: uid("st"), pid: p.pid, memberId: m.id, goal: goalFor(m, idx, same.length), status: "queued", msgId: uid("msg"),
+                   angle: same.length > 1 ? ANGLES[idx % ANGLES.length] : (short(m).split("、")[0] || "") };
+      task.subtasks.push(st);
+      c.messages.push({ msgId: st.msgId, role: "assistant", kind: ps.length > 1 ? "sub" : "single", taskId: task.taskId, sid: st.sid, pid: p.pid,
+        memberId: m.id, memberName: m.name, memberBuiltin: m.builtin || null, goal: st.goal, status: "queued", content: "" });
+    }
+    busy = true; updateSend(); ctrlAll = new AbortController(); ctrl = ctrlAll;
+    saveC(); renderThread();
+    const msgOf = (st) => c.messages.find((x) => x.msgId === st.msgId);
+    const revision = prev ? `上一個需求：${cut(prev.text, 100)}\n上次的結論：${cut(prev.conclusion, 240)}\nCEO 現在的新意見如下，請依新意見重新評估：` : "";
+    const exec = (st, extra) => async () => {
+      const m = member(st.memberId) || { name: msgOf(st).memberName, model: "general" };
+      const msg = msgOf(st); st.status = msg.status = "running"; st.started = Date.now(); renderThread();
+      const t0 = performance.now();
+      try {
+        const angle = task.subtasks.length > 1 ? (st.round === 2 ? "補充遺漏或不同意見" : (st.angle || short(m))) : "";
+        const j = await callModel(m.model || "general", promptFor(m, st.goal, text, [revision, extra].filter(Boolean).join("\n"), angle), ctrlAll.signal);
+        msg.content = j.reply || "（模型沒有產生任何文字）"; msg.model = j.model; msg.asked = m.model; msg.fallback = j.fallback;
+        st.status = msg.status = "done"; msg.meta = { sec: (performance.now() - t0) / 1000, chars: msg.content.length };
+      } catch (e) {
+        st.status = msg.status = "failed"; st.error = e.message; msg.error = true; msg.content = `這位成員沒有完成：${e.message}`;
+      }
+      saveC(); renderThread();
+    };
+    try {
+      if (mode === "sequential") {   // 順序交接：前一位的結果交給下一位
+        for (let i = 0; i < task.subtasks.length; i++) {
+          const prevSt = task.subtasks.slice(0, i).filter((s) => s.status === "done");
+          const hand = prevSt.map((s) => `前一位成員（${member(s.memberId)?.name || ""}）交接的結果：${cut(msgOf(s).content, 260)}`).join("\n");
+          await exec(task.subtasks[i], hand)();
+          if (ctrlAll.signal.aborted) break;
+        }
+      } else {                       // 平行（依主機能力排程）
+        await schedule(task.subtasks.map((st) => exec(st)), slots);
+        if (mode === "discuss" && !ctrlAll.signal.aborted) {   // 團隊討論：每位成員看其他人的重點，補充或提出不同意見
+          const round1 = task.subtasks.filter((s) => s.status === "done");
+          const disc = [];
+          for (const st of round1) {
+            const others = round1.filter((o) => o !== st).map((o) => `${member(o.memberId)?.name}：${cut(msgOf(o).content, 180)}`).join("\n");
+            if (!others) continue;
+            const m = member(st.memberId);
+            const d = { sid: uid("st"), pid: st.pid, memberId: st.memberId, goal: `討論：看完其他成員的分析後，補充遺漏、指出問題或提出不同方案`, status: "queued", msgId: uid("msg"), round: 2 };
+            task.subtasks.push(d); disc.push(d);
+            c.messages.push({ msgId: d.msgId, role: "assistant", kind: "sub", taskId: task.taskId, sid: d.sid, pid: d.pid, memberId: d.memberId,
+              memberName: m?.name, memberBuiltin: m?.builtin || null, goal: d.goal, status: "queued", content: "", round: 2 });
+            d.extra = `其他成員的看法：\n${others}`;
+          }
+          saveC(); renderThread();
+          await schedule(disc.map((d) => exec(d, d.extra)), slots);
+        }
+      }
+      // 整合：由通用人員（協調者）整理結論與尚未解決的問題
+      if (task.subtasks.length > 1 && !ctrlAll.signal.aborted) {
+        const done = task.subtasks.filter((s) => s.status === "done");
+        const coord = builtinOf("general-assistant") || member(task.subtasks[0].memberId);
+        const summary = done.map((s) => `${member(s.memberId)?.name}${s.round === 2 ? "（討論）" : ""}：${cut(msgOf(s).content, 200)}`).join("\n");
+        let conclusion = "";
+        if (done.length) {
+          try {
+            const j = await callModel(coord.model || "general", cut(`團隊成員針對「${cut(text, 80)}」的回答：\n${summary}\n\n請整理成結論，並列出還沒解決、需要 CEO 決定的事。`, 1500), ctrlAll.signal);
+            conclusion = j.reply || "";
+          } catch (e) { conclusion = `（整合失敗：${e.message}）`; }
+        }
+        task.conclusion = conclusion || "（沒有成員完成，無法整合）";
+        const failed = task.subtasks.filter((s) => s.status !== "done");
+        c.messages.push({ msgId: uid("msg"), role: "assistant", kind: "final", taskId: task.taskId, memberId: coord.id, memberName: coord.name, memberBuiltin: coord.builtin || null,
+          content: task.conclusion, failed: failed.map((s) => `${member(s.memberId)?.name}：${s.error || "未完成"}`) });
+      } else if (task.subtasks.length === 1) {
+        task.conclusion = msgOf(task.subtasks[0]).content;
+      }
+    } finally {
+      task.finished = Date.now(); busy = false; ctrl = null; ctrlAll = null; updateSend();
+      c.updated = Date.now(); saveC(); renderList(); renderThread(); input.focus();
+    }
+    return true;
+  }
+
+  // ---------- 訊息上的身分與任務卡 ----------
+  function who(msg) {
+    const m = member(msg.memberId) || { name: msg.memberName || "團隊成員", builtin: msg.memberBuiltin };
+    const c = cur(); const ps = parts(c);
+    const dup = c?.tasks?.find((t) => t.taskId === msg.taskId)?.subtasks.filter((s) => s.memberId === msg.memberId && s.round !== 2) || [];
+    const letter = dup.length > 1 ? String.fromCharCode(65 + Math.max(0, dup.findIndex((s) => s.pid === msg.pid))) : "";
+    const st = { queued: "排隊中", running: "回答中", done: "", failed: "未完成" }[msg.status || "done"];
+    const model = msg.model ? (SERVER_MODELS || []).find((x) => x.key === msg.model)?.name || msg.model : "";
+    return `<div class="who mwho"><span class="mav-s t-${tint(m)}">${icon(m, 13)}</span><b>${esc(m.name)}</b>${letter ? `<span class="tag">實例 ${letter}</span>` : ""}
+      ${msg.kind === "final" ? '<span class="tag">團隊結論</span>' : ""}${msg.round === 2 ? '<span class="tag">討論</span>' : ""}${st ? `<span class="tag st-${msg.status}">${st}</span>` : ""}
+      ${msg.fallback ? `<span class="fb">專屬模型尚未上線，暫由 ${esc(model)} 回答</span>` : model ? `<span class="mdl">${esc(model)}</span>` : ""}</div>
+      ${msg.goal && msg.kind === "sub" ? `<div class="goal">${esc(msg.goal)}</div>` : ""}`;
+  }
+  function avatar(msg) {
+    const m = member(msg.memberId) || { builtin: msg.memberBuiltin, name: msg.memberName };
+    return `<div class="avatar mav-l t-${tint(m)}">${icon(m, 16)}</div>`;
+  }
+  function finalCard(msg) {
+    const c = cur(); const task = c?.tasks?.find((t) => t.taskId === msg.taskId); if (!task) return "";
+    const rows = task.subtasks.map((s) => { const m = member(s.memberId); return `<li><span class="mav-s t-${tint(m)}">${icon(m, 11)}</span><b>${esc(m?.name || "")}</b>${s.round === 2 ? "（討論）" : ""}：${esc(s.goal.replace(/^以.+?的專業處理：/, ""))} — <span class="st-${s.status}">${{ done: "完成", failed: "未完成", queued: "未執行", running: "進行中" }[s.status]}</span></li>`; }).join("");
+    const modeTxt = { parallel: "平行", sequential: "順序交接", discuss: "團隊討論", single: "單人" }[task.mode];
+    const hw = task.slots > 1 ? `主機可同時執行 ${task.slots} 個` : "主機只有 1 個推論位置，成員依序回答（排程執行，非真正同時）";
+    return `<div class="tcard"><div class="tc-h">協作摘要・${modeTxt}・${hw}${task.revisionOf ? "・依 CEO 的修改意見重新評估" : ""}</div>
+      <ul>${rows}</ul>${msg.failed?.length ? `<div class="tc-f">尚未解決：${msg.failed.map(esc).join("；")}</div>` : ""}
+      <div class="tc-n">最終決策由 CEO 決定；成員之間的不同意見都列在上面各自的回答中。</div></div>`;
+  }
+
+  // ---------- 事件 ----------
+  $("teamBtn").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); $("timerMenu").classList.remove("open"); $("partyMenu").classList.toggle("open"); renderPicker(); if ($("partyMenu").classList.contains("open")) $("pkSearch").focus(); };
+  $("partyMenu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const add = e.target.closest("[data-add]"), minus = e.target.closest("[data-minus]"), row = e.target.closest(".pkrow");
+    if (add) { addParticipant(add.dataset.add); toast(`已加入 ${member(add.dataset.add)?.name}`); return; }
+    if (minus) { const c = cur(); const ps = parts(c).filter((p) => p.memberId === minus.dataset.minus); if (ps.length) removeParticipant(ps[ps.length - 1].pid); return; }
+    if (row && !e.target.closest("button")) { addParticipant(row.dataset.mid); toast(`已加入 ${member(row.dataset.mid)?.name}`); return; }
+    const mb = e.target.closest("#pkMode button"); if (mb) { S.collabMode = mb.dataset.v; saveS(); renderBar(); return; }
+    if (e.target.closest("#pkManage")) { $("partyMenu").classList.remove("open"); TEAM.open(); return; }
+    if (e.target.closest("#pkCreate")) { $("partyMenu").classList.remove("open"); TEAM.openCreate(); return; }
+    if (e.target.closest("#pkClear")) { const c = cur(); if (c) { c.participants = []; saveC(); renderBar(); } return; }
+  });
+  $("pkAuto").onchange = (e) => { S.autoPick = e.target.checked ? "1" : "0"; saveS(); renderPicker(); };
+  $("pkSearch").oninput = renderPicker;
+  $("partyBar").onclick = (e) => { const b = e.target.closest("button[data-pid]"); if (b) removeParticipant(b.dataset.pid); else if (e.target.closest(".pmode")) { $("partyMenu").classList.add("open"); renderPicker(); } };
+  document.addEventListener("click", (e) => { if (!$("partyMenu").contains(e.target) && !$("teamBtn").contains(e.target)) $("partyMenu").classList.remove("open"); });
+  return { run, renderBar, who, avatar, finalCard, autoPick, addParticipant, removeParticipant, parts, icon, member };
 })();
 
 /* ================= 資料夾工作區 =================

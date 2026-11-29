@@ -54,6 +54,8 @@ class TrainConfig:
     out_dir: str = "runs"
     time_budget_min: float = 0   # >0：依實測速度自動把 max_steps 調整到這個時間內跑完，時間到必定存檔結束
     init_from: str = ""          # 只載入權重（不含 optimizer）當作起點，用於「接續上一版繼續訓練」
+    lora_r: int = 0              # >0：凍結基礎模型，只訓練 LoRA 外掛模組（秩 r）
+    lora_alpha: float = 32.0
 
 
 @dataclass

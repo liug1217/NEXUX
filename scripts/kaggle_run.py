@@ -137,6 +137,8 @@ def main():
         torch.save({"model": {k: v.float() for k, v in prev["model"].items()}, "config": prev["config"],
                     "step": prev["step"]}, local_init)
         cfg.train.init_from = str(local_init)
+        if cfg.train.lora_r > 0:
+            log(f"LoRA 外掛：凍結 {prev_ckpt.parent.name} 的權重，只訓練外掛（r={cfg.train.lora_r}）")
         cfg.run_name = cfg.run_name + "_cont"
     elif MODEL and tok_path.exists():
         log(f"使用本機預先訓練好的 {MODEL} 分詞器：{tok_path}")
@@ -194,17 +196,34 @@ def main():
     best = run_dir / "ckpt_best.pt"
     src = best if best.exists() else run_dir / "ckpt_last.pt"
     st = load_checkpoint(src)
-    torch.save({"model": {k: v.half() for k, v in st["model"].items()}, "config": st["config"],
-                "tokenizer": st["tokenizer"], "step": st["step"], "best_val": st["best_val"],
-                "optimizer": None, "scaler": None, "rng": None,
-                "extra": {"exported_from": src.name, "model_key": MODEL or None,
-                          "model_name": registry.get(MODEL)["name"] if MODEL else "NEXUX-1"}},
-               OUT / "ownllm_infer.pt")
-    log(f"已匯出 {OUT / 'ownllm_infer.pt'}（來自 {src.name}，第 {st['step']} 步）")
+    extra = {"exported_from": src.name, "model_key": MODEL or None, "model_name": registry.get(MODEL)["name"] if MODEL else "NEXUX-1"}
+    eval_ckpt = OUT / "ownllm_infer.pt"
+    if cfg.train.lora_r > 0:
+        # LoRA：只匯出外掛模組（幾 MB）；回答時由伺服器把外掛加回 General 本體
+        from ownllm.lora import base_state, merge
+        lora_sd = {k: v.half() for k, v in st["model"].items() if ".lora_A" in k or ".lora_B" in k}
+        scale = cfg.train.lora_alpha / cfg.train.lora_r
+        extra.update(adapter=True, base=registry.get(MODEL)["base"], lora_r=cfg.train.lora_r, lora_alpha=cfg.train.lora_alpha, lora_scale=scale,
+                     base_step=prev["step"] if prev_ckpt else None)
+        torch.save({"adapter": lora_sd, "config": st["config"], "tokenizer": st["tokenizer"], "step": st["step"], "best_val": st["best_val"],
+                    "extra": extra}, OUT / "ownllm_infer.pt")
+        # 測試用：合併成完整權重放在暫存區（不放進輸出，避免檔案變大）
+        full = {k.replace(".base.", "."): v for k, v in st["model"].items() if ".lora_" not in k}
+        merged = merge(full, {k: v for k, v in st["model"].items() if ".lora_" in k}, scale)
+        eval_ckpt = Path("/tmp/merged_eval.pt") if Path("/tmp").exists() else OUT / "_merged_eval.pt"
+        cfg_plain = dict(st["config"]); cfg_plain["train"] = dict(cfg_plain["train"], lora_r=0)
+        torch.save({"model": {k: v.half() for k, v in merged.items()}, "config": cfg_plain, "tokenizer": st["tokenizer"],
+                    "step": st["step"], "best_val": st["best_val"], "optimizer": None, "scaler": None, "rng": None, "extra": extra}, eval_ckpt)
+        log(f"已匯出外掛模組 {OUT / 'ownllm_infer.pt'}（{(OUT / 'ownllm_infer.pt').stat().st_size / 1e6:.1f} MB，第 {st['step']} 步）")
+    else:
+        torch.save({"model": {k: v.half() for k, v in st["model"].items()}, "config": st["config"],
+                    "tokenizer": st["tokenizer"], "step": st["step"], "best_val": st["best_val"],
+                    "optimizer": None, "scaler": None, "rng": None, "extra": extra}, OUT / "ownllm_infer.pt")
+        log(f"已匯出 {OUT / 'ownllm_infer.pt'}（來自 {src.name}，第 {st['step']} 步）")
 
     # 6. 測試樣本
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model, tok2, _, _ = load_for_inference(OUT / "ownllm_infer.pt", dev)
+    model, tok2, _, _ = load_for_inference(eval_ckpt, dev)
     GEN_P = ["你好", "你是誰？", "今天天氣怎樣？", "為什麼天空是藍色的？", "台灣最高的山是哪一座？", "講一個睡前故事"]
     CODE_P = ["請用 Python 寫一個函式，判斷一個整數是不是質數", "用 Python 寫一個函式 reverse_words，把句子裡的單字順序反過來",
               "做一個綠色主題的計數器網頁，有加一、減一和歸零按鈕", "list 和 tuple 差在哪裡？", "JavaScript 怎麼把陣列排序？"]
@@ -215,6 +234,7 @@ def main():
                "list 和 tuple 差在哪裡？", "JavaScript 怎麼把陣列排序？"]
     if MODEL:
         MEMBER_P = {
+            "coder": ["你好", "請用 Python 寫一個函式 is_prime，判斷一個整數是不是質數。", "我的程式出現 TypeError，怎麼辦？", "list 和 tuple 差在哪裡？", "你是誰？"],
             "security": ["我收到簡訊說包裹地址不完整要點連結補填，是詐騙嗎？", "怎麼設定一個安全的密碼？",
                          "這段程式有安全問題嗎？\n```python\ndef find_user(conn, name):\n    sql = \"SELECT * FROM users WHERE name = '\" + name + \"'\"\n    return conn.execute(sql).fetchall()\n```", "你是誰？"],
             "stem": ["37 加 58 等於多少？", "解方程式 3x + 5 = 20", "半徑 5 公分的圓，面積是多少？（π 取 3.14）", "為什麼天空是藍色的？", "牛頓第二運動定律是什麼？", "你是誰？"],
@@ -237,7 +257,7 @@ def main():
     suite = ["--suite", registry.get(MODEL)["eval_suite"]] if MODEL else []
     log(f"執行完整測試（{MODEL or '48 題'}）")
     subprocess.run([sys.executable, str(Path(__file__).parent / "report_eval.py"), "--out", str(OUT / "report_eval.json"),
-                    *suite, str(OUT / "ownllm_infer.pt")], check=False)
+                    *suite, str(eval_ckpt)], check=False)
     if MODEL:   # 保存可續訓的 checkpoint 與訓練紀錄（不含資料）
         for f in ("ckpt_last.pt", "metrics.csv", "config.json"):
             if (run_dir / f).exists():

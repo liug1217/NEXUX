@@ -83,6 +83,33 @@ assert all(p.returncode == 0 for _, p, _ in procs), "有模型訓練失敗，請
 '''
 
 
+LORA_GPU = [["coder", "lingua"], ["stem", "insight", "security"]]   # 依資料量分配，兩張卡大約同時結束
+LORA_CELL = r'''# NEXUX-1 團隊成員外掛模組（LoRA）：General 本體凍結，只訓練外掛；兩張 T4 各自依序訓練 {gpus}
+# Input 需要：資料集 nexux-1-lora-data（nexux-1-lora.pkg）＋ General 訓練 Notebook 的輸出（nexux-1-general/ownllm_infer.pt）
+import os, sys, glob, lzma, tarfile, io, subprocess, shutil
+GPUS = {gpus!r}
+pk = sorted(glob.glob("/kaggle/input/**/nexux-1-lora.pkg", recursive=True))
+assert pk, "找不到 nexux-1-lora.pkg"
+assert glob.glob("/kaggle/input/**/nexux-1-general/ownllm_infer.pt", recursive=True), "找不到 General 的權重"
+print(subprocess.run("nvidia-smi; nproc; free -g", shell=True, capture_output=True, text=True).stdout)
+SRC = "/tmp/nexux"
+shutil.rmtree(SRC, ignore_errors=True); os.makedirs(SRC)
+with tarfile.open(fileobj=io.BytesIO(lzma.decompress(open(pk[0], "rb").read()))) as t:
+    t.extractall(SRC)
+os.chdir(SRC)
+script = "import os,subprocess,sys\nfor m in sys.argv[2:]:\n    env=dict(os.environ,OWNLLM_MODEL=m,OWNLLM_EPOCHS='3',OWNLLM_WORK='/kaggle/working',CUDA_VISIBLE_DEVICES=sys.argv[1])\n    r=subprocess.run([sys.executable,'scripts/kaggle_run.py'],env=env,stdout=open(f'/kaggle/working/train_{{m}}.log','w'),stderr=subprocess.STDOUT)\n    print(m,'結束碼',r.returncode,flush=True)\n"
+open("/tmp/run_gpu.py", "w").write(script)
+procs = [subprocess.Popen([sys.executable, "/tmp/run_gpu.py", str(g)] + ms) for g, ms in enumerate(GPUS)]
+for p in procs: p.wait()
+ok = True
+for m in [m for ms in GPUS for m in ms]:
+    log = open(f"/kaggle/working/train_{{m}}.log", encoding="utf-8").read()
+    print(f"===== {{m}} =====\n" + log[-2500:])
+    ok = ok and os.path.exists(f"/kaggle/working/nexux-1-{{m}}/ownllm_infer.pt")
+assert ok, "有外掛訓練失敗，請看上面的紀錄"
+'''
+
+
 def notebook(src: str) -> dict:
     return {"cells": [{"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
                        "source": src.splitlines(keepends=True)}],
@@ -113,6 +140,18 @@ def main():
         files = code_files() + [(b, "experiments/bench_tokens.bin")]
         pack(files, kdir / "nexux-hetero-bench.pkg")
         (kdir / "nexux-hetero-bench.ipynb").write_text(json.dumps(notebook(BENCH_CELL), ensure_ascii=False, indent=1), encoding="utf-8")
+        return
+    if what == "lora":   # 5 個外掛模組：一個資料包、一個 Notebook，兩張 T4 各自依序練分到的外掛
+        files = code_files()
+        for k in LORA_GPU[0] + LORA_GPU[1]:
+            d = registry.model_dir(k)
+            registry.check_datasets(k, d / "datasets/lora_raw")
+            for sub in ["config", "datasets/lora_raw"]:
+                files += [(p, p.relative_to(PROJECT_ROOT).as_posix()) for p in sorted((d / sub).rglob("*")) if p.is_file()]
+        pack(files, kdir / "nexux-1-lora.pkg")
+        src = LORA_CELL.format(gpus=LORA_GPU)
+        compile(src, "cell", "exec")
+        (kdir / "nexux-1-lora.ipynb").write_text(json.dumps(notebook(src), ensure_ascii=False, indent=1), encoding="utf-8")
         return
     if what == "members":   # 團隊成員的 4 個專屬模型：一個資料包，兩個 Notebook，各用兩張 T4 同時練兩個
         files = code_files()

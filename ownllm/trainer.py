@@ -69,7 +69,6 @@ def train(cfg: Config, resume: str | None = None, device_pref: str | None = None
     val_ds = TokenWindowDataset(proc / "val.bin", mc.block_size, mc.block_size)
 
     model = GPT(mc).to(device)
-    optimizer = model.configure_optimizer(tc.lr, tc.weight_decay, (tc.beta1, tc.beta2), device.type)
     use_amp = tc.amp and device.type == "cuda"
     amp_dtype = torch.float16 if use_amp else None   # GTX 1660 無原生 BF16，用 FP16
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
@@ -85,6 +84,11 @@ def train(cfg: Config, resume: str | None = None, device_pref: str | None = None
             raise ValueError("init_from 的模型結構或 vocab 與目前設定不同，無法接續")
         model.load_state_dict(src["model"])
         print(f"[接續訓練] 從 {tc.init_from}（第 {src['step']} 步）的權重開始，optimizer 與學習率排程重新開始")
+    if tc.lora_r > 0:   # LoRA：基礎權重凍結，只訓練外掛模組
+        from .lora import inject
+        n_train = inject(model, tc.lora_r, tc.lora_alpha)
+        print(f"[LoRA] 基礎模型凍結，只訓練外掛模組：r={tc.lora_r}、alpha={tc.lora_alpha}、可訓練參數 {n_train / 1e6:.2f}M")
+    optimizer = model.configure_optimizer(tc.lr, tc.weight_decay, (tc.beta1, tc.beta2), device.type)
     if resume:
         rp = run_dir / "ckpt_last.pt" if resume == "auto" else Path(resume)
         if rp.exists():
