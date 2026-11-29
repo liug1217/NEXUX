@@ -670,13 +670,59 @@
   .ph-qr { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .ph-qr img { width: 112px; height: 112px; background: #fff; border-radius: 8px; padding: 4px; }
   .ph-qr .code-val { font-size: 16px; }
+
+  /* ================= 正式版 1.0 ================= */
+  .ver { font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 6px; }
+  /* 一開始就要登入／註冊 */
+  #acctBg.gate { background: var(--bg); padding: 16px; }
+  #acctBg.gate .acct-modal { width: min(880px, 100%); display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden; box-shadow: var(--shadow); }
+  #acctBg.gate #acctClose { display: none; }
+  .gate-intro { display: none; padding: 30px 28px; background: var(--side); border-right: 1px solid var(--line); }
+  #acctBg.gate .gate-intro { display: block; }
+  .gate-intro .logo { width: 44px; height: 44px; border-radius: 12px; margin-bottom: 14px; }
+  .gate-intro h1 { font-size: 22px; margin: 0 0 6px; }
+  .gate-intro p { color: var(--muted); font-size: 14px; margin: 0 0 18px; line-height: 1.6; }
+  .gate-intro ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .gate-intro li { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+  .gate-intro li b { display: block; font-size: 14px; }
+  .gate-intro li span.n { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--panel); font-weight: 700; font-size: 12px; display: grid; place-items: center; flex: none; margin-top: 1px; }
+  .gate-intro .small { font-size: 12px; color: var(--faint); margin-top: 18px; }
+  .gate-retry { margin-top: 8px; }
+  @media (max-width: 760px) {
+    #acctBg.gate { place-items: start center; overflow-y: auto; }
+    #acctBg.gate .acct-modal { grid-template-columns: 1fr; max-height: none; }
+    .gate-intro { padding: 20px 20px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .gate-intro ul { gap: 8px; }
+  }
+  /* 團隊選單：分類、點一下加入／移出 */
+  .pk-cat { font-size: 11.5px; font-weight: 700; color: var(--faint); padding: 10px 8px 4px; }
+  .pkrow { position: relative; }
+  .pktog { flex: none; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); background: var(--panel); }
+  .pkrow.on .pktog { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .pkrow.on { background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 3px 0 0 var(--ink); }
+  .pk-sum { font-size: 12.5px; color: var(--ink); font-weight: 600; }
+  .pk-hint { font-size: 11.5px; color: var(--muted); }
+  .mode-desc { font-size: 11.5px; color: var(--muted); }
+  /* 成員列（輸入框上方） */
+  .share-bar .avs .uav.ai { color: #fff; }
+  .share-bar .avs .uav.ai svg { width: 11px; height: 11px; }
+  /* 使用說明 */
+  .guide-modal { width: min(620px, 100%); }
+  .guide h3 { font-size: 15px; margin: 16px 0 6px; }
+  .guide h3:first-child { margin-top: 2px; }
+  .guide p, .guide li { font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+  .guide ul { padding-left: 20px; margin: 4px 0; }
+  .guide .note { font-size: 12.5px; color: var(--muted); }
+  .hero-steps { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 0 14px; }
+  .hero-steps span { font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; background: var(--panel); }
+  .hero-steps b { color: var(--ink); margin-right: 4px; }
 </style>
 </head>
 <body class="empty">
 <!-- 側邊欄 -->
 <aside id="side">
   <div class="side-top">
-    <div class="brand"><div class="logo" id="brandLogo"></div><span id="brandName">NEXUXAI</span></div>
+    <div class="brand"><div class="logo" id="brandLogo"></div><span id="brandName">NEXUXAI</span><span class="ver" title="NEXUXAI 正式版 1.0">1.0</span></div>
 <button class="icon-btn bell-btn" id="invBell" title="邀請與通知" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="badge-n" id="invBadge" hidden></span></button>
     <button class="icon-btn" id="closeSide" title="收合側邊欄"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
   </div>
@@ -689,6 +735,7 @@
     <div class="model-card"><span class="dot" id="dot"></span><div><div class="m1" id="m1">連線中…</div><div class="m2" id="m2">正在尋找本機模型伺服器</div></div></div>
     <div class="side-row">
       <button class="icon-btn" id="openSettings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+      <button class="icon-btn" id="guideBtn" title="使用說明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>說明</button>
       <button class="icon-btn" id="themeBtn" title="切換深淺色"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>主題</button>
     </div>
   </div>
@@ -716,7 +763,8 @@
     <div class="hero" id="hero">
       <div class="logo" id="heroLogo"></div>
       <h1 id="greet">今天想做什麼？</h1>
-      <p>NEXUXAI 從零訓練的自有模型・依問題交給最適合的模型・回答都在 NEXUXAI 的主機上產生</p>
+      <p>你的 AI 團隊：通用、程式、資安、研究、科學、數學、資料、語言專家一起幫你。全部使用 NEXUXAI 自己訓練的模型。</p>
+      <div class="hero-steps"><span><b>1</b>直接輸入問題</span><span><b>2</b>按「團隊」選擇 AI 成員</span><span><b>3</b>邀請朋友加入同一個對話</span></div>
       <div class="hero-models" id="heroModels"></div>
       <div class="cards" id="cards"></div>
     </div>
@@ -746,14 +794,15 @@
       <div class="party-menu" id="partyMenu">
         <div class="pk-tabs" id="pkTabs"><button type="button" data-tab="ai" class="on">AI 成員</button><button type="button" data-tab="human">邀請使用者</button></div>
         <div id="pkAi">
-        <div class="pk-h"><div class="t">完整成員・選擇 AI 成員加入對話</div>
+        <div class="pk-h"><div class="t">AI 團隊</div><div class="pk-sum" id="pkSum"></div><div class="pk-hint">點一下成員就加入這個對話，再點一下就移出</div>
           <input type="search" id="pkSearch" placeholder="搜尋成員（名稱或專長）" aria-label="搜尋成員">
           <div class="sub" id="pkCount"></div></div>
         <div class="pk-list" id="pkList"></div>
         <div class="pk-f">
           <div class="r"><label><input type="checkbox" id="pkAuto"> 沒指定成員時，由系統依任務自動選擇</label></div>
           <div class="r">協作方式 <div class="seg" id="pkMode"><button data-v="parallel">平行</button><button data-v="sequential">順序交接</button><button data-v="discuss">團隊討論</button></div></div>
-          <div class="acts"><button class="btn" id="pkClear">清空這次對話的成員</button><button class="btn" id="pkManage">管理團隊</button><button class="btn primary" id="pkCreate">＋ 新增成員（建立新的 AI）</button></div>
+          <div class="mode-desc" id="pkModeDesc"></div>
+          <div class="acts"><button class="btn" id="pkClear">移出全部成員</button><button class="btn" id="pkManage">管理團隊</button><button class="btn primary" id="pkCreate">＋ 新增自己的 AI 成員</button></div>
         </div>
         </div>
         <div id="pkHuman" class="pk-human" hidden>
@@ -791,7 +840,7 @@
         <div class="note" id="wsNote"></div>
       </div>
     </div>
-    <div class="foot-note">模型可能出錯，程式碼請先檢查再使用。對話只存在這台電腦的瀏覽器裡。</div>
+    <div class="foot-note">NEXUXAI 正式版 1.0・AI 可能出錯，重要內容請自行確認。一般對話存在這台電腦；共享對話會存在 NEXUXAI 伺服器。</div>
   </div>
   <!-- 多人聊天室 -->
   <section class="room-view" id="roomView" hidden>
@@ -864,6 +913,37 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<!-- 使用說明 -->
+<div class="modal-bg" id="guideBg">
+  <div class="modal guide-modal" role="dialog" aria-label="使用說明">
+    <header><h2>NEXUXAI 使用說明</h2><button class="icon-btn" id="guideClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="pane on guide">
+      <h3>1. 開始聊天</h3>
+      <p>在下方輸入框打字，按 Enter 送出。沒有指定成員時，系統會依你的問題自動找最適合的 AI 成員回答（例如寫程式交給程式人員）。</p>
+      <h3>2. 選擇 AI 團隊</h3>
+      <ul><li>按輸入框左下角的「團隊」，<b>點一下成員就加入這個對話，再點一下就移出</b>。</li>
+        <li>成員依專長分類：一般、程式與資安、研究與知識、語言。每位成員旁邊會顯示<b>綠點「上線中」</b>或「離線」。</li>
+        <li>「編輯」可以修改成員的名稱、職責、提示詞與使用的模型；「新增成員」可以建立自己的 AI。</li></ul>
+      <h3>3. 協作方式（有兩位以上 AI 成員時）</h3>
+      <ul><li><b>平行</b>：每位成員各自回答，最後整理成結論。</li>
+        <li><b>順序交接</b>：一位接著一位，後面的人參考前面的回答。</li>
+        <li><b>團隊討論</b>：大家先回答，再互相補充遺漏或不同意見。</li></ul>
+      <p class="note">NEXUXAI 主機一次處理一位成員，多位成員會依序回答，需要多等一下。</p>
+      <h3>4. 邀請朋友一起討論</h3>
+      <ul><li>按「團隊」→「邀請使用者」，輸入對方的 NEXUXAI ID，對方接受後就會加入<b>同一個對話</b>，畫面不變。</li>
+        <li>也可以把「對話代碼」或 QR Code 給對方，對方輸入代碼或掃描就能加入。</li>
+        <li>共享對話裡，<b>AI 成員也算成員</b>：輸入框上方會顯示有幾位使用者、幾位 AI，以及誰在線上。</li>
+        <li>收到邀請時，左上角的鈴鐺會出現數字。</li></ul>
+      <h3>5. 其他功能</h3>
+      <ul><li>＋：附加檔案；資料夾：工作區（讓 AI 讀取專案檔案）；沙漏：倒數計時（也可以直接打「倒數 5 分鐘」）。</li>
+        <li>左側對話列表就是你的聊天室清單，有人頭圖示的是共享對話；刪除共享對話等於離開。</li>
+        <li>左下角「設定」可以調整回答長度、創意程度與外觀。</li></ul>
+      <h3>關於模型</h3>
+      <p class="note">NEXUXAI 的模型從零開始自行訓練，沒有使用其他公司的模型或雲端 AI 服務。目前是第一版，回答可能不完整或出錯，重要內容請自行確認。</p>
+    </div>
+  </div>
+</div>
+
 <!-- 掃描 QR Code -->
 <div class="modal-bg" id="scanBg">
   <div class="modal scan-modal" role="dialog" aria-label="掃描 QR Code">
@@ -894,12 +974,25 @@
 <!-- 帳號：登入、註冊、個人資料 -->
 <div class="modal-bg" id="acctBg">
   <div class="modal acct-modal" role="dialog" aria-label="帳號">
+    <div class="gate-intro">
+      <div class="logo" id="gateLogo"></div>
+      <h1>歡迎使用 NEXUXAI</h1>
+      <p>由 NEXUXAI 自行訓練的 AI 團隊，幫你回答問題、寫程式、做研究，也能和朋友一起討論。</p>
+      <ul>
+        <li><span class="n">1</span><div><b>一支 AI 團隊</b>通用、程式、資安、研究、科學、數學、資料、語言專家，依問題自動分工。</div></li>
+        <li><span class="n">2</span><div><b>邀請朋友加入對話</b>用 ID、代碼或 QR Code 邀請，大家看到同一個對話。</div></li>
+        <li><span class="n">3</span><div><b>即時看到誰在線上</b>使用者和 AI 成員都會顯示上線狀態。</div></li>
+      </ul>
+      <div class="small">NEXUXAI 正式版 1.0・使用前請先註冊或登入</div>
+    </div>
+    <div class="acct-main">
     <header><h2 id="acctTitle">登入</h2><button class="icon-btn" id="acctClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="pane on">
       <form id="fLogin" autocomplete="on">
         <div class="af"><label for="liUser">帳號名稱</label><input id="liUser" name="username" autocomplete="username" required></div>
         <div class="af"><label for="liPw">密碼</label><input id="liPw" name="password" type="password" autocomplete="current-password" required></div>
         <div class="acct-err" id="liErr"></div>
+        <button class="btn gate-retry" type="button" id="gateRetry" hidden>重新連線</button>
         <div class="acct-actions"><button class="btn primary" type="submit">登入</button></div>
         <div class="acct-switch">還沒有帳號？<a data-go="reg">註冊</a></div>
       </form>
@@ -920,6 +1013,7 @@
         <div class="acct-actions"><button class="btn" type="button" id="pfLogout">登出</button></div>
       </div>
       <input type="file" id="avFile" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
     </div>
   </div>
 </div>
@@ -1261,7 +1355,7 @@ function renderList() {
   for (const c of list) {
     const g = c.pinned ? "釘選" : groupOf(c.updated);
     if (g !== lastG) { html += `<div class="conv-group">${g}</div>`; lastG = g; }
-    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}">${c.pinned ? `<span class="pin">${ICON.pin}</span>` : ""}<span class="t">${esc(c.title)}</span>${c.share && !c.share.lost ? `<span class="shared" title="共享對話（${c.share.n || "多"} 人）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>${c.share.n || ""}</span>` : ""}
+    html += `<div class="conv${c.id === curId ? " active" : ""}" data-id="${c.id}">${c.pinned ? `<span class="pin">${ICON.pin}</span>` : ""}<span class="t">${esc(c.title)}</span>${c.share && !c.share.lost ? `<span class="shared" title="共享對話：${c.share.n || 1} 位使用者＋${new Set((c.participants || []).map((x) => x.memberId)).size} 位 AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>${(c.share.n || 1) + new Set((c.participants || []).map((x) => x.memberId)).size}</span>` : ""}
       <span class="acts"><button class="icon-btn" data-a="pin" title="${c.pinned ? "取消釘選" : "釘選"}">${ICON.pin}</button><button class="icon-btn" data-a="rename" title="重新命名">${ICON.pen}</button><button class="icon-btn" data-a="del" title="刪除">${ICON.trash}</button></span></div>`;
   }
   box.innerHTML = html;
@@ -2047,7 +2141,8 @@ const COLLAB = (() => {
     $("partyBar").innerHTML = ps.map((p) => {
       const m = member(p.memberId); if (!m) return "";
       seen[p.memberId] = (seen[p.memberId] || 0) + 1;
-      const tag = count[p.memberId] > 1 ? `<span class="pn">${String.fromCharCode(64 + seen[p.memberId])}</span>` : "";
+      if (seen[p.memberId] > 1) return "";
+      const tag = "";
       return `<span class="pchip t-${tint(m)}${p.addedBy === "auto" ? " auto" : ""}" title="${esc(m.name)}${p.addedBy === "auto" ? "（系統自動選擇）" : ""}・參與編號 ${p.pid}">
         <span class="pi">${icon(m, 12)}</span>${esc(m.name)}${tag}<button data-pid="${p.pid}" title="移出這次對話">×</button></span>`;
     }).join("") + (ps.length ? `<span class="pmode" title="協作方式">${{ parallel: "平行", sequential: "順序交接", discuss: "團隊討論" }[S.collabMode]}</span>` : "");
@@ -2060,21 +2155,65 @@ const COLLAB = (() => {
     const on = !!(x && x.loaded);
     return `<span class="st-line${on ? " on" : ""}"><span class="sdot${on ? " on" : ""}"></span>${on ? "上線中" : sm ? "離線（模型未載入）" : "離線（模型主機未連線）"}</span>`;
   }
+  const CATS = [
+    ["一般", ["general-assistant"]],
+    ["程式與資安", ["code-engineer", "security-engineer", "security-consultant"]],
+    ["研究與知識", ["research-consultant", "science-consultant", "mathematics-consultant", "data-analyst"]],
+    ["語言", ["language-consultant"]],
+  ];
+  const MODE_DESC = { parallel: "平行：每位成員各自回答，最後整理成結論。", sequential: "順序交接：一位接一位，後面的人參考前面的回答。", discuss: "團隊討論：先各自回答，再互相補充遺漏或不同意見。" };
+  const aiOnline = (m) => { const x = SERVER_MODELS && SERVER_MODELS.find((k) => k.key === m.model); return !!(x && x.loaded); };
+  const inConv = (c, id) => parts(c).some((p) => p.memberId === id);
+  // 這個對話的 AI 成員（去掉重複）
+  function aiMembers(c) { const seen = new Set(); return parts(c).map((p) => member(p.memberId)).filter((m) => m && !seen.has(m.id) && seen.add(m.id)); }
   function renderPicker() {
-    const c = cur(), ps = parts(c), q = ($("pkSearch")?.value || "").trim().toLowerCase();
-    const list = catalog().filter((m) => !q || (m.name + (m.sub || "") + (m.desc || "")).toLowerCase().includes(q));
-    $("pkList").innerHTML = list.map((m) => {
-      const n = ps.filter((p) => p.memberId === m.id).length;
-      return `<div class="pkrow${n ? " on" : ""}" data-mid="${esc(m.id)}"><span class="pkic t-${tint(m)}">${icon(m, 15)}</span>
+    const c = cur(), q = ($("pkSearch")?.value || "").trim().toLowerCase();
+    const all = catalog().filter((m) => !q || (m.name + (m.sub || "") + (m.desc || "")).toLowerCase().includes(q));
+    const row = (m) => {
+      const on = inConv(c, m.id);
+      return `<div class="pkrow${on ? " on" : ""}" data-mid="${esc(m.id)}" title="${on ? "點一下移出這個對話" : "點一下加入這個對話"}"><span class="pkic t-${tint(m)}">${icon(m, 15)}</span>
         <span class="pktx"><b>${esc(m.name)}</b>${m.sub ? `<i>${esc(m.sub)}</i>` : ""}<em>${esc(short(m))}</em>${statusLine(m)}</span>
         <button class="pkedit" data-edit="${esc(m.id)}" title="編輯這位成員（名稱、職責、提示詞、模型）">編輯</button>
-        ${n ? `<span class="pkn" title="已加入 ${n} 個參與實例">${n}</span><button class="pkminus" data-minus="${esc(m.id)}" title="移除一個參與實例">−</button>` : ""}
-        <button class="pkadd" data-add="${esc(m.id)}" title="${n ? "再加入一個參與實例" : "加入這次對話"}">${n ? "+1" : "加入"}</button></div>`;
-    }).join("") || `<div class="pkempty">找不到符合的成員</div>`;
+        <span class="pktog">${on ? "✓ 已加入" : "加入"}</span></div>`;
+    };
+    const used = new Set(); let html = "";
+    for (const [label, keys] of CATS) {
+      const ms = all.filter((m) => keys.includes(m.builtin)); ms.forEach((m) => used.add(m.id));
+      if (ms.length) html += `<div class="pk-cat">${label}</div>` + ms.map(row).join("");
+    }
+    const custom = all.filter((m) => !used.has(m.id));
+    if (custom.length) html += `<div class="pk-cat">自訂成員</div>` + custom.map(row).join("");
+    $("pkList").innerHTML = html || `<div class="pkempty">找不到符合的成員</div>`;
     $("pkAuto").checked = S.autoPick !== "0";
     $("pkMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.collabMode));
-    const onN = catalog().filter((m) => SERVER_MODELS && SERVER_MODELS.find((k) => k.key === m.model && k.loaded)).length;
-    $("pkCount").textContent = `共 ${catalog().length} 位 AI 成員，${onN} 位上線中・` + (ps.length ? `這次對話有 ${ps.length} 個參與實例` : (S.autoPick !== "0" ? "還沒指定成員：送出時由系統依任務自動選擇" : "還沒指定成員：會使用上方選擇的模型直接回答"));
+    $("pkModeDesc").textContent = MODE_DESC[S.collabMode] || "";
+    const ais = aiMembers(c), onN = ais.filter(aiOnline).length, total = catalog().length, totalOn = catalog().filter(aiOnline).length;
+    const humans = c && c.share && !c.share.lost ? (c.share.n || 1) : 1;
+    $("pkSum").textContent = ais.length
+      ? `這個對話：${humans > 1 ? `${humans} 位使用者` : "你"}＋${ais.length} 位 AI 成員（AI ${onN} 位上線中）`
+      : `這個對話：${humans > 1 ? `${humans} 位使用者` : "只有你"}，還沒有 AI 成員${S.autoPick !== "0" ? "（送出時系統會自動挑選）" : ""}`;
+    $("pkCount").textContent = `團隊共 ${total} 位 AI，${totalOn} 位上線中`;
+  }
+  // 點一下：加入或移出（共享對話的內建成員會同步給所有人）
+  async function toggleMember(mid) {
+    const c = cur() || newConv("新對話"), m = member(mid); if (!m) return;
+    const on = inConv(c, mid);
+    if (c.share && !c.share.lost && m.builtin) {
+      try { await SHARE.setAi(c, m.builtin, !on); } catch (e) { if (e.status !== 409 && e.status !== 404) { toast(e.message); return; } }
+    }
+    if (on) { c.participants = parts(c).filter((p) => p.memberId !== mid); saveC(); renderBar(); toast(`${m.name} 已移出這個對話`); }
+    else { addParticipant(mid); toast(`${m.name} 加入了這個對話`); }
+    renderList();
+    if (typeof SHARE !== "undefined") SHARE.paintBar();
+  }
+  // 共享對話：用伺服器上的 AI 成員名單更新本機（自訂成員只在自己的電腦）
+  function syncFromRoom(c, keys) {
+    const want = keys.map(builtinOf).filter(Boolean);
+    const keepCustom = parts(c).filter((p) => { const m = member(p.memberId); return m && !m.builtin; });
+    const old = new Map(parts(c).map((p) => [p.memberId, p]));
+    const next = want.map((m) => old.get(m.id) || { pid: "p_" + m.builtin, memberId: m.id, addedBy: "user", added: Date.now() }).concat(keepCustom);
+    const same = next.length === parts(c).length && next.every((p, i) => parts(c)[i] && parts(c)[i].memberId === p.memberId);
+    if (!same) { c.participants = next; localStorage.setItem("nx.convs", JSON.stringify(convs)); if (c.id === curId) renderBar(); renderList(); }
   }
   function addParticipant(memberId, addedBy = "user") {
     const c = cur() || newConv("新對話");
@@ -2261,21 +2400,16 @@ const COLLAB = (() => {
   $("teamBtn").onclick = (e) => { e.stopPropagation(); $("wsMenu").classList.remove("open"); $("timerMenu").classList.remove("open"); $("partyMenu").classList.toggle("open"); renderPicker(); if ($("partyMenu").classList.contains("open")) $("pkSearch").focus(); };
   $("partyMenu").addEventListener("click", (e) => {
     e.stopPropagation();
-    const add = e.target.closest("[data-add]"), minus = e.target.closest("[data-minus]"), row = e.target.closest(".pkrow");
     const ed = e.target.closest("[data-edit]"); if (ed) { $("partyMenu").classList.remove("open"); TEAM.edit(ed.dataset.edit); return; }
-    if (add) { addParticipant(add.dataset.add); toast(`已加入 ${member(add.dataset.add)?.name}`); return; }
-    if (minus) { const c = cur(); const ps = parts(c).filter((p) => p.memberId === minus.dataset.minus); if (ps.length) removeParticipant(ps[ps.length - 1].pid); return; }
-    if (row && !e.target.closest("button")) { addParticipant(row.dataset.mid); toast(`已加入 ${member(row.dataset.mid)?.name}`); return; }
+    const row = e.target.closest(".pkrow"); if (row) { toggleMember(row.dataset.mid); return; }
     const mb = e.target.closest("#pkMode button"); if (mb) { S.collabMode = mb.dataset.v; saveS(); renderBar(); return; }
     if (e.target.closest("#pkManage")) { $("partyMenu").classList.remove("open"); TEAM.open(); return; }
     if (e.target.closest("#pkCreate")) { $("partyMenu").classList.remove("open"); TEAM.openCreate(); return; }
-    if (e.target.closest("#pkClear")) { const c = cur(); if (c) { c.participants = []; saveC(); renderBar(); } return; }
+    if (e.target.closest("#pkClear")) { const c = cur(); if (c) { aiMembers(c).forEach((m) => { if (c.share && !c.share.lost && m.builtin) SHARE.setAi(c, m.builtin, false).catch(() => {}); }); c.participants = []; saveC(); renderBar(); SHARE.paintBar(); } return; }
   });
-  $("pkAuto").onchange = (e) => { S.autoPick = e.target.checked ? "1" : "0"; saveS(); renderPicker(); };
-  $("pkSearch").oninput = renderPicker;
-  $("partyBar").onclick = (e) => { const b = e.target.closest("button[data-pid]"); if (b) removeParticipant(b.dataset.pid); else if (e.target.closest(".pmode")) { $("partyMenu").classList.add("open"); renderPicker(); } };
+  $("partyBar").onclick = (e) => { const b = e.target.closest("button[data-pid]"); if (b) { const p = parts(cur()).find((x) => x.pid === b.dataset.pid); if (p) toggleMember(p.memberId); } else if (e.target.closest(".pmode")) { $("partyMenu").classList.add("open"); renderPicker(); } };
   document.addEventListener("click", (e) => { if (!$("partyMenu").contains(e.target) && !$("teamBtn").contains(e.target)) $("partyMenu").classList.remove("open"); });
-  return { run, renderBar, who, avatar, finalCard, autoPick, addParticipant, removeParticipant, parts, icon, member, tint };
+  return { run, renderBar, who, avatar, finalCard, autoPick, addParticipant, removeParticipant, parts, icon, member, tint, aiMembers, aiOnline, syncFromRoom, builtinOf };
 })();
 
 /* ================= 資料夾工作區 =================
@@ -2646,6 +2780,7 @@ const ACCT = (() => {
     paintAv($("acctAv"), user);
     $("acctName").textContent = user ? user.username : "登入 / 註冊";
     $("acctSub").textContent = user ? "@" + user.public_id : (online ? "建立 NEXUXAI 帳號" : "帳號伺服器未連線");
+    if (user && gated) { gated = false; $("acctBg").classList.remove("gate"); }
     document.dispatchEvent(new CustomEvent("nx:user", { detail: user }));
   }
   function show(view) {
@@ -2658,13 +2793,23 @@ const ACCT = (() => {
     }
   }
   function open() { show(user ? "prof" : "login"); $("acctBg").classList.add("open"); if (!user) setTimeout(() => $("liUser").focus(), 50); }
-  function close() { $("acctBg").classList.remove("open"); ["liPw", "rgPw", "rgPw2"].forEach((id) => ($(id).value = "")); }
+  let gated = false;
+  function gate(on) {
+    gated = on; $("acctBg").classList.toggle("gate", on);
+    if (on) { show($("fReg").hidden ? "login" : "reg"); $("acctBg").classList.add("open"); }
+    $("gateRetry").hidden = !(on && !online);
+    if (on && !online) $("liErr").textContent = "連不到 NEXUXAI 伺服器，可能正在維護，請稍後再試";
+  }
+  function close() {
+    if (gated && !user) return;           // 還沒登入不能關閉
+    $("acctBg").classList.remove("open"); ["liPw", "rgPw", "rgPw2"].forEach((id) => ($(id).value = ""));
+  }
   function hint(id, text, cls = "") { const h = $(id); h.textContent = text; h.className = "hint " + cls; }
 
   async function refresh() {
     try { const d = await api("/api/auth/me"); user = d.user; csrf = d.csrf; }
     catch { user = null; csrf = ""; }
-    paintSide();
+    paintSide(); gate(!user);
   }
   async function uploadAvatar(file) {
     const fd = new FormData(); fd.append("file", file);
@@ -2747,10 +2892,12 @@ const ACCT = (() => {
   };
   $("pfLogout").onclick = async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch {}
-    user = null; csrf = ""; paintSide(); close(); note("已登出");
+    user = null; csrf = ""; paintSide(); gate(true); note("已登出");
   };
   document.querySelectorAll("#acctBg [data-go]").forEach((a) => (a.onclick = () => show(a.dataset.go)));
   $("acctBtn").onclick = open; $("acctClose").onclick = close;
+  $("gateRetry").onclick = () => { $("liErr").textContent = "連線中…"; refresh(); };
+  $("gateLogo").innerHTML = LOGO;
   $("acctBg").addEventListener("click", (e) => { if (e.target === $("acctBg")) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("acctBg").classList.contains("open")) close(); });
   refresh();
@@ -3067,8 +3214,11 @@ const HUMAN = (() => {
     try {
       const r = await SHARE.room(c);
       const on = r.members.filter((m) => m.online).length;
-      $("phPeopleT").textContent = `這個對話的成員・${r.members.length} 人（${on} 人上線中）`;
+      COLLAB.syncFromRoom(c, (r.ai_members || []).map((a) => a.key));
+      const ais = COLLAB.aiMembers(c), aiOn = ais.filter(COLLAB.aiOnline).length;
+      $("phPeopleT").textContent = `這個對話的成員・${r.members.length} 位使用者＋${ais.length} 位 AI（${on + aiOn} 位上線中）`;
       $("phPeopleList").innerHTML = r.members.map((m) => `<div class="rv-mem"><div class="uav t-${hueOf(m.public_id)}">${m.avatar_url ? `<img alt="" src="${ACCT.BASE + m.avatar_url}">` : esc(m.username[0].toUpperCase())}</div><div class="mi"><div class="mn">${esc(m.username)}${m.public_id === ACCT.user.public_id ? "（你）" : ""}</div><div class="mp">@${esc(m.public_id)} <span class="st-line${m.online ? " on" : ""}"><span class="sdot${m.online ? " on" : ""}"></span>${m.online ? "上線中" : "離線"}</span></div></div></div>`).join("")
+        + ais.map((m) => `<div class="rv-mem"><div class="uav t-${COLLAB.tint(m)}" style="color:#fff">${COLLAB.icon(m, 14)}</div><div class="mi"><div class="mn">${esc(m.name)}<span class="ai-tag">AI</span></div><div class="mp">${esc(m.sub || "")} <span class="st-line${COLLAB.aiOnline(m) ? " on" : ""}"><span class="sdot${COLLAB.aiOnline(m) ? " on" : ""}"></span>${COLLAB.aiOnline(m) ? "上線中" : "離線"}</span></div></div></div>`).join("")
         + (r.pending_invitations || []).map((i) => `<div class="rv-mem"><div class="uav t-${hueOf(i.invitee.public_id)}">${esc(i.invitee.username[0].toUpperCase())}</div><div class="mi"><div class="mn">${esc(i.invitee.username)}</div><div class="mp">@${esc(i.invitee.public_id)} <span class="st-line">等待接受邀請</span></div></div></div>`).join("");
       const jb = /^https?:$/.test(location.protocol) && !location.hostname.endsWith(".ts.net") ? location.origin : "https://ai.nexuxai.net";
       $("phShareCode").innerHTML = r.join_code ? `<div class="ph-qr"><img alt="加入這個對話的 QR Code" src="${ACCT.BASE}/api/rooms/${encodeURIComponent(r.id)}/qr.svg?base=${encodeURIComponent(jb)}&v=${r.join_code}">
@@ -3281,8 +3431,9 @@ const SHARE = (() => {
   async function ensureShared(c) {
     if (c.share && c.share.roomId && !c.share.lost) return c.share.roomId;
     const room = (await api("/api/rooms", { method: "POST", json: { name: (c.title || "共享對話").slice(0, 40), kind: "conv" } })).room;
-    c.share = { roomId: room.id, last: 0 };
+    c.share = { roomId: room.id, last: 0, n: 1 };
     c.messages.forEach((m) => { delete m.syncId; });
+    for (const m of COLLAB.aiMembers(c)) if (m.builtin) { try { await setAi(c, m.builtin, true); } catch {} }
     saveC(); await flush();
     return room.id;
   }
@@ -3290,16 +3441,31 @@ const SHARE = (() => {
 
   // 輸入框上方：這個對話的成員（頭像＋上線綠點）
   const roomCache = new Map();
+  async function setAi(c, key, on) {
+    const rid = encodeURIComponent(c.share.roomId);
+    const r = on ? await api(`/api/rooms/${rid}/ai`, { method: "POST", json: { key } }) : await api(`/api/rooms/${rid}/ai/${encodeURIComponent(key)}`, { method: "DELETE" });
+    roomCache.set(c.share.roomId, r.room);
+    return r.room;
+  }
+  const aiAv = (m) => `<div class="uav ai t-${COLLAB.tint(m)}" title="${esc(m.name)}（AI，${COLLAB.aiOnline(m) ? "上線中" : "離線"}）">${COLLAB.icon(m, 11)}${COLLAB.aiOnline(m) ? '<span class="sdot on"></span>' : ""}</div>`;
   async function paintBar() {
     const bar = $("shareBar"), c = cur();
-    if (!c || !c.share || !ACCT.user) { bar.hidden = true; return; }
+    if (!c || !ACCT.user) { bar.hidden = true; return; }
+    const ais = COLLAB.aiMembers(c), aiOn = ais.filter(COLLAB.aiOnline).length;
+    if (!c.share) {                       // 只有自己＋AI 團隊
+      if (!ais.length) { bar.hidden = true; return; }
+      bar.innerHTML = `<div class="avs">${ais.slice(0, 8).map(aiAv).join("")}</div><span>這個對話：你＋${ais.length} 位 AI 成員・${aiOn} 位 AI 上線中</span>`;
+      bar.hidden = false; return;
+    }
     if (c.share.lost) { bar.hidden = false; bar.innerHTML = "這個對話已不再共享（你已離開或被移出），之後的訊息只存在這台電腦"; return; }
     let r = roomCache.get(c.share.roomId);
     if (!r) { try { r = await room(c); roomCache.set(c.share.roomId, r); } catch { bar.hidden = true; return; } }
     if (cur() !== c) return;
+    COLLAB.syncFromRoom(c, (r.ai_members || []).map((a) => a.key));
+    const ais2 = COLLAB.aiMembers(c), aiOn2 = ais2.filter(COLLAB.aiOnline).length;
     const on = r.members.filter((m) => m.online).length;
-    bar.innerHTML = `<div class="avs">${r.members.slice(0, 6).map((m) => `<div class="uav t-${hueOf(m.public_id)}" title="${esc(m.username)}${m.online ? "（上線中）" : "（離線）"}">${m.avatar_url ? `<img alt="" src="${ACCT.BASE + m.avatar_url}" style="border-radius:50%">` : esc(m.username[0].toUpperCase())}${m.online ? '<span class="sdot on"></span>' : ""}</div>`).join("")}</div>
-      <span>共享對話・${r.members.length} 人（${on} 人上線中）${(r.pending_invitations || []).length ? `・${r.pending_invitations.length} 人等待接受邀請` : ""}</span>`;
+    bar.innerHTML = `<div class="avs">${r.members.slice(0, 6).map((m) => `<div class="uav t-${hueOf(m.public_id)}" title="${esc(m.username)}${m.online ? "（上線中）" : "（離線）"}">${m.avatar_url ? `<img alt="" src="${ACCT.BASE + m.avatar_url}" style="border-radius:50%">` : esc(m.username[0].toUpperCase())}${m.online ? '<span class="sdot on"></span>' : ""}</div>`).join("")}${ais2.slice(0, 6).map(aiAv).join("")}</div>
+      <span>共享對話・${r.members.length} 位使用者＋${ais2.length} 位 AI，共 ${r.members.length + ais2.length} 位成員（${on + aiOn2} 位上線中）${(r.pending_invitations || []).length ? `・${r.pending_invitations.length} 人等待接受邀請` : ""}</span>`;
     bar.hidden = false;
   }
   const _renderThread = renderThread;
@@ -3325,7 +3491,16 @@ const SHARE = (() => {
     saveC(); renderList(); renderThread(); toast("已離開這個對話");
   }
   document.addEventListener("nx:roomupd", (e) => { const c = byRoom(e.detail.id); if (c && c.share.n !== e.detail.members.length) { c.share.n = e.detail.members.length; localStorage.setItem("nx.convs", JSON.stringify(convs)); renderList(); } });
-  return { flush, receive, catchUp, openConv, ensureShared, room, byRoom, paintBar, adopt, leave };
+  return { flush, receive, catchUp, openConv, ensureShared, room, byRoom, paintBar, adopt, leave, setAi };
+})();
+
+/* ================= 使用說明（第一次登入自動顯示） ================= */
+(() => {
+  const open = () => $("guideBg").classList.add("open"), close = () => { $("guideBg").classList.remove("open"); localStorage.setItem("nx.guide", "1"); };
+  $("guideBtn").onclick = open; $("guideClose").onclick = close;
+  $("guideBg").addEventListener("click", (e) => { if (e.target === $("guideBg")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("guideBg").classList.contains("open")) close(); });
+  document.addEventListener("nx:user", (e) => { if (e.detail && !localStorage.getItem("nx.guide")) setTimeout(open, 400); });
 })();
 </script>
 </body>
