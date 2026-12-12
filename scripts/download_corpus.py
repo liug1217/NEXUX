@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 import yaml
@@ -91,3 +92,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # 串流下載提前停止時，datasets 的背景下載執行緒會讓程式卡住無法結束。
+    # 檔案已經寫完並關閉，直接結束程式。
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
