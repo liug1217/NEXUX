@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import io
 import json
 from pathlib import Path
 from typing import Iterator
@@ -151,7 +152,8 @@ def iter_rows(path: Path) -> Iterator[tuple[int, object]]:
     """結構化檔案逐筆讀出 (位置, 資料)。JSONL 壞掉的行回傳 (行號, JSONDecodeError)。"""
     ext, _ = file_ext(path)
     if ext == ".jsonl":
-        for lineno, line in enumerate(read_text_file(path).splitlines(), 1):
+        # 只用 \n 切行：splitlines() 會把文章裡的 U+2028 等字元也當成換行，把一筆資料切壞
+        for lineno, line in enumerate(read_text_file(path).split("\n"), 1):
             line = line.strip()
             if line:
                 try:
@@ -169,7 +171,7 @@ def iter_rows(path: Path) -> Iterator[tuple[int, object]]:
         for i, row in enumerate(data if isinstance(data, list) else [data], 1):
             yield i, row
     elif ext in (".csv", ".tsv"):
-        reader = csv.DictReader(read_text_file(path).splitlines(),
+        reader = csv.DictReader(io.StringIO(read_text_file(path), newline=""),
                                 delimiter="\t" if ext == ".tsv" else ",")
         for i, row in enumerate(reader, 2):  # 第 1 行是欄位名稱
             yield i, row

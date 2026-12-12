@@ -89,6 +89,23 @@ def test_reading():
             assert validate_record(r, expect="chat") == []
 
 
+def test_unicode_line_separators_kept():
+    """文章裡的 U+2028、U+2029、\\x85 不能被當成換行（維基百科真的有這種字元）。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp) / "data" / "corpus" / "pretrain"
+        d.mkdir(parents=True)
+        text = "第一段 第二段 第三段\x85第四段"
+        (d / "a.jsonl").write_text(j({"text": text}) + "\n" + j({"text": "另一篇"}) + "\n",
+                                   encoding="utf-8")
+        texts = [r["text"] for r in iter_records(d)]
+        assert texts == [text, "另一篇"]
+        sft = Path(tmp) / "data" / "corpus" / "sft"
+        sft.mkdir(parents=True)
+        (sft / "q.csv").write_text("問題,答案\n你好 嗎,很好\n", encoding="utf-8")
+        recs = list(iter_records(sft))
+        assert recs[0]["messages"][0]["content"] == "你好 嗎"
+
+
 def test_raw_reads_everything():
     """data/raw/ 不受用途限制（轉檔工具用）。"""
     with tempfile.TemporaryDirectory() as tmp:
