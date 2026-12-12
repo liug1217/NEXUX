@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 原始資料（任何格式，可能很大，不進 git）
+data/raw/*
+!data/raw/.gitkeep
+
+# 大型下載語料不進 git（GitHub 單檔上限 100MB）
+data/corpus/pretrain/*
+!data/corpus/pretrain/.gitkeep
+!data/corpus/pretrain/nexux/
+data/corpus/code/*
+!data/corpus/code/.gitkeep
+
+# tokenize 後的訓練檔
+data/processed/*
+!data/processed/.gitkeep
+
+# 模型 checkpoint
+checkpoints/
+*.pt
+*.bin
+
+# 系統檔
+.DS_Store
+Thumbs.db

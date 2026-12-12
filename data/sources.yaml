@@ -1,0 +1,73 @@
+# NEXUX 公開語料來源登記表
+# 這裡只放「原始文字資料」，不包含任何別人的模型權重。
+# NEXUX-1 是通用型模型，語料涵蓋多個領域（domain），每個領域都可能成為它的強項。
+# 每個來源都要記錄授權；商業使用前，請 CEO / 法務確認授權條款。
+#
+# 下載方式：python scripts/download_corpus.py --source <名稱> --max_docs 100000
+# 要放進哪一版訓練資料、各佔多少比例，寫在 configs/data/*.yaml。
+
+sources:
+  zhwiki:
+    domain: 百科知識（中文）
+    description: 中文維基百科：歷史、地理、科學、人物、文化等各領域知識（加 --to_traditional 轉繁體）
+    hf_dataset: wikimedia/wikipedia
+    hf_config: 20231101.zh
+    split: train
+    text_field: text
+    kind: pretrain
+    lang: zh
+    license: CC BY-SA 4.0
+    out: data/corpus/pretrain/zhwiki.jsonl
+
+  enwiki:
+    domain: 百科知識（英文）
+    description: 英文維基百科：補足英文能力與國際知識
+    hf_dataset: wikimedia/wikipedia
+    hf_config: 20231101.en
+    split: train
+    text_field: text
+    kind: pretrain
+    lang: en
+    license: CC BY-SA 4.0
+    out: data/corpus/pretrain/enwiki.jsonl
+
+  fineweb_edu:
+    domain: 教育與通識（英文）
+    description: 經過教育價值篩選的網頁文章：科學、健康、社會、教學說明等通識內容
+    hf_dataset: HuggingFaceFW/fineweb-edu
+    hf_config: sample-10BT
+    split: train
+    text_field: text
+    kind: pretrain
+    lang: en
+    license: ODC-By 1.0
+    out: data/corpus/pretrain/fineweb_edu.jsonl
+
+  math:
+    domain: 數學
+    description: 網路上的數學文章、解題與證明
+    hf_dataset: open-web-math/open-web-math
+    split: train
+    text_field: text
+    kind: pretrain
+    lang: en
+    license: ODC-By 1.0
+    out: data/corpus/pretrain/math.jsonl
+
+  code_python:
+    domain: 程式設計
+    description: GitHub 公開 Python 程式碼（只保留寬鬆授權的檔案）
+    hf_dataset: codeparrot/codeparrot-clean
+    split: train
+    text_field: content
+    license_field: license
+    allowed_licenses: [mit, apache-2.0, bsd-2-clause, bsd-3-clause, isc]
+    kind: code
+    lang: python
+    license: 依各檔案（見每筆資料的 license 欄位）
+    out: data/corpus/code/code_python.jsonl
+
+# 待補（需要法務確認授權後再加入）：
+#   - 更多繁體中文來源：新聞、文學、政府公開資料（政府資料開放授權）、教科書類內容
+#   - 多種程式語言（JavaScript、Java、C++ …）
+#   - 公司自有的文件與資料

@@ -1,0 +1,25 @@
+# NEXUX-1 對話微調（SFT）：教預訓練好的模型成為「通用型 AI 助理」
+# 模型結構會自動沿用 init_from 的 checkpoint，不需要 model 區塊。
+# 每輪預訓練完成後都要重新做一次 SFT（改 init_from、out_dir、run_name）。
+train:
+  stage: sft
+  run_name: round1-sft
+  init_from: checkpoints/nexux1-50m/round1/ckpt_best.pt
+  out_dir: checkpoints/nexux1-50m/round1-sft
+  tokenizer_path: tokenizer/nexux_tokenizer.json
+  sft_files:
+    - {path: data/corpus/identity, repeat: 5}   # 身分語料重複多次，確實記住自己是誰
+    - {path: data/corpus/sft, repeat: 1}        # 各領域對話：聊天、知識、寫作、翻譯、數學、程式
+  batch_size: 16
+  grad_accum: 2
+  max_steps: 2000
+  lr: 0.0001
+  min_lr: 0.00001
+  warmup_steps: 50
+  lr_schedule: cosine
+  eval_interval: 200
+  eval_steps: 20
+  save_interval: 200
+  log_interval: 10
+  max_hours: 11.0
+  dtype: fp16

@@ -1,0 +1,24 @@
+# 訓練資料 v1（NEXUX-1 第 1 輪預訓練）
+# 用法：python scripts/prepare_data.py --mix configs/data/v1.yaml
+#
+# NEXUX-1 是通用型模型：語料涵蓋知識、通識、數學、程式等多個領域。
+# 目標總量約 10 億 tokens；比例是建議值，執行後看 data/processed/v1/meta.json
+# 的實際 token 數，再調整下載篇數（--max_docs）或 repeat。
+#
+# 持續訓練：之後每一輪新增一個 v2.yaml、v3.yaml …（加入新語料、調整比例），
+# 舊版本保留不動，方便追溯每一輪用了什麼資料。
+
+name: v1
+out_dir: data/processed/v1
+tokenizer: tokenizer/nexux_tokenizer.json
+val_ratio: 0.005
+
+inputs:
+  # 路徑可以是單一檔案或整個資料夾；repeat = 重複次數（高品質資料可以 2～3 次）
+  - {path: data/corpus/pretrain/zhwiki.jsonl, repeat: 1, domain: 百科知識（中文）, target: 40%}
+  - {path: data/corpus/pretrain/enwiki.jsonl, repeat: 1, domain: 百科知識（英文）, target: 10%}
+  - {path: data/corpus/pretrain/fineweb_edu.jsonl, repeat: 1, domain: 教育與通識, target: 20%}
+  - {path: data/corpus/pretrain/math.jsonl, repeat: 1, domain: 數學, target: 10%}
+  - {path: data/corpus/code, repeat: 1, domain: 程式設計, target: 15%}
+  # 公司自己的語料（txt、md 文件等）放 data/corpus/pretrain/nexux/ 資料夾
+  - {path: data/corpus/pretrain/nexux, repeat: 2, domain: NEXUX 自有資料, target: 5%}

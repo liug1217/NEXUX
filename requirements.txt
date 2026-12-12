@@ -1,0 +1,13 @@
+# NEXUX-1 相依套件（都是工具，不包含任何別人的預訓練模型）
+torch>=2.1          # 深度學習框架（Kaggle 已內建）
+numpy>=1.24
+pyyaml>=6.0         # 讀設定檔
+tokenizers>=0.15    # 用來「訓練我們自己的」BPE 斷詞器
+tqdm>=4.65
+
+# 選用：下載公開語料
+datasets>=2.16
+# 選用：簡體轉繁體
+opencc-python-reimplemented>=0.1.7
+# 選用：讀 .parquet 原始資料
+pyarrow>=14.0

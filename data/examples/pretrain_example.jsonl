@@ -1,0 +1,2 @@
+{"id": "example-pretrain-1", "text": "臺北是臺灣的政治、經濟與文化中心，著名地標包括臺北101與國立故宮博物院。", "source": "example", "lang": "zh", "license": "internal"}
+{"id": "example-code-1", "text": "def fibonacci(n):\n    \"\"\"回傳第 n 個費氏數。\"\"\"\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n", "source": "example", "lang": "python", "license": "internal"}

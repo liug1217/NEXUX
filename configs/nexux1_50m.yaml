@@ -1,0 +1,37 @@
+# NEXUX-1（50M）：第一代正式模型，精確參數量 50,473,472
+#   驗證：python scripts/model_info.py --config configs/nexux1_50m.yaml
+#
+# 持續訓練（每一輪換新語料或加更多語料）：
+#   第 1 輪：用這個設定從零開始。
+#   之後每一輪：複製這個檔案，改 run_name、data_dir、max_steps，
+#             並設 init_from 為上一輪的 ckpt_stable.pt（見 docs/TRAINING.md）。
+model:
+  vocab_size: 32000
+  max_seq_len: 1024
+  d_model: 512
+  n_layers: 10
+  n_heads: 8           # 每個頭 64 維
+  ffn_hidden: 1536     # 3 × d_model
+
+train:
+  stage: pretrain
+  run_name: round1
+  out_dir: checkpoints/nexux1-50m/round1
+  data_dir: data/processed/v1
+  tokenizer_path: tokenizer/nexux_tokenizer.json
+  # 2 張 T4：每步 16 × 4 × 2 × 1024 ≈ 13.1 萬 tokens
+  # 8,000 步 ≈ 10.5 億 tokens（約 20 倍參數量，第一輪的建議量）
+  batch_size: 16       # 每張 GPU
+  grad_accum: 4
+  max_steps: 8000
+  lr: 0.0008
+  min_lr: 0.00008
+  warmup_steps: 400
+  lr_schedule: wsd
+  decay_ratio: 0.2
+  eval_interval: 500
+  eval_steps: 40
+  save_interval: 250
+  log_interval: 20
+  max_hours: 11.0
+  dtype: fp16

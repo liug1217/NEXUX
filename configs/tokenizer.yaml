@@ -1,0 +1,10 @@
+# NEXUX 斷詞器設定
+vocab_size: 32000          # 要小於 65536，才能用 uint16 存訓練資料
+min_frequency: 2
+max_chars: 300000000       # 最多讀 3 億字來學詞彙（大約需要 8GB 記憶體以內）
+inputs:                    # 依序讀取，四種語料都要讓斷詞器看過
+  - data/corpus/pretrain
+  - data/corpus/code
+  - data/corpus/sft
+  - data/corpus/identity
+output: tokenizer/nexux_tokenizer.json
