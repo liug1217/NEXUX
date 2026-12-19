@@ -45,22 +45,23 @@
       --shadow-sm: 0 2px 12px rgba(0, 0, 0, .06);
       color-scheme: light;
     }
+    /* 深色：參考 Claude 的亮度層次（主畫面 #262626、側邊欄更暗、輸入框略亮、半透明細框線），維持中性灰 */
     [data-theme="dark"] {
-      --bg: #2b2b2b;
-      --bg-sidebar: #212121;
-      --bg-elev: #363636;
-      --bg-hover: rgba(255, 255, 255, .07);
-      --bg-active: rgba(255, 255, 255, .11);
-      --seg-on: #4a4a4a;
-      --border: #424242;
-      --border-strong: #5e5e5e;
+      --bg: #262626;
+      --bg-sidebar: #1e1e1e;
+      --bg-elev: #303030;
+      --bg-hover: rgba(255, 255, 255, .06);
+      --bg-active: rgba(255, 255, 255, .09);
+      --seg-on: #3d3d3d;
+      --border: rgba(255, 255, 255, .11);
+      --border-strong: rgba(255, 255, 255, .2);
       --text: #ececec;
-      --text-2: #b4b4b4;
-      --text-3: #8a8a8a;
-      --soft: rgba(255, 255, 255, .045);
-      --user-bubble: #3a3a3a;
-      --code-bg: #1e1e1e;
-      --code-border: #424242;
+      --text-2: #a8a8a8;
+      --text-3: #7c7c7c;
+      --soft: rgba(255, 255, 255, .04);
+      --user-bubble: #1a1a1a;
+      --code-bg: #1a1a1a;
+      --code-border: rgba(255, 255, 255, .11);
       --danger: #ff7b72;
       --caution: #f2c230;
       --danger-soft: rgba(255, 123, 114, .12);
