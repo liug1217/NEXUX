@@ -222,7 +222,8 @@
       border: 1px solid var(--border); border-radius: 999px; font-size: 13.5px; color: var(--text-2);
       transition: background .15s, color .15s, border-color .15s;
     }
-    .tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+    /* 只有滑鼠才有移上去的灰底；手機點過後不會一直卡著灰色 */
+    @media (hover: hover) { .tool-btn:hover { background: var(--bg-hover); color: var(--text); } }
     .tool-btn svg { width: 16px; height: 16px; }
     .tool-btn.icon-only { width: 34px; padding: 0; justify-content: center; flex-shrink: 0; }   /* 圓形：和搜尋按鈕同樣式，只有圖示 */
     .tool-btn[aria-pressed="true"] { background: var(--bg-active); color: var(--text); border-color: var(--border-strong); }
