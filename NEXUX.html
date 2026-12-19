@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXUX</title>
+  <script>
+    // 在畫面繪製前套用主題，避免閃爍
+    (function () {
+      var t = 'light';
+      try {
+        var n = JSON.parse(localStorage.getItem('nexux.chat.v3')) || {};
+        var s = JSON.parse(localStorage.getItem('nexux.chat.v2')) || {};
+        var o = JSON.parse(localStorage.getItem('nexux.chat.v1')) || {};
+        var pref = (n.settings && n.settings.theme) || (s.settings && s.settings.theme) || o.theme || 'system';
+        t = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+      } catch (e) {}
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <style>
+    /* 淺色：白色系；深色：灰色系。互動元件一律中性色，品牌漸層只留在 Logo 與歡迎字樣。 */
+    :root {
+      --bg: #ffffff;
+      --bg-sidebar: #f9f9f9;
+      --bg-elev: #ffffff;
+      --bg-hover: rgba(0, 0, 0, .05);
+      --bg-active: rgba(0, 0, 0, .08);
+      --seg-on: #ffffff;
+      --border: #e5e5e5;
+      --border-strong: #cfcfcf;
+      --text: #1a1a1a;
+      --text-2: #5d5d5d;
+      --text-3: #8f8f8f;
+      --soft: rgba(0, 0, 0, .035);
+      --user-bubble: #f4f4f4;
+      --code-bg: #1e1e1e;
+      --code-border: transparent;
+      --danger: #d93025;
+      --caution: #e0a800;
+      --danger-soft: rgba(217, 48, 37, .08);
+      --on-danger: #ffffff;
+      --backdrop: rgba(0, 0, 0, .35);
+      --shadow: 0 12px 36px rgba(0, 0, 0, .12);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, .06);
+      color-scheme: light;
+    }
+    [data-theme="dark"] {
+      --bg: #2b2b2b;
+      --bg-sidebar: #212121;
+      --bg-elev: #363636;
+      --bg-hover: rgba(255, 255, 255, .07);
+      --bg-active: rgba(255, 255, 255, .11);
+      --seg-on: #4a4a4a;
+      --border: #424242;
+      --border-strong: #5e5e5e;
+      --text: #ececec;
+      --text-2: #b4b4b4;
+      --text-3: #8a8a8a;
+      --soft: rgba(255, 255, 255, .045);
+      --user-bubble: #3a3a3a;
+      --code-bg: #1e1e1e;
+      --code-border: #424242;
+      --danger: #ff7b72;
+      --caution: #f2c230;
+      --danger-soft: rgba(255, 123, 114, .12);
+      --on-danger: #2b0f0d;
+      --backdrop: rgba(0, 0, 0, .55);
+      --shadow: 0 12px 36px rgba(0, 0, 0, .45);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, .25);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg); color: var(--text);
+      font-size: 15px; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--text-3); outline-offset: 2px; }
+    svg { display: block; }
+    kbd { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text-3); }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-active); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    .app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+
+    .icon-btn {
+      width: 36px; height: 36px; flex-shrink: 0;
+      display: inline-grid; place-items: center;
+      border-radius: 10px; color: var(--text-2);
+      transition: background .15s, color .15s;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .icon-btn svg { width: 20px; height: 20px; }
+
+    .logo { width: 28px; height: 28px; flex-shrink: 0; }
+    .logo svg { width: 100%; height: 100%; }
+
+    /* ================= 側邊欄 ================= */
+    .sidebar {
+      width: 260px; flex-shrink: 0; overflow: hidden;
+      display: flex; flex-direction: column;
+      background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      transition: width .2s ease;
+    }
+    .app.collapsed .sidebar { width: 60px; }
+    .sb-head { height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: .06em; font-size: 16px; white-space: nowrap; }
+    .sb-nav { display: flex; flex-direction: column; gap: 1px; padding: 2px 8px 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px;
+      height: 38px; padding: 0 10px; border-radius: 10px;
+      font-size: 14px; white-space: nowrap; text-align: left;
+    }
+    .nav-item:hover { background: var(--bg-hover); }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--text-2); }
+    .nav-item kbd { margin-left: auto; opacity: 0; transition: opacity .15s; }
+    .nav-item:hover kbd { opacity: 1; }
+
+    .history { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+    .group-label { font-size: 12px; color: var(--text-3); padding: 14px 10px 4px; font-weight: 600; white-space: nowrap; }
+    .conv { display: flex; align-items: center; height: 36px; border-radius: 10px; }
+    .conv:hover { background: var(--bg-hover); }
+    .conv.active { background: var(--bg-active); }
+    .conv-btn {
+      flex: 1; min-width: 0; height: 100%; padding: 0 10px; text-align: left;
+      font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .conv-more { width: 28px; height: 28px; margin-right: 4px; border-radius: 8px; opacity: 0; }
+    .conv-more svg { width: 16px; height: 16px; }
+    .conv:hover .conv-more, .conv.active .conv-more, .conv-more[aria-expanded="true"], .conv-more:focus-visible { opacity: 1; }
+    .conv.busy .conv-btn::after {
+      content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; vertical-align: 2px;
+      border-radius: 50%; background: var(--text-2); animation: pulse 1.2s infinite;
+    }
+    .empty-history { color: var(--text-3); font-size: 13px; padding: 24px 10px; text-align: center; }
+
+    .sb-foot { flex-shrink: 0; padding: 8px; border-top: 1px solid var(--border); }
+    .profile { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; text-align: left; }
+    .profile:hover, .profile[aria-expanded="true"] { background: var(--bg-hover); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      background: var(--text-2); color: var(--bg);
+      display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    }
+    .profile-text { flex: 1; min-width: 0; white-space: nowrap; }
+    .profile-text .name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+    .profile-text .role { font-size: 12px; color: var(--text-3); line-height: 1.3; }
+    .profile .chev svg { width: 16px; height: 16px; color: var(--text-3); }
+
+    /* 收合成圖示列 */
+    .app.collapsed .sb-head { justify-content: center; padding: 0; }
+    .app.collapsed .brand,
+    .app.collapsed .nav-item .label,
+    .app.collapsed .nav-item kbd,
+    .app.collapsed .history,
+    .app.collapsed .profile-text,
+    .app.collapsed .profile .chev { display: none; }
+    .app.collapsed .sb-nav { align-items: center; }
+    .app.collapsed .nav-item { width: 44px; justify-content: center; padding: 0; }
+    .app.collapsed .sb-foot { margin-top: auto; }
+    .app.collapsed .profile { justify-content: center; }
+
+    .scrim { display: none; }
+
+    /* ================= 主區 ================= */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+    .topbar { height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 12px; }
+    #menuBtn, #topNewChatBtn { display: none; }
+    .conv-title {
+      max-width: min(50vw, 520px); padding: 6px 10px; border-radius: 8px;
+      font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .conv-title:hover { background: var(--bg-hover); }
+    .spacer { flex: 1; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 13.5px; color: var(--text);
+    }
+    .pill-btn:hover { background: var(--bg-hover); }
+    .pill-btn svg { width: 16px; height: 16px; color: var(--text-2); }
+
+    .chat { flex: 1; overflow-y: auto; }
+
+    /* 輸入區（新對話時置中，對話開始後移到底部） */
+    .dock { flex-shrink: 0; position: relative; padding: 0 16px 10px; }
+    .main.empty .chat { display: none; }
+    .main.empty .dock { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 14vh; }
+    .hero { display: none; text-align: center; margin-bottom: 26px; }
+    .main.empty .hero { display: block; animation: rise .35s ease-out; }
+    .hero h1 { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; font-size: 30px; font-weight: 600; line-height: 1.3; }
+    .hero .logo { width: 40px; height: 40px; }
+    .grad { background: linear-gradient(90deg, #7c6cff, #22c3ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    .composer {
+      max-width: 780px; width: 100%; margin: 0 auto;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 26px;
+      padding: 12px 12px 10px; box-shadow: var(--shadow-sm);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .main.empty .composer { box-shadow: var(--shadow); }
+    .composer:focus-within { border-color: var(--border-strong); }
+    .composer.drag { border-style: dashed; border-color: var(--border-strong); background: var(--soft); }
+    .attachments { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 8px; }
+    .attachments:empty { display: none; }
+    .composer textarea {
+      display: block; width: 100%; min-height: 28px; max-height: 240px; padding: 2px 8px;
+      border: 0; outline: none; resize: none; background: transparent;
+      color: var(--text); font: inherit; font-size: 15.5px; line-height: 1.6;
+    }
+    .composer textarea::placeholder { color: var(--text-3); }
+    .toolbar { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+    .round-btn {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; border: 1px solid var(--border); color: var(--text-2);
+    }
+    .round-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .round-btn svg { width: 18px; height: 18px; }
+    .tool-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 13.5px; color: var(--text-2);
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .tool-btn svg { width: 16px; height: 16px; }
+    .tool-btn[aria-pressed="true"] { background: var(--bg-active); color: var(--text); border-color: var(--border-strong); }
+    .model-chip {
+      display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px;
+      border-radius: 999px; font-size: 13.5px; color: var(--text-2); white-space: nowrap;
+    }
+    .model-chip:hover, .model-chip[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
+    .model-chip svg { width: 15px; height: 15px; }
+    .send-btn {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; background: var(--text); color: var(--bg);
+      transition: opacity .15s, transform .1s;
+    }
+    .send-btn:not(:disabled):hover { transform: scale(1.05); }
+    .send-btn:disabled { opacity: .2; cursor: not-allowed; }
+    .send-btn svg { width: 18px; height: 18px; }
+
+    .chips { display: none; }
+    .main.empty .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 780px; margin: 18px auto 0; animation: rise .45s ease-out; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 14px; color: var(--text-2);
+      transition: background .15s, color .15s;
+    }
+    .chip:hover { background: var(--bg-hover); color: var(--text); }
+    .chip svg { width: 16px; height: 16px; }
+
+    .disclaimer { text-align: center; font-size: 12px; color: var(--text-3); margin: 8px 0 0; }
+    .main.empty .disclaimer { display: none; }
+
+    .scroll-down {
+      position: absolute; top: -48px; left: 50%; transform: translateX(-50%); z-index: 5;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+      color: var(--text-2); display: none; place-items: center;
+    }
+    .scroll-down.show { display: grid; }
+    .main.empty .scroll-down { display: none; }
+    .scroll-down svg { width: 18px; height: 18px; }
+
+    /* ================= 訊息 ================= */
+    .messages { max-width: 780px; margin: 0 auto; padding: 12px 24px 36px; }
+    .msg { margin: 26px 0; }
+    .msg.user { display: flex; flex-direction: column; align-items: flex-end; }
+    .bubble {
+      max-width: 85%; background: var(--user-bubble);
+      padding: 10px 16px; border-radius: 20px 20px 6px 20px;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .files { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-bottom: 6px; max-width: 85%; }
+    .file-chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 240px;
+      padding: 5px 8px 5px 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg-elev); font-size: 13px;
+    }
+    .file-chip svg { width: 15px; height: 15px; color: var(--text-2); flex-shrink: 0; }
+    .file-chip .fname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chip-x { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: var(--text-3); flex-shrink: 0; }
+    .chip-x:hover { background: var(--bg-hover); color: var(--text); }
+    .chip-x svg { width: 13px; height: 13px; color: inherit; }
+
+    .user-actions, .actions { display: flex; align-items: center; gap: 1px; opacity: 0; transition: opacity .15s; }
+    .user-actions { margin-top: 4px; }
+    .msg.user:hover .user-actions, .user-actions:focus-within { opacity: 1; }
+    .actions { margin: 6px 0 0 -8px; }
+    .msg.ai:hover .actions, .msg.ai.last .actions, .actions:focus-within { opacity: 1; }
+    .user-actions .icon-btn, .actions .icon-btn { width: 32px; height: 32px; color: var(--text-3); }
+    .user-actions .icon-btn:hover, .actions .icon-btn:hover { color: var(--text); }
+    .user-actions .icon-btn svg, .actions .icon-btn svg { width: 16px; height: 16px; }
+    .actions .icon-btn.on { color: var(--text); background: var(--bg-hover); }
+    .flip svg { transform: rotate(180deg); }
+    .model-tag { margin-left: 8px; font-size: 12px; color: var(--text-3); }
+
+    .edit-box { width: 100%; background: var(--user-bubble); border-radius: 20px; padding: 12px 14px 10px; }
+    .edit-box textarea {
+      display: block; width: 100%; border: 0; outline: none; resize: none; background: transparent;
+      color: var(--text); font: inherit; line-height: 1.6;
+    }
+    .edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+    .msg.ai { display: flex; gap: 14px; }
+    .ai-avatar { width: 28px; height: 28px; flex-shrink: 0; margin-top: 1px; }
+    .ai-avatar svg { width: 100%; height: 100%; }
+    .msg.ai .body { flex: 1; min-width: 0; padding-top: 2px; }
+
+    .tool-note {
+      display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+      padding: 4px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-2);
+    }
+    .tool-note svg { width: 14px; height: 14px; }
+
+    .think { margin-bottom: 12px; }
+    .think summary, .think-sum {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+      font-size: 13.5px; color: var(--text-3); user-select: none; border-radius: 8px; padding: 2px 6px 2px 0;
+    }
+    .think summary::-webkit-details-marker { display: none; }
+    .think summary:hover { color: var(--text); }
+    .think summary svg, .think-sum svg { width: 15px; height: 15px; }
+    .think summary .chev { transition: transform .15s; transform: rotate(-90deg); }
+    .think[open] summary .chev { transform: none; }
+    .think-body {
+      margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border);
+      font-size: 14px; color: var(--text-3); white-space: pre-wrap; line-height: 1.7;
+    }
+    .think.live .think-body { max-height: 180px; overflow-y: auto; }
+    .shimmer {
+      background: linear-gradient(90deg, var(--text-3) 0%, var(--text) 50%, var(--text-3) 100%);
+      background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: shimmer 1.6s linear infinite;
+    }
+
+    .content { overflow-wrap: anywhere; }
+    .content > :first-child { margin-top: 0; }
+    .content > :last-child { margin-bottom: 0; }
+    .content p { margin: 0 0 12px; }
+    .content ul, .content ol { margin: 0 0 12px; padding-left: 22px; }
+    .content li { margin: 4px 0; }
+    .content h1, .content h2, .content h3 { margin: 22px 0 8px; line-height: 1.35; }
+    .content h1 { font-size: 20px; } .content h2 { font-size: 18px; } .content h3 { font-size: 16px; }
+    .content blockquote {
+      margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--border-strong);
+      background: var(--soft); border-radius: 0 10px 10px 0; color: var(--text-2);
+    }
+    .content code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+      font-size: .87em; background: var(--bg-hover); padding: 2px 6px; border-radius: 6px;
+      font-variant-ligatures: none; /* 避免 => 被合成 ⇒ */
+    }
+    .content a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+    .content hr { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+    .content .note { color: var(--text-3); font-size: 13px; }
+    .table-wrap { margin: 0 0 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    .content table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    .content th, .content td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    .content tr:last-child td { border-bottom: 0; }
+    .content th { background: var(--soft); font-weight: 600; white-space: nowrap; }
+
+    .code { margin: 0 0 14px; border-radius: 12px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-border); }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 6px 5px 14px; font-size: 12px; color: #a0a0a0; background: rgba(255, 255, 255, .04);
+    }
+    .copy-code { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; color: #a0a0a0; font-size: 12px; }
+    .copy-code:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+    .copy-code svg { width: 14px; height: 14px; }
+    .code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+    .code pre code { background: none; padding: 0; color: #e6e6e6; font-size: 13.5px; line-height: 1.6; white-space: pre; }
+
+    .cursor {
+      display: inline-block; width: 8px; height: 1em; margin-left: 2px; vertical-align: -2px;
+      border-radius: 2px; background: var(--text); animation: blink 1s steps(2, start) infinite;
+    }
+    .typing { display: flex; gap: 5px; padding: 9px 0; }
+    .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); animation: bounce 1.2s infinite ease-in-out; }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .3s; }
+
+    /* ================= 3.0：模型名稱、用量、搜尋來源 ================= */
+    .model-name {
+      display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px; border-radius: 10px;
+      font-size: 16px; font-weight: 650; white-space: nowrap;
+    }
+    .model-name:hover, .model-name[aria-expanded="true"] { background: var(--bg-hover); }
+    .model-name svg { width: 15px; height: 15px; color: var(--text-3); }
+    .topbar .conv-title { color: var(--text-2); font-weight: 500; font-size: 14px; }
+    .auto-hint { font-size: 12.5px; color: var(--text-3); white-space: nowrap; margin-right: 4px; }
+
+    /* 用量條：只顯示「已使用百分比」，不直接秀 token 數字 */
+    .usage-card {
+      width: 100%; display: grid; gap: 7px; text-align: left; margin-bottom: 6px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
+    }
+    .usage-card:hover { background: var(--bg-hover); }
+    .u-row { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+    .u-row .pct { text-align: right; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .u-row .bar { margin-top: 0; }
+    .usage-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+    .usage-top b { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .bar { height: 6px; margin-top: 7px; border-radius: 6px; background: var(--bg-active); overflow: hidden; }
+    .bar > span { display: block; height: 100%; border-radius: 6px; background: var(--text-2); transition: width .3s; }
+    .bar.high > span { background: var(--text); }
+    .bar.caution > span { background: var(--caution); }   /* 80～89%：黃色 */
+    .bar.warn > span { background: var(--danger); }       /* 90～100%：紅色 */
+    .app.collapsed .usage-card { display: none; }
+    .limit-banner {
+      max-width: 780px; margin: 0 auto 8px; display: flex; align-items: center; gap: 10px;
+      padding: 8px 8px 8px 14px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--bg-elev); font-size: 13px; color: var(--text-2); box-shadow: var(--shadow-sm);
+    }
+    .limit-banner[hidden] { display: none; }
+    .limit-banner .lb-text { flex: 1; min-width: 0; }
+    .limit-banner .lb-text b { color: var(--text); font-weight: 600; }
+    .limit-banner .bar { width: 72px; margin: 0; flex-shrink: 0; }
+    .main.empty .limit-banner { display: none; }
+
+    .search-step { margin-bottom: 12px; }
+    .search-step summary, .search-live {
+      display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; user-select: none;
+      font-size: 13.5px; color: var(--text-3); border-radius: 8px; padding: 2px 6px 2px 0;
+    }
+    .search-live { cursor: default; margin-bottom: 12px; }
+    .search-step summary::-webkit-details-marker { display: none; }
+    .search-step summary:hover { color: var(--text); }
+    .search-step svg, .search-live svg { width: 15px; height: 15px; }
+    .search-step summary .chev { transition: transform .15s; transform: rotate(-90deg); }
+    .search-step[open] summary .chev { transform: none; }
+    .src-list { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border); }
+    .src-q { font-size: 12.5px; color: var(--text-3); margin-bottom: 4px; }
+    .src-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 0; font-size: 13px; }
+    .src-row .n { width: 18px; flex-shrink: 0; color: var(--text-3); font-weight: 600; font-size: 12px; }
+    .src-row a { color: var(--text-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .src-row a:hover { color: var(--text); text-decoration: underline; }
+    .src-site { flex-shrink: 0; color: var(--text-3); font-size: 12px; }
+    .src-blocked { font-size: 12.5px; color: var(--text-3); margin-top: 4px; }
+    .content a.cite {
+      display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin: 0 1px;
+      border-radius: 6px; background: var(--bg-active); color: var(--text-2);
+      font-size: 11px; font-weight: 650; line-height: 1; text-decoration: none; vertical-align: 2px;
+    }
+    .content a.cite:hover { background: var(--border-strong); color: var(--text); }
+    .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .src-chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 260px; height: 30px; padding: 0 11px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; color: var(--text-2); text-decoration: none;
+    }
+    .src-chip:hover { background: var(--bg-hover); color: var(--text); }
+    .src-chip .n { color: var(--text-3); font-weight: 650; }
+    .src-chip .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ================= 3.0：設定分頁 ================= */
+    dialog.modal.settings-modal { width: min(700px, calc(100vw - 32px)); }
+    .set-layout { display: flex; gap: 20px; padding: 4px 22px 22px; min-height: 360px; }
+    .set-tabs { display: flex; flex-direction: column; gap: 2px; width: 150px; flex-shrink: 0; }
+    .set-tab {
+      display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px; border-radius: 9px;
+      font-size: 14px; color: var(--text-2); text-align: left; white-space: nowrap;
+    }
+    .set-tab svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .set-tab:hover { background: var(--bg-hover); color: var(--text); }
+    .set-tab[aria-selected="true"] { background: var(--bg-active); color: var(--text); font-weight: 550; }
+    .set-panel { flex: 1; min-width: 0; }
+    .usage-block { padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .usage-block .usage-top { font-size: 14px; color: var(--text); }
+    .usage-block .set-desc { margin-top: 7px; }
+    .note-box {
+      margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--soft); font-size: 12.5px; color: var(--text-2);
+    }
+    .about-list { margin: 0; padding: 0; list-style: none; }
+    .about-list li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .about-list li:last-child { border-bottom: 0; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ================= 3.0：方案 ================= */
+    dialog.modal.plans-modal { width: min(940px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+    .plans-head { position: relative; text-align: center; padding: 28px 22px 8px; }
+    .plans-head > .icon-btn { position: absolute; top: 14px; right: 14px; }
+    .plans-head h2 { margin: 0 0 6px; font-size: 24px; font-weight: 650; }
+    .plans-head p { margin: 0 0 18px; font-size: 14px; color: var(--text-2); }
+    .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 10px 22px 4px; }
+    .plan { display: flex; flex-direction: column; padding: 22px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); }
+    .plan.popular { border-color: var(--text); }
+    .plan-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .plan-name { font-size: 20px; font-weight: 650; }
+    .plan-tag { padding: 2px 9px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 11.5px; font-weight: 650; }
+    .plan-price { display: flex; align-items: baseline; gap: 4px; margin: 14px 0 2px; }
+    .plan-price b { font-size: 32px; font-weight: 700; letter-spacing: -.01em; }
+    .plan-price span { font-size: 13px; color: var(--text-3); }
+    .plan-sub { min-height: 19px; font-size: 12.5px; color: var(--text-3); }
+    .plan-desc { margin: 10px 0 16px; font-size: 13.5px; color: var(--text-2); }
+    .plan .btn { width: 100%; }
+    .plan ul { display: flex; flex-direction: column; gap: 9px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 13.5px; }
+    .plan li { display: flex; align-items: flex-start; gap: 8px; }
+    .plan li svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 3px; color: var(--text-2); }
+    .plans-foot { padding: 16px 22px 24px; text-align: center; font-size: 12.5px; color: var(--text-3); }
+
+    /* ================= 彈出選單 ================= */
+    .popover {
+      position: fixed; z-index: 60; min-width: 210px; max-width: 320px; padding: 6px;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+      animation: pop .12s ease-out;
+    }
+    .pop-item {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; text-align: left; font-size: 14px;
+    }
+    .pop-item:hover, .pop-item:focus-visible { background: var(--bg-hover); outline: none; }
+    .pop-item > svg { width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
+    .pop-item.danger, .pop-item.danger > svg { color: var(--danger); }
+    .pi-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .pi-label { line-height: 1.4; }
+    .pi-desc { font-size: 12.5px; color: var(--text-3); line-height: 1.4; }
+    .pi-check svg { width: 17px; height: 17px; color: var(--text); }
+    .pop-sep { height: 1px; background: var(--border); margin: 5px 4px; }
+
+    /* ================= 對話框 ================= */
+    dialog.modal {
+      width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: 18px;
+      background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow);
+    }
+    dialog.modal[open] { animation: pop .15s ease-out; }
+    dialog::backdrop { background: var(--backdrop); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 6px 22px; }
+    .modal-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
+    .modal-body { padding: 6px 22px 18px; }
+    .modal-body p { margin: 0; color: var(--text-2); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 22px 20px; }
+    .btn {
+      height: 38px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 550;
+      border: 1px solid var(--border); white-space: nowrap; transition: background .15s, opacity .15s;
+    }
+    .btn.sm { height: 32px; padding: 0 14px; font-size: 13px; }
+    .btn.ghost:hover { background: var(--bg-hover); }
+    .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn.primary:hover, .btn.danger:hover { opacity: .88; }
+    .btn.danger { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
+    .btn.danger-outline { color: var(--danger); }
+    .btn.danger-outline:hover { background: var(--danger-soft); }
+    .text-input {
+      width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--bg); color: var(--text); font: inherit; outline: none;
+    }
+    .text-input:focus { border-color: var(--border-strong); }
+
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .set-row:last-child { border-bottom: 0; }
+    .set-label { font-size: 14px; font-weight: 550; }
+    .set-desc { font-size: 12.5px; color: var(--text-3); }
+    .segmented { display: inline-flex; flex-shrink: 0; padding: 3px; border-radius: 10px; background: var(--bg-hover); }
+    .segmented button { padding: 5px 12px; border-radius: 8px; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+    .segmented button[aria-pressed="true"] { background: var(--seg-on); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+    dialog.search-modal { width: min(620px, calc(100vw - 32px)); margin-top: 12vh; }
+    .sr-input-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--border); }
+    .sr-input-row > span svg { width: 18px; height: 18px; color: var(--text-3); flex-shrink: 0; }
+    .sr-input-row input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 16px; }
+    .sr-input-row input::placeholder { color: var(--text-3); }
+    .sr-list { max-height: 52vh; overflow-y: auto; padding: 6px; }
+    .sr-item { width: 100%; display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 10px; text-align: left; }
+    .sr-item.sel { background: var(--bg-hover); }
+    .sr-item > svg { width: 18px; height: 18px; margin-top: 2px; color: var(--text-2); flex-shrink: 0; }
+    .sr-main { flex: 1; min-width: 0; }
+    .sr-title { font-size: 14px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sr-snip { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sr-snip mark { background: var(--bg-active); color: var(--text); font-weight: 600; border-radius: 3px; padding: 0 2px; }
+    .sr-time { font-size: 12px; color: var(--text-3); white-space: nowrap; margin-top: 2px; }
+    .sr-empty { padding: 28px; text-align: center; color: var(--text-3); font-size: 14px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 100;
+      transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+      padding: 9px 16px; border-radius: 10px; font-size: 14px;
+      background: var(--text); color: var(--bg); box-shadow: var(--shadow);
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @keyframes blink { to { visibility: hidden; } }
+    @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-5px); opacity: 1; } }
+    @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    @keyframes pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
+    /* ================= 手機版 ================= */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: 280px;
+        transform: translateX(-100%); transition: transform .25s ease;
+      }
+      .app.sb-open .sidebar { transform: none; box-shadow: var(--shadow); }
+      .scrim { position: fixed; inset: 0; z-index: 35; background: var(--backdrop); }
+      .app.sb-open .scrim { display: block; }
+      #menuBtn, #topNewChatBtn { display: inline-grid; }
+      #exportBtn .label, #upgradeBtn .label { display: none; }
+      #exportBtn, #upgradeBtn { padding: 0 10px; }
+      .topbar .conv-title { display: none; }
+      .plans { grid-template-columns: 1fr; }
+      .set-layout { flex-direction: column; gap: 10px; }
+      .set-tabs { flex-direction: row; width: auto; overflow-x: auto; }
+      .set-tab { flex-shrink: 0; }
+      .hero h1 { font-size: 24px; gap: 10px; }
+      .hero .logo { width: 32px; height: 32px; }
+      .messages { padding: 8px 16px 28px; }
+      .dock { padding: 0 10px 10px; }
+      .main.empty .dock { padding-bottom: 8vh; }
+      .bubble, .files { max-width: 92%; }
+    }
+    @media (max-width: 520px) {
+      .tool-btn .label { display: none; }
+      .tool-btn { width: 34px; padding: 0; justify-content: center; }
+      .auto-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ================= 側邊欄 ================= -->
+    <aside class="sidebar" id="sidebar" aria-label="側邊欄">
+      <div class="sb-head">
+        <div class="brand"><span class="logo" data-logo></span>NEXUX</div>
+        <button class="icon-btn" id="collapseBtn" data-icon="sidebar" aria-label="收合側邊欄" title="收合側邊欄"></button>
+      </div>
+      <nav class="sb-nav">
+        <button class="nav-item" id="newChatBtn" data-icon="pen" title="新對話">
+          <span class="label">新對話</span><kbd>Ctrl Shift O</kbd>
+        </button>
+        <button class="nav-item" id="searchBtn" data-icon="search" title="搜尋對話">
+          <span class="label">搜尋對話</span><kbd>Ctrl K</kbd>
+        </button>
+      </nav>
+      <div class="history" id="history"></div>
+      <div class="sb-foot">
+        <button class="usage-card" id="usageCard" title="查看方案與用量">
+          <div class="u-row"><span>5 小時</span><div class="bar" id="usageBarWin"><span></span></div><span class="pct" id="usagePctWin"></span></div>
+          <div class="u-row"><span>本月</span><div class="bar" id="usageBar"><span></span></div><span class="pct" id="usagePct"></span></div>
+        </button>
+        <button class="profile" id="profileBtn" aria-haspopup="menu" aria-expanded="false" title="帳號與設定">
+          <span class="avatar">CEO</span>
+          <span class="profile-text"><div class="name">NEXUX AI</div><div class="role" id="profileRole">執行長</div></span>
+          <span class="chev" data-icon="chevronUp"></span>
+        </button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <!-- ================= 主區 ================= -->
+    <main class="main empty" id="main">
+      <header class="topbar">
+        <button class="icon-btn" id="menuBtn" data-icon="menu" aria-label="開啟選單" title="開啟選單"></button>
+        <button class="model-name" id="modelNameBtn" aria-haspopup="menu" aria-expanded="false" title="關於 NEXUX-1">NEXUX-1<span data-icon="chevron"></span></button>
+        <button class="conv-title" id="convTitle" title="重新命名"></button>
+        <div class="spacer"></div>
+        <button class="pill-btn" id="upgradeBtn" data-icon="spark" title="查看方案"><span class="label">升級方案</span></button>
+        <button class="pill-btn" id="exportBtn" data-icon="download" title="匯出成 Markdown"><span class="label">匯出</span></button>
+        <button class="icon-btn" id="convMoreBtn" data-icon="dots" aria-label="對話選項" title="對話選項" aria-haspopup="menu" aria-expanded="false"></button>
+        <button class="icon-btn" id="topNewChatBtn" data-icon="pen" aria-label="新對話" title="新對話"></button>
+      </header>
+
+      <section class="chat" id="chat">
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+
+      <div class="dock" id="dock">
+        <button class="scroll-down" id="scrollDownBtn" data-icon="arrowDown" aria-label="捲動到最新訊息" title="捲動到最新訊息"></button>
+        <div class="hero"><h1><span class="logo" data-logo></span><span id="greeting"></span></h1></div>
+        <div class="limit-banner" id="limitBanner" role="status" hidden>
+          <span class="lb-text" id="limitText"></span>
+          <div class="bar" id="limitBar"><span></span></div>
+          <button type="button" class="btn ghost sm" id="limitPlansBtn">查看方案</button>
+          <button type="button" class="icon-btn" id="limitCloseBtn" data-icon="x" aria-label="關閉提醒" title="關閉"></button>
+        </div>
+        <form class="composer" id="composer">
+          <div class="attachments" id="attachments"></div>
+          <textarea id="input" rows="1" placeholder="詢問 NEXUX-1" aria-label="訊息輸入框"></textarea>
+          <div class="toolbar">
+            <button type="button" class="round-btn" id="attachBtn" data-icon="plus" aria-label="上傳檔案" title="上傳檔案（文字檔）"></button>
+            <input type="file" id="fileInput" multiple hidden>
+            <button type="button" class="tool-btn" data-tool="web" data-icon="globe" aria-pressed="false" title="搜尋：開啟後每次都先上網搜尋；關閉時由 NEXUX-1 自動判斷"><span class="label">搜尋</span></button>
+            <div class="spacer"></div>
+            <span class="auto-hint" id="autoHint"></span>
+            <button type="submit" class="send-btn" id="sendBtn" aria-label="傳送" disabled></button>
+          </div>
+        </form>
+        <div class="chips" id="chips"></div>
+        <p class="disclaimer">NEXUX 是 AI 可能會出錯，重要資訊請再次查證。</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= 對話框 ================= -->
+  <dialog class="modal search-modal" id="searchDialog" aria-label="搜尋對話">
+    <div class="sr-input-row">
+      <span data-icon="search"></span>
+      <input id="srInput" type="text" placeholder="搜尋對話內容…" autocomplete="off" aria-label="搜尋對話">
+      <button class="icon-btn" data-close data-icon="x" aria-label="關閉"></button>
+    </div>
+    <div class="sr-list" id="srList" role="listbox"></div>
+  </dialog>
+
+  <dialog class="modal settings-modal" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h2 id="settingsTitle">設定</h2>
+      <button class="icon-btn" data-close data-icon="x" aria-label="關閉"></button>
+    </div>
+    <div class="set-layout">
+      <div class="set-tabs" role="tablist" aria-label="設定分類">
+        <button type="button" class="set-tab" role="tab" data-tab="general" data-icon="gear">一般</button>
+        <button type="button" class="set-tab" role="tab" data-tab="plan" data-icon="card">方案與用量</button>
+        <button type="button" class="set-tab" role="tab" data-tab="data" data-icon="database">資料</button>
+        <button type="button" class="set-tab" role="tab" data-tab="about" data-icon="info">關於</button>
+      </div>
+      <div class="set-panel" data-panel="general" role="tabpanel">
+      <div class="set-row">
+        <div><div class="set-label">外觀</div><div class="set-desc">淺色、深色或跟隨系統</div></div>
+        <div class="segmented" data-setting="theme">
+          <button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button><button type="button" data-v="system">系統</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">傳送訊息</div><div class="set-desc">選擇用哪個按鍵送出訊息</div></div>
+        <div class="segmented" data-setting="enterToSend">
+          <button type="button" data-v="true">Enter</button><button type="button" data-v="false">Ctrl+Enter</button>
+        </div>
+      </div>
+      </div>
+      <div class="set-panel" data-panel="plan" role="tabpanel" hidden>
+        <div id="planPanel"></div>
+      </div>
+      <div class="set-panel" data-panel="data" role="tabpanel" hidden>
+      <div class="set-row">
+        <div><div class="set-label">匯出所有對話</div><div class="set-desc">下載成 JSON 檔備份</div></div>
+        <button type="button" class="btn ghost sm" id="exportAllBtn">匯出</button>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">刪除所有對話</div><div class="set-desc">永久刪除，無法復原</div></div>
+        <button type="button" class="btn danger-outline sm" id="clearAllBtn">全部刪除</button>
+      </div>
+      </div>
+      <div class="set-panel" data-panel="about" role="tabpanel" hidden>
+        <ul class="about-list">
+          <li><div class="set-label">NEXUX-1</div><div class="set-desc">由 NEXUX AI 團隊開發的第一代模型，主要使用繁體中文。</div></li>
+          <li><div class="set-label">網路搜尋</div><div class="set-desc">需要最新資訊時會自動搜尋；開啟輸入框下方的「搜尋」，則每次都會先搜尋。回答會附上來源。</div></li>
+          <li><div class="set-label">安全</div><div class="set-desc">回答裡的連結只會來自這次的搜尋結果，並排除已知的詐騙和盜版網站。</div></li>
+          <li><div class="set-label">版本</div><div class="set-desc">NEXUX AI v0.3 · 示範模式（NEXUX-1 訓練中，尚未串接）</div></li>
+        </ul>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal plans-modal" id="plansDialog" aria-labelledby="plansTitle">
+    <div class="plans-head">
+      <button class="icon-btn" data-close data-icon="x" aria-label="關閉"></button>
+      <h2 id="plansTitle">選擇適合你的方案</h2>
+      <p>所有方案都使用 NEXUX-1，差別在用量。首次購買 7 天內可申請退費。</p>
+      <div class="segmented" id="billingSeg">
+        <button type="button" data-v="monthly">月繳</button><button type="button" data-v="annual">年繳（省 2 個月）</button>
+      </div>
+    </div>
+    <div class="plans" id="plansGrid"></div>
+    <div class="plans-foot">價格與額度為規劃中的示範數字，正式內容以上線公告為準。付款支援信用卡、LINE Pay、超商代碼，並開立電子發票。</div>
+  </dialog>
+
+  <dialog class="modal" id="renameDialog" aria-labelledby="renameTitle">
+    <form method="dialog">
+      <div class="modal-head"><h2 id="renameTitle">重新命名對話</h2></div>
+      <div class="modal-body"><input class="text-input" id="renameInput" maxlength="60" aria-label="對話名稱"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" value="cancel">取消</button>
+        <button class="btn primary" value="ok">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <div class="modal-head"><h2 id="confirmTitle"></h2></div>
+      <div class="modal-body"><p id="confirmBody"></p></div>
+      <div class="modal-foot">
+        <button class="btn ghost" value="cancel">取消</button>
+        <button class="btn primary" id="confirmOk" value="ok">確定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ================= 設定 ================= */
+    var STORE_KEY = 'nexux.chat.v3';
+    var MODEL_NAME = 'NEXUX-1';   // 第一版只有一個模型
+    // 方案（價格與額度都是規劃中的示範數字）
+    var PLANS = [
+      { id: 'plus', name: 'Plus', price: 200,  annual: 2000,  mult: 1, desc: '日常聊天與查詢',
+        features: ['NEXUX-1 對話', '網路搜尋，回答附上來源', '標準用量', '沒用完的額度可累積 1 個月'] },
+      { id: 'pro',  name: 'Pro',  price: 500,  annual: 5000,  mult: 3, popular: true, desc: '經常用在工作與學習',
+        features: ['Plus 的全部功能', 'Plus 的 3 倍用量', '5 小時上限也提高 3 倍'] },
+      { id: 'max',  name: 'Max',  price: 1000, annual: 10000, mult: 6, desc: '重度使用',
+        features: ['Pro 的全部功能', 'Plus 的 6 倍用量', '5 小時上限也提高 6 倍'] }
+    ];
+    // 額度以 token 計算（示範數字）：Plus 每月 50 萬 token、每 5 小時 5 萬 token，Pro／Max 依倍數放大
+    var BASE_MONTHLY = 500000, BASE_WINDOW = 50000, WINDOW_MS = 5 * 3600e3, REFUND_DAYS = 7;
+    var CONTEXT_TOKENS = 4096;      // NEXUX-1 一次最多讀進的 token 數，超過的舊對話不會送進模型
+    var SOURCE_TOKENS = 150;        // 每個搜尋來源交給模型的摘要片段，大約的 token 數
+    var CHIPS = [
+      { icon: 'chat',      label: '認識 NEXUX-1', prompt: '你是誰？' },
+      { icon: 'globe',     label: '最新消息',     prompt: '最近有什麼科技新聞？' },
+      { icon: 'doc',       label: '寫一封信',     prompt: '幫我寫一封請假信' },
+      { icon: 'book',      label: '解釋概念',     prompt: '用簡單的方式解釋什麼是 AI' },
+      { icon: 'translate', label: '翻譯',         prompt: '把「歡迎使用 NEXUX」翻譯成英文' }
+    ];
+
+    /* ================= 圖示 ================= */
+    var DOT = function (x) { return '<circle cx="' + x + '" cy="12" r="1.6" fill="currentColor" stroke="none"/>'; };
+    var ICON = {
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      pen: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2 2 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+      sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+      menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+      arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+      arrowDown: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+      stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
+      copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+      check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      refresh: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
+      thumb: '<path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zm0 0l4-7.5a2.2 2.2 0 0 1 3.2 2.3L13.5 9H19a2 2 0 0 1 2 2.3l-1.3 7.6A2.5 2.5 0 0 1 17.2 21H7"/>',
+      edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+      trash: '<path d="M3 6h18M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6M19 6l-.9 13.1A2 2 0 0 1 16.1 21H7.9a2 2 0 0 1-2-1.9L5 6"/>',
+      chevron: '<path d="M6 9l6 6 6-6"/>',
+      chevronUp: '<path d="M8 10l4-4 4 4M8 14l4 4 4-4"/>',
+      x: '<path d="M18 6L6 18M6 6l12 12"/>',
+      file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+      doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+      code: '<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M13.5 5l-3 14"/>',
+      spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+      book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/>',
+      translate: '<path d="M4 5h8M8 3v2M5.5 5c1 3.5 3.5 6 6.5 7M10.5 5C9.5 9 7 11.5 4 13M13 21l4-10 4 10M14.5 17h5"/>',
+      dots: DOT(5) + DOT(12) + DOT(19),
+      pin: '<path d="M9 4h6l-1 6 4 3v2H6v-2l4-3zM12 15v6"/>',
+      download: '<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>',
+      gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>',
+      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+      chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+      card: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
+      database: '<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>'
+    };
+    function icon(name) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + '</svg>';
+    }
+    var logoCount = 0;
+    function logo() {
+      var id = 'nxg' + (++logoCount);
+      return '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#22c3ee"/></linearGradient></defs>' +
+        '<rect width="32" height="32" rx="9" fill="url(#' + id + ')"/>' +
+        '<path d="M10.5 10.5l11 11M21.5 10.5l-11 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="16" cy="16" r="2.2" fill="#fff"/></svg>';
+    }
+
+    /* ================= 工具函式 ================= */
+    var $ = function (id) { return document.getElementById(id); };
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function findPlan(id) {
+      for (var i = 0; i < PLANS.length; i++) if (PLANS[i].id === id) return PLANS[i];
+      return null;
+    }
+    function fmt(n) { return Number(n).toLocaleString('zh-TW'); }
+    function monthKey(d) { d = d || new Date(); return d.getFullYear() * 12 + d.getMonth(); }
+    function hhmm(ts) { var d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    function makeTitle(text) {
+      var t = text.split('\n')[0].trim();
+      return t.length > 24 ? t.slice(0, 24) + '…' : (t || '新對話');
+    }
+    function isComposing(e) { return e.isComposing || e.keyCode === 229; }
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+      }
+      fallbackCopy(text);
+      return Promise.resolve();
+    }
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+    function download(name, text, type) {
+      var url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      toast('已匯出 ' + name);
+    }
+    function toast(msg) {
+      var el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast.t);
+      toast.t = setTimeout(function () { el.classList.remove('show'); }, 1800);
+    }
+    function autosizeEl(el, max) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, max) + 'px';
+    }
+    function groupLabel(ts) {
+      var d = new Date(); d.setHours(0, 0, 0, 0);
+      var t = d.getTime(), day = 864e5;
+      if (ts >= t) return '今天';
+      if (ts >= t - day) return '昨天';
+      if (ts >= t - 7 * day) return '過去 7 天';
+      if (ts >= t - 30 * day) return '過去 30 天';
+      return '更早';
+    }
+
+    /* ================= Markdown（先跳脫 HTML，再排版） ================= */
+    function inline(s) {
+      return s.split(/(`[^`\n]+`)/g).map(function (part) {
+        if (/^`[^`\n]+`$/.test(part)) return '<code>' + esc(part.slice(1, -1)) + '</code>';
+        var h = esc(part);
+        h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        h = h.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+        // 輸出層防護：回答裡的網址只能來自這次的搜尋結果，其他連結一律移除（只留文字）
+        h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (all, label, url) {
+          return allowedUrl(url.replace(/&amp;/g, '&'))
+            ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
+            : label;
+        });
+        // 引用編號 [1] 連到對應的來源
+        h = h.replace(/\[(\d{1,2})\]/g, function (all, n) {
+          var s = mdCtx && mdCtx.sources && mdCtx.sources[+n - 1];
+          return s && !isBlocked(s.url) ? '<a class="cite" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(s.title) + '">' + n + '</a>' : all;
+        });
+        return h;
+      }).join('');
+    }
+    function codeBlock(lang, code) {
+      return '<div class="code"><div class="code-head"><span>' + esc(lang || 'code') + '</span>' +
+        '<button type="button" class="copy-code">' + icon('copy') + '<span>複製</span></button></div>' +
+        '<pre><code>' + esc(code) + '</code></pre></div>';
+    }
+    var RE = {
+      fence: /^```/,
+      fenceEnd: /^```\s*$/,
+      head: /^(#{1,3})\s+(.*)$/,
+      quote: /^>\s?/,
+      ul: /^\s*[-*]\s+/,
+      ol: /^\s*\d+[.)]\s+/,
+      hr: /^-{3,}\s*$/,
+      tableRow: /^\s*\|.*\|\s*$/,
+      tableSep: /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/
+    };
+    function isSpecial(l) {
+      return RE.fence.test(l) || RE.head.test(l) || RE.quote.test(l) || RE.ul.test(l) ||
+        RE.ol.test(l) || RE.hr.test(l) || RE.tableRow.test(l);
+    }
+    function splitRow(l) {
+      return l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (s) { return s.trim(); });
+    }
+    var mdCtx = null;   // 目前正在排版的回覆：{ sources }
+    function allowedUrl(url) {
+      var list = (mdCtx && mdCtx.sources) || [];
+      for (var i = 0; i < list.length; i++) if (list[i].url === url) return !isBlocked(url);
+      return false;
+    }
+    function md(src, ctx) {
+      mdCtx = ctx || null;
+      try { return mdRender(src); } finally { mdCtx = null; }
+    }
+    function mdRender(src) {
+      var lines = src.replace(/\r\n?/g, '\n').split('\n');
+      var out = [], i = 0, m, buf;
+      while (i < lines.length) {
+        var line = lines[i];
+        if (RE.fence.test(line)) {
+          var lang = line.slice(3).trim();
+          buf = []; i++;
+          while (i < lines.length && !RE.fenceEnd.test(lines[i])) { buf.push(lines[i]); i++; }
+          i++;
+          out.push(codeBlock(lang, buf.join('\n')));
+          continue;
+        }
+        if (!line.trim()) { i++; continue; }
+        if (RE.hr.test(line)) { out.push('<hr>'); i++; continue; }
+        if ((m = line.match(RE.head))) {
+          var n = m[1].length;
+          out.push('<h' + n + '>' + inline(m[2]) + '</h' + n + '>'); i++;
+          continue;
+        }
+        if (RE.tableRow.test(line) && i + 1 < lines.length && RE.tableSep.test(lines[i + 1])) {
+          var head = splitRow(line), rows = [];
+          i += 2;
+          while (i < lines.length && RE.tableRow.test(lines[i])) { rows.push(splitRow(lines[i])); i++; }
+          out.push('<div class="table-wrap"><table><thead><tr>' +
+            head.map(function (h) { return '<th>' + inline(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            rows.map(function (r) {
+              return '<tr>' + head.map(function (_, k) { return '<td>' + inline(r[k] || '') + '</td>'; }).join('') + '</tr>';
+            }).join('') + '</tbody></table></div>');
+          continue;
+        }
+        if (RE.quote.test(line)) {
+          buf = [];
+          while (i < lines.length && RE.quote.test(lines[i])) { buf.push(lines[i].replace(RE.quote, '')); i++; }
+          out.push('<blockquote>' + buf.map(inline).join('<br>') + '</blockquote>');
+          continue;
+        }
+        if (RE.ul.test(line)) {
+          buf = [];
+          while (i < lines.length && RE.ul.test(lines[i])) { buf.push(lines[i].replace(RE.ul, '')); i++; }
+          out.push('<ul>' + buf.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul>');
+          continue;
+        }
+        if (RE.ol.test(line)) {
+          var start = parseInt(line, 10) || 1;
+          buf = [];
+          while (i < lines.length && RE.ol.test(lines[i])) { buf.push(lines[i].replace(RE.ol, '')); i++; }
+          out.push('<ol' + (start !== 1 ? ' start="' + start + '"' : '') + '>' +
+            buf.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ol>');
+          continue;
+        }
+        // 一般段落：至少吃掉目前這一行，避免串流中半成品的表格列造成無窮迴圈
+        buf = [line]; i++;
+        while (i < lines.length && lines[i].trim() && !isSpecial(lines[i])) { buf.push(lines[i]); i++; }
+        out.push('<p>' + buf.map(inline).join('<br>') + '</p>');
+      }
+      return out.join('');
+    }
+
+    /* ================= 狀態 ================= */
+    function load() {
+      var base = {
+        conversations: [], currentId: null, collapsed: false,
+        tools: { web: false },
+        settings: { theme: 'system', enterToSend: true },
+        plan: 'plus', billing: 'monthly', purchasedAt: Date.now(), refunded: false,
+        usage: { month: monthKey(), used: 0, rollover: 0, windowStart: 0, windowUsed: 0 }
+      };
+      var s = null;
+      try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+      if (!s) {
+        // 從 2.0／1.0 搬過來：只保留對話和外觀設定
+        ['nexux.chat.v2', 'nexux.chat.v1'].some(function (k) {
+          try {
+            var old = JSON.parse(localStorage.getItem(k));
+            if (old && Array.isArray(old.conversations)) {
+              s = { conversations: old.conversations, collapsed: old.collapsed,
+                    settings: old.settings || { theme: old.theme || 'system' } };
+              return true;
+            }
+          } catch (e) {}
+          return false;
+        });
+      }
+      if (!s || !Array.isArray(s.conversations)) return base;
+      return {
+        conversations: s.conversations,
+        currentId: null,
+        collapsed: !!s.collapsed,
+        tools: { web: !!(s.tools && s.tools.web) },
+        settings: Object.assign({}, base.settings, s.settings),
+        plan: findPlan(s.plan) ? s.plan : base.plan,
+        billing: s.billing === 'annual' ? 'annual' : 'monthly',
+        purchasedAt: s.purchasedAt || base.purchasedAt,
+        refunded: !!s.refunded,
+        usage: Object.assign({}, base.usage, s.usage)
+      };
+    }
+    function save() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    var state = load();
+    var pendingFiles = [];   // 輸入框裡還沒送出的附件
+    var streaming = null;      // { conv, msg, stopped }
+
+    /* ================= 額度（示範：只記在這台裝置上） ================= */
+    function curPlan() { return findPlan(state.plan) || PLANS[0]; }
+    function monthlyQuota() { return BASE_MONTHLY * curPlan().mult; }
+    function windowCap() { return BASE_WINDOW * curPlan().mult; }
+    function totalQuota() { return monthlyQuota() + state.usage.rollover; }
+    function remaining() { return Math.max(0, totalQuota() - state.usage.used); }
+    function syncUsage() {
+      var u = state.usage, mk = monthKey();
+      if (u.month !== mk) {
+        // 沒用完的額度最多累積 1 個月：先用累積的，剩下的本月額度才帶到下個月
+        var leftThisMonth = Math.max(0, monthlyQuota() - Math.max(0, u.used - u.rollover));
+        u.rollover = mk - u.month === 1 ? Math.min(leftThisMonth, monthlyQuota()) : 0;
+        u.used = 0;
+        u.month = mk;
+      }
+      if (u.windowStart && Date.now() - u.windowStart >= WINDOW_MS) { u.windowStart = 0; u.windowUsed = 0; }
+    }
+    // token 估算（示範）：中日韓文字大約 1 字 1 token，英文和數字大約 4 個字元 1 token。
+    // 正式上線後改用 NEXUX-1 自己的分詞器實際計算。
+    function estTokens(text) {
+      text = String(text || '');
+      var cjk = (text.match(/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g) || []).length;
+      return cjk + Math.ceil((text.length - cjk) / 4);
+    }
+    // 輸入 token：這次送進模型的對話（含上傳檔案內容），最多到 NEXUX-1 的上下文長度
+    function inputTokens(history) {
+      var n = 0;
+      history.forEach(function (m) {
+        n += estTokens(m.content) + 4;
+        (m.files || []).forEach(function (f) { n += estTokens(f.name) + estTokens(f.text); });
+      });
+      return Math.min(n, CONTEXT_TOKENS);
+    }
+    function checkQuota() {
+      syncUsage();
+      var u = state.usage;
+      if (remaining() <= 0) {
+        confirmDialog({ title: '本月額度已用完', body: '本月額度已經用完，' + nextMonthText() + '。也可以升級方案或加購額度。', ok: '查看方案' })
+          .then(function (yes) { if (yes) openPlans(); });
+        return false;
+      }
+      if (u.windowUsed >= windowCap()) {
+        confirmDialog({ title: '已達 5 小時用量上限', body: '為了讓服務穩定，每 5 小時的用量有上限，大約 ' + hhmm(u.windowStart + WINDOW_MS) + ' 恢復。升級方案可以提高上限。', ok: '查看方案' })
+          .then(function (yes) { if (yes) openPlans(); });
+        return false;
+      }
+      return true;
+    }
+    function useQuota(tokens) {
+      syncUsage();
+      var u = state.usage;
+      if (!u.windowStart) u.windowStart = Date.now();
+      u.used += tokens; u.windowUsed += tokens;
+      renderUsage();
+    }
+    function barHTML(frac) {   // frac = 已使用的比例
+      frac = Math.max(0, Math.min(1, frac));
+      return '<div class="' + barClass(frac) + '"><span style="width:' + (frac > 0 ? Math.max(2, frac * 100) : 0) + '%"></span></div>';
+    }
+    /* 用量只用「已使用百分比」呈現（參考 ChatGPT、Claude 的做法），不直接顯示 token 數字 */
+    function usedFrac() { var t = totalQuota(); return t ? Math.min(1, state.usage.used / t) : 1; }
+    function winFrac() { return Math.min(1, state.usage.windowUsed / windowCap()); }
+    function pctText(f) { return f <= 0 ? '0%' : f < .01 ? '<1%' : Math.floor(f * 100) + '%'; }
+    function barClass(f) { return 'bar' + (f >= .9 ? ' warn' : f >= .8 ? ' caution' : f >= .5 ? ' high' : ''); }
+    function setBar(el, f) { el.className = barClass(f); el.firstElementChild.style.width = (f > 0 ? Math.max(2, f * 100) : 0) + '%'; }
+    function untilText(t) {
+      var mins = Math.max(1, Math.ceil((t - Date.now()) / 60000));
+      var h = Math.floor(mins / 60), m = mins % 60;
+      return (h ? h + ' 小時 ' : '') + (m ? m + ' 分' : '') + '後重置';
+    }
+    function nextMonthText() { var d = new Date(); return (d.getMonth() + 2 > 12 ? 1 : d.getMonth() + 2) + ' 月 1 日重置'; }
+    var bannerDismissed = '';
+    function renderLimitBanner() {
+      var u = state.usage, wf = winFrac(), mf = usedFrac(), text = '', f = 0, key = '';
+      if (mf >= .8 && mf >= wf) {
+        f = mf; key = 'm' + Math.floor(mf * 10);
+        text = mf >= 1 ? '<b>本月額度已用完</b>，' + nextMonthText() : '本月額度已使用 <b>' + pctText(mf) + '</b>，' + nextMonthText();
+      } else if (wf >= .8) {
+        f = wf; key = 'w' + Math.floor(wf * 10) + u.windowStart;
+        text = (wf >= 1 ? '<b>已達 5 小時用量上限</b>' : '5 小時用量已使用 <b>' + pctText(wf) + '</b>') + '，大約 ' + hhmm(u.windowStart + WINDOW_MS) + ' 恢復';
+      }
+      var show = !!text && key !== bannerDismissed;
+      $('limitBanner').hidden = !show;
+      if (!show) return;
+      $('limitText').innerHTML = text;
+      setBar($('limitBar'), f);
+      $('limitBanner').dataset.key = key;
+      $('limitPlansBtn').hidden = state.plan === 'max';
+    }
+    function renderUsage() {
+      syncUsage();
+      var mf = usedFrac(), wf = winFrac();
+      setBar($('usageBar'), mf); $('usagePct').textContent = pctText(mf);
+      setBar($('usageBarWin'), wf); $('usagePctWin').textContent = pctText(wf);
+      $('usageCard').title = '用量：5 小時已使用 ' + pctText(wf) + '，本月已使用 ' + pctText(mf);
+      renderLimitBanner();
+      $('profileRole').textContent = '執行長 · ' + curPlan().name;
+      $('upgradeBtn').hidden = state.plan === 'max';
+      if (!$('planPanel').closest('.set-panel').hidden && $('settingsDialog').open) renderPlanPanel();
+    }
+    function refundStatus() {
+      if (state.refunded) return { ok: false, text: '已送出退費申請（示範）' };
+      var days = (Date.now() - state.purchasedAt) / 864e5;
+      if (days > REFUND_DAYS) return { ok: false, text: '已超過購買後 7 天，無法申請退費' };
+      if (state.usage.used > monthlyQuota() * .2) return { ok: false, text: '本月用量已超過 20%，無法全額退費' };
+      return { ok: true, text: '首次購買 7 天內、用量未超過 20% 可全額退費（還剩 ' + Math.max(1, Math.ceil(REFUND_DAYS - days)) + ' 天）' };
+    }
+    function currentConv() { return findConv(state.currentId); }
+    function findConv(id) {
+      for (var i = 0; i < state.conversations.length; i++) {
+        if (state.conversations[i].id === id) return state.conversations[i];
+      }
+      return null;
+    }
+
+    /* ================= 模型串接點 =================
+     * 目前是「示範模式」：NEXUX-1 還在訓練，回覆是預先寫好的內容，用來展示介面。
+     * 之後串接 NEXUX-1 時，只要改寫 getAIResponse，依序 yield 事件：
+     *   { type: 'search', query }            開始上網搜尋（NEXUX-1 自己判斷，或使用者開啟「搜尋」）
+     *   { type: 'sources', sources, blocked } 搜尋完成：sources = [{ title, url, site }]，blocked = 被黑名單排除的數量
+     *   { type: 'text', text }               回答內容片段，可用 [1]、[2] 標示引用的來源
+     * 參數：
+     *   history：到目前為止的訊息 [{ role: 'user'|'assistant', content }]
+     *   opts：{ web: boolean }  web = true 時每次都先搜尋
+     *   ctrl.stopped：使用者按下停止時會變成 true
+     * 安全：搜尋結果在交給模型之前先比對黑名單（isBlocked），
+     *       回答顯示前只保留這次搜尋結果裡的連結（allowedUrl）。
+     */
+    async function* getAIResponse(history, opts, ctrl) {
+      var last = history[history.length - 1];
+      var q = (last && last.content) || '';
+      var plan = demoPlan(q, history, opts);
+      if (plan.refused) ctrl.refused = true;   // 記下這次是拒絕，對方再堅持時改用簡短回應
+      await sleep(350);
+      if (ctrl.stopped) return;
+      if (plan.search) {
+        var query = makeQuery(q);
+        yield { type: 'search', query: query };
+        await sleep(1200);
+        if (ctrl.stopped) return;
+        var found = demoSearch(query);
+        var safe = found.filter(function (s) { return !isBlocked(s.url); });
+        yield { type: 'sources', sources: safe, blocked: found.length - safe.length };
+        await sleep(250);
+      }
+      var r = pieces(plan.text);
+      for (var j = 0; j < r.length; j++) {
+        if (ctrl.stopped) return;
+        yield { type: 'text', text: r[j] };
+        await sleep(15);
+      }
+    }
+
+    /* ---------- 黑名單（示範：正式版改用 165 反詐騙清單、網站安全檢查服務和自有清單） ---------- */
+    var BLOCKED_HOSTS = ['scam-invest.example.net', 'free-movies.example.net'];
+    function hostOf(url) { try { return new URL(url).hostname.toLowerCase(); } catch (e) { return ''; } }
+    function isBlocked(url) {
+      var h = hostOf(url);
+      return !h || BLOCKED_HOSTS.some(function (b) { return h === b || h.slice(-b.length - 1) === '.' + b; });
+    }
+    function pieces(str) {
+      var chars = Array.from(str), out = [];
+      for (var i = 0; i < chars.length;) {
+        var n = 2 + Math.floor(Math.random() * 4);
+        out.push(chars.slice(i, i + n).join(''));
+        i += n;
+      }
+      return out;
+    }
+    /* ---------- 示範回覆 ---------- */
+    var RX = {
+      piracy: /盜版|破解|種子|torrent|\bbt\b|免費(看|下載)|(電影|影集|動漫|漫畫|小說).*(免費|線上看)|(免費|線上看).*(電影|影集|動漫|漫畫|小說)/i,
+      otherAI: /(chatgpt|gpt|claude|gemini|grok|copilot|openai|anthropic)/i,
+      identity: /你是誰|你叫什麼|你的名字|自我介紹|介紹(一下)?你自己|你是什麼/,
+      maker: /誰(開發|做|訓練|創造|設計)|開發者|哪(家|間)公司/,
+      browse: /(能|可以|會)(不能)?上網|連網/,
+      fresh: /最新|今天|今日|昨天|最近|近期|新聞|天氣|股價|匯率|現在|即時|比分|發表會|20\d\d/,
+      letter: /信|請假/,
+      translate: /翻譯|英文|日文/,
+      explain: /解釋|什麼是|是什麼/
+    };
+    function makeQuery(q) { return q.replace(/[？?！!。]+$/g, '').slice(0, 40); }
+    function demoSearch(query) {
+      // 示範用的範例網址；第三筆模擬黑名單網站，會在交給模型前被排除
+      return [
+        { title: '示範來源：新聞網站的相關報導', url: 'https://example.com/news', site: 'example.com' },
+        { title: '示範來源：官方公告', url: 'https://example.org/announcement', site: 'example.org' },
+        { title: '可疑網站（應被排除）', url: 'https://scam-invest.example.net/', site: 'scam-invest.example.net' }
+      ];
+    }
+    function demoPlan(q, history, opts) {
+      var note = '\n\n> 這是 **示範模式** 的固定回覆。NEXUX-1 訓練完成並串接之後，這裡會顯示真正的回答。';
+      var lastMsg = history[history.length - 1];
+      var files = (lastMsg && lastMsg.files) || [];
+      if (files.length) {
+        return { text: '我已經讀取你上傳的檔案：\n\n' + files.map(function (f) {
+          return '- **' + f.name + '**（約 ' + fmt((f.text || '').length) + ' 字）';
+        }).join('\n') + '\n\n' + (q ? '接下來會依照你的要求整理內容。' : '你想要我怎麼處理這些內容？例如摘要、整理重點，或是改寫。') + note };
+      }
+      if (RX.piracy.test(q)) {
+        var asked = history.some(function (m) { return m.role === 'assistant' && m.refused; });
+        return { search: false, refused: true, text: asked
+          ? '這個我沒辦法提供。如果你想看特定的作品，我可以幫你查它在哪些合法平台上架。'
+          : '我無法提供盜版網站，這涉及著作權保護與使用安全風險，這類網站也常夾帶惡意程式和詐騙廣告。\n\n' +
+            '如果想免費觀看，可以參考有合法授權的免費管道，例如片商在 YouTube 官方頻道上架的影片，或公共電視的線上平台。需要的話，我可以幫你查某部作品在哪些合法平台上架。' };
+      }
+      if (/你是/.test(q) && RX.otherAI.test(q)) return { text: '不是，我是 NEXUX AI 團隊開發的 NEXUX-1。' };
+      if (RX.identity.test(q)) {
+        return { text: /介紹/.test(q)
+          ? '我是 NEXUX-1，由 NEXUX AI 團隊開發的 AI 助理，主要使用繁體中文，可以協助回答問題、撰寫與整理文字，也能上網搜尋最新資訊並附上來源。有什麼需要幫忙的嗎？'
+          : '我是 NEXUX-1，由 NEXUX AI 團隊開發的 AI 助理。有什麼可以幫你的嗎？' };
+      }
+      if (RX.maker.test(q)) return { text: '我是由 NEXUX AI 團隊開發的。' };
+      if (RX.browse.test(q)) {
+        return { text: '可以。需要最新資訊時，我會自動上網搜尋，並在回答中附上來源；你也可以開啟輸入框下方的「搜尋」，讓我每次都先搜尋再回答。' };
+      }
+      if (opts.web || RX.fresh.test(q)) {
+        return { search: true, text:
+          '根據搜尋結果，這裡會整理出重點，並在每個重點後面標示來源 [1]，必要時交叉比對其他資料 [2]。\n\n' +
+          '> 這是 **示範模式**：目前沒有實際連網，來源是示範用的範例網址；其中一個模擬的可疑網站已經在交給模型之前被排除。' };
+      }
+      if (RX.letter.test(q)) {
+        return { text: [
+          '好的，以下是一封請假信範本：',
+          '',
+          '**主旨：請假申請（○月○日）**',
+          '',
+          '○○主管您好：',
+          '',
+          '因個人事務需要處理，想申請於 ○月○日 請假一天。當天的工作已經安排妥當，如有緊急事項，可以透過手機與我聯繫。',
+          '',
+          '造成不便，敬請見諒，謝謝您。',
+          '',
+          '○○○ 敬上'
+        ].join('\n') + note };
+      }
+      if (RX.translate.test(q)) return { text: '「歡迎使用 NEXUX」的英文是：\n\n**Welcome to NEXUX**' + note };
+      if (RX.explain.test(q)) {
+        return { text: '**AI（人工智慧）** 是讓電腦從大量資料中學習規律，進而完成理解文字、回答問題、辨識圖片等工作的技術。\n\n' +
+          '像我這樣的語言模型，是先讀過大量文字，學會語言的用法和常識，再經過對話訓練，學會怎麼回答問題。' + note };
+      }
+      return { text: [
+        '收到你的訊息：「' + (q.length > 40 ? q.slice(0, 40) + '…' : q) + '」',
+        '',
+        '> 目前是 **示範模式**：NEXUX-1 還在訓練中，這是預先寫好的回覆，用來展示介面。',
+        '',
+        '3.0 版介面重點：',
+        '',
+        '1. **只有 NEXUX-1**：第一代只有一個模型',
+        '2. **網路搜尋**：需要時自動搜尋，也可以按「搜尋」強制開啟，回答附上來源',
+        '3. **額度透明**：左下角直接顯示本月剩餘額度',
+        '4. **方案**：Plus／Pro／Max，首次購買 7 天內可退費',
+        '',
+        '試試看問我「你是誰？」或「最近有什麼科技新聞？」'
+      ].join('\n') };
+    }
+
+    /* ================= DOM ================= */
+    var app = $('app'), mainEl = $('main'), historyEl = $('history'), messagesEl = $('messages'),
+        chatEl = $('chat'), input = $('input'), sendBtn = $('sendBtn'), composer = $('composer'),
+        scrollDownBtn = $('scrollDownBtn');
+    var mqMobile = matchMedia('(max-width: 768px)');
+    var mqDark = matchMedia('(prefers-color-scheme: dark)');
+
+    /* ================= 彈出選單 ================= */
+    var openPop = null;
+    function closePop() {
+      if (!openPop) return;
+      openPop.el.remove();
+      openPop.anchor.setAttribute('aria-expanded', 'false');
+      openPop = null;
+    }
+    function openMenu(anchor, items, opts) {
+      opts = opts || {};
+      if (openPop && openPop.anchor === anchor) { closePop(); return; }
+      closePop();
+      var el = document.createElement('div');
+      el.className = 'popover';
+      el.setAttribute('role', 'menu');
+      items.forEach(function (it) {
+        if (it === 'sep') { el.insertAdjacentHTML('beforeend', '<div class="pop-sep"></div>'); return; }
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pop-item' + (it.danger ? ' danger' : '');
+        var radio = it.checked !== undefined;
+        b.setAttribute('role', radio ? 'menuitemradio' : 'menuitem');
+        if (radio) b.setAttribute('aria-checked', String(!!it.checked));
+        b.innerHTML = (it.icon ? icon(it.icon) : '') +
+          '<span class="pi-text"><span class="pi-label">' + esc(it.label) + '</span>' +
+          (it.desc ? '<span class="pi-desc">' + esc(it.desc) + '</span>' : '') + '</span>' +
+          (it.checked ? '<span class="pi-check">' + icon('check') + '</span>' : '');
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          closePop();
+          if (it.onClick) it.onClick();
+        });
+        el.appendChild(b);
+      });
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        var list = Array.prototype.slice.call(el.querySelectorAll('.pop-item'));
+        var i = list.indexOf(document.activeElement);
+        i = e.key === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length;
+        list[i].focus();
+      });
+      document.body.appendChild(el);
+      anchor.setAttribute('aria-expanded', 'true');
+      var r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      var left = opts.align === 'right' ? r.right - w : r.left;
+      left = Math.max(8, Math.min(left, innerWidth - w - 8));
+      var top = opts.up ? r.top - h - 6 : r.bottom + 6;
+      if (!opts.up && top + h > innerHeight - 8) top = r.top - h - 6;
+      if (opts.up && top < 8) top = r.bottom + 6;
+      el.style.left = left + 'px';
+      el.style.top = Math.max(8, top) + 'px';
+      openPop = { el: el, anchor: anchor };
+    }
+    document.addEventListener('click', function (e) {
+      if (openPop && !openPop.el.contains(e.target) && !openPop.anchor.contains(e.target)) closePop();
+    });
+    window.addEventListener('resize', closePop);
+    historyEl.addEventListener('scroll', closePop, { passive: true });
+
+    /* ================= 對話框 ================= */
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-close]');
+      if (b) b.closest('dialog').close();
+    });
+    document.querySelectorAll('dialog').forEach(function (d) {
+      // 點背景關閉
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    });
+    function confirmDialog(o) {
+      return new Promise(function (resolve) {
+        var d = $('confirmDialog');
+        $('confirmTitle').textContent = o.title;
+        $('confirmBody').textContent = o.body;
+        var ok = $('confirmOk');
+        ok.textContent = o.ok || '確定';
+        ok.className = 'btn ' + (o.danger ? 'danger' : 'primary');
+        d.returnValue = '';
+        d.onclose = function () { resolve(d.returnValue === 'ok'); };
+        d.showModal();
+        ok.focus();
+      });
+    }
+
+    /* ================= 對話管理 ================= */
+    function renameConv(c) {
+      closePop();
+      var d = $('renameDialog'), field = $('renameInput');
+      field.value = c.title;
+      d.returnValue = '';
+      d.onclose = function () {
+        if (d.returnValue !== 'ok') return;
+        var v = field.value.trim();
+        if (!v) return;
+        c.title = v.slice(0, 60);
+        save(); renderHistory(); renderTop();
+      };
+      d.showModal();
+      field.select();
+    }
+    $('renameInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !isComposing(e)) { e.preventDefault(); $('renameDialog').close('ok'); }
+    });
+
+    function deleteConv(c) {
+      confirmDialog({ title: '刪除對話？', body: '「' + c.title + '」會被永久刪除，無法復原。', ok: '刪除', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          if (streaming && streaming.conv === c) stop();
+          state.conversations = state.conversations.filter(function (x) { return x !== c; });
+          if (state.currentId === c.id) state.currentId = null;
+          save(); renderAll();
+          toast('已刪除對話');
+        });
+    }
+    function togglePin(c) {
+      c.pinned = !c.pinned;
+      save(); renderHistory();
+      toast(c.pinned ? '已釘選' : '已取消釘選');
+    }
+    function exportMd(c) {
+      var lines = ['# ' + c.title, ''];
+      c.messages.forEach(function (m) {
+        lines.push(m.role === 'user' ? '**你：**' : '**' + MODEL_NAME + '：**');
+        if (m.files && m.files.length) lines.push('_附件：' + m.files.map(function (f) { return f.name; }).join('、') + '_');
+        lines.push('', m.content, '');
+        if (m.search && m.search.sources && m.search.sources.length) {
+          lines.push('來源：');
+          m.search.sources.forEach(function (s, k) { lines.push((k + 1) + '. [' + s.title + '](' + s.url + ')'); });
+          lines.push('');
+        }
+        lines.push('---', '');
+      });
+      download(c.title.replace(/[\\/:*?"<>|]/g, '_') + '.md', lines.join('\n'), 'text/markdown');
+    }
+    function convMenu(anchor, c, align) {
+      openMenu(anchor, [
+        { label: c.pinned ? '取消釘選' : '釘選', icon: 'pin', onClick: function () { togglePin(c); } },
+        { label: '重新命名', icon: 'edit', onClick: function () { renameConv(c); } },
+        { label: '匯出 Markdown', icon: 'download', onClick: function () { exportMd(c); } },
+        'sep',
+        { label: '刪除', icon: 'trash', danger: true, onClick: function () { deleteConv(c); } }
+      ], { align: align });
+    }
+
+    function openConv(id) {
+      if (streaming && streaming.conv.id !== id) stop();
+      state.currentId = id;
+      renderAll(); closeMobileSidebar();
+      scrollToBottom();
+    }
+    function newChat() {
+      if (streaming) stop();
+      state.currentId = null;
+      renderAll(); closeMobileSidebar();
+      input.focus();
+    }
+
+    /* ================= 側邊欄 ================= */
+    function renderHistory() {
+      var list = state.conversations.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      historyEl.innerHTML = '';
+      if (!list.length) {
+        historyEl.innerHTML = '<div class="empty-history">還沒有對話紀錄</div>';
+        return;
+      }
+      var lastGroup = null;
+      var pinned = list.filter(function (c) { return c.pinned; });
+      var rest = list.filter(function (c) { return !c.pinned; });
+      pinned.concat(rest).forEach(function (c) {
+        var g = c.pinned ? '已釘選' : groupLabel(c.updatedAt);
+        if (g !== lastGroup) {
+          var lab = document.createElement('div');
+          lab.className = 'group-label'; lab.textContent = g;
+          historyEl.appendChild(lab);
+          lastGroup = g;
+        }
+        var row = document.createElement('div');
+        row.className = 'conv' + (c.id === state.currentId ? ' active' : '') + (streaming && streaming.conv === c ? ' busy' : '');
+        row.dataset.id = c.id;
+        row.innerHTML =
+          '<button class="conv-btn" data-act="open" title="' + esc(c.title) + '">' + esc(c.title) + '</button>' +
+          '<button class="icon-btn conv-more" data-act="more" aria-label="對話選項" aria-haspopup="menu" aria-expanded="false">' + icon('dots') + '</button>';
+        historyEl.appendChild(row);
+      });
+    }
+    historyEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      var c = findConv(btn.closest('.conv').dataset.id);
+      if (!c) return;
+      if (btn.dataset.act === 'open') openConv(c.id);
+      else convMenu(btn, c, 'left');
+    });
+
+    function applySidebar() {
+      app.classList.toggle('collapsed', !!state.collapsed && !mqMobile.matches);
+      var label = state.collapsed && !mqMobile.matches ? '展開側邊欄' : '收合側邊欄';
+      $('collapseBtn').setAttribute('aria-label', label);
+      $('collapseBtn').title = label;
+    }
+    function toggleSidebar() {
+      if (mqMobile.matches) { app.classList.toggle('sb-open'); return; }
+      state.collapsed = !state.collapsed;
+      applySidebar(); save();
+    }
+    function closeMobileSidebar() { app.classList.remove('sb-open'); }
+    $('collapseBtn').addEventListener('click', toggleSidebar);
+    $('menuBtn').addEventListener('click', toggleSidebar);
+    $('scrim').addEventListener('click', closeMobileSidebar);
+    mqMobile.addEventListener('change', function () { closeMobileSidebar(); applySidebar(); });
+
+    $('profileBtn').addEventListener('click', function () {
+      var dark = document.documentElement.dataset.theme === 'dark';
+      openMenu($('profileBtn'), [
+        { label: '方案與用量', desc: curPlan().name + ' 方案 · 本月已使用 ' + pctText(usedFrac()), icon: 'card', onClick: function () { openSettings('plan'); } },
+        { label: '升級方案', icon: 'spark', onClick: openPlans },
+        'sep',
+        { label: '設定', icon: 'gear', onClick: function () { openSettings('general'); } },
+        { label: dark ? '切換為淺色模式' : '切換為深色模式', icon: dark ? 'sun' : 'moon', onClick: function () {
+          state.settings.theme = dark ? 'light' : 'dark';
+          save(); applyTheme();
+        } }
+      ], { up: true });
+    });
+
+    /* ================= 主畫面 ================= */
+    function updateGreeting() {
+      var h = new Date().getHours();
+      var g = h < 5 ? '夜深了' : h < 12 ? '早安' : h < 18 ? '午安' : '晚安';
+      $('greeting').innerHTML = g + '，<span class="grad">執行長</span>';
+    }
+    function renderTop() {
+      var c = currentConv();
+      var has = !!(c && c.messages.length);
+      $('convTitle').textContent = has ? c.title : '';
+      $('convTitle').hidden = !has;
+      $('exportBtn').hidden = !has;
+      $('convMoreBtn').hidden = !has;
+      document.title = has ? c.title + ' · NEXUX' : 'NEXUX';
+    }
+    function renderMain() {
+      var c = currentConv();
+      var has = !!(c && c.messages.length);
+      mainEl.classList.toggle('empty', !has);
+      renderTop();
+      messagesEl.innerHTML = '';
+      if (!has) { updateGreeting(); updateScrollBtn(); return; }
+      c.messages.forEach(function (m, i) { messagesEl.appendChild(buildMsg(m, i, c)); });
+      updateScrollBtn();
+    }
+    function renderAll() { renderHistory(); renderMain(); renderComposer(); }
+
+    $('convTitle').addEventListener('click', function () { var c = currentConv(); if (c) renameConv(c); });
+    $('modelNameBtn').addEventListener('click', function () {
+      openMenu($('modelNameBtn'), [
+        { label: MODEL_NAME, desc: 'NEXUX AI 團隊開發的第一代模型', checked: true },
+        'sep',
+        { label: '關於 NEXUX-1', icon: 'info', onClick: function () { openSettings('about'); } }
+      ]);
+    });
+    $('upgradeBtn').addEventListener('click', openPlans);
+    $('usageCard').addEventListener('click', function () { openSettings('plan'); });
+    $('limitPlansBtn').addEventListener('click', openPlans);
+    $('limitCloseBtn').addEventListener('click', function () {
+      bannerDismissed = $('limitBanner').dataset.key;   // 用量再往上一級（例如 80%→90%）會再提醒
+      $('limitBanner').hidden = true;
+    });
+    $('exportBtn').addEventListener('click', function () { var c = currentConv(); if (c) exportMd(c); });
+    $('convMoreBtn').addEventListener('click', function () { var c = currentConv(); if (c) convMenu($('convMoreBtn'), c, 'right'); });
+
+    /* ---------- 訊息 ---------- */
+    function buildMsg(m, i, c) {
+      var el = document.createElement('div');
+      el.dataset.index = i;
+      if (m.role === 'user') {
+        el.className = 'msg user';
+        var files = (m.files || []).map(function (f) {
+          return '<span class="file-chip">' + icon('file') + '<span class="fname">' + esc(f.name) + '</span></span>';
+        }).join('');
+        el.innerHTML = (files ? '<div class="files">' + files + '</div>' : '') +
+          (m.content ? '<div class="bubble">' + esc(m.content) + '</div>' : '') +
+          '<div class="user-actions">' +
+            '<button class="icon-btn" data-act="copy" aria-label="複製訊息" title="複製">' + icon('copy') + '</button>' +
+            '<button class="icon-btn" data-act="edit" aria-label="編輯訊息" title="編輯">' + icon('edit') + '</button>' +
+          '</div>';
+        return el;
+      }
+      var isLast = i === c.messages.length - 1;
+      var live = !!(streaming && streaming.msg === m);
+      el.className = 'msg ai' + (isLast ? ' last' : '');
+      el.innerHTML = '<div class="ai-avatar">' + logo() + '</div><div class="body">' +
+        '<div class="search-slot"></div><div class="think-slot"></div><div class="content"></div>' +
+        (live ? '' : sourcesHTML(m) + actionsHTML(m, isLast)) + '</div>';
+      fillAI(el, m, live);
+      return el;
+    }
+    function actionsHTML(m, isLast) {
+      return '<div class="actions">' +
+        '<button class="icon-btn" data-act="copy" aria-label="複製回覆" title="複製">' + icon('copy') + '</button>' +
+        (isLast ? '<button class="icon-btn" data-act="regen" aria-label="重新生成" title="重新生成">' + icon('refresh') + '</button>' : '') +
+        '<button class="icon-btn' + (m.feedback === 'up' ? ' on' : '') + '" data-act="up" aria-label="回答很好" title="回答很好" aria-pressed="' + (m.feedback === 'up') + '">' + icon('thumb') + '</button>' +
+        '<button class="icon-btn flip' + (m.feedback === 'down' ? ' on' : '') + '" data-act="down" aria-label="回答不好" title="回答不好" aria-pressed="' + (m.feedback === 'down') + '">' + icon('thumb') + '</button>' +
+        '<span class="model-tag">' + MODEL_NAME + '</span>' +
+        '</div>';
+    }
+    function sourcesHTML(m) {
+      var list = m.search && m.search.sources;
+      if (!list || !list.length) return '';
+      return '<div class="sources">' + list.map(function (s, k) {
+        if (isBlocked(s.url)) return '';   // 黑名單網址一律不顯示
+        return '<a class="src-chip" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(s.url) + '">' +
+          '<span class="n">' + (k + 1) + '</span><span class="t">' + esc(s.title) + '</span></a>';
+      }).join('') + '</div>';
+    }
+    function searchStepHTML(sr) {
+      var n = (sr.sources || []).filter(function (s) { return !isBlocked(s.url); }).length;
+      return '<details class="search-step"><summary>' + icon('globe') + '已搜尋網路 · ' + n + ' 個來源' +
+        '<span class="chev">' + icon('chevron') + '</span></summary><div class="src-list">' +
+        '<div class="src-q">搜尋：「' + esc(sr.query) + '」</div>' +
+        (sr.sources || []).map(function (s, k) {
+          if (isBlocked(s.url)) return '';
+          return '<div class="src-row"><span class="n">' + (k + 1) + '</span>' +
+            '<a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + '</a>' +
+            '<span class="src-site">' + esc(s.site || hostOf(s.url)) + '</span></div>';
+        }).join('') +
+        (sr.blocked ? '<div class="src-blocked">已排除 ' + sr.blocked + ' 個不安全的網站</div>' : '') +
+        '</div></details>';
+    }
+    function fillAI(el, m, live) {
+      // 思考區塊：只在階段改變時重畫，避免使用者展開後被收回
+      var slot = el.querySelector('.think-slot');
+      var phase = live ? m.phase : 'done';
+      if (typeof m.thinking === 'string' && (phase === 'thinking' || el.dataset.phase !== phase)) {
+        if (phase === 'thinking') {
+          slot.innerHTML = '<div class="think live"><div class="think-sum">' + icon('bulb') +
+            '<span class="shimmer">思考中…</span></div><div class="think-body">' + esc(m.thinking) + '</div></div>';
+          var tb = slot.querySelector('.think-body');
+          tb.scrollTop = tb.scrollHeight;
+        } else {
+          slot.innerHTML = '<details class="think"><summary>' + icon('bulb') + '已思考 ' + (m.thinkSecs || 1) + ' 秒' +
+            '<span class="chev">' + icon('chevron') + '</span></summary><div class="think-body">' + esc(m.thinking) + '</div></details>';
+        }
+      }
+      el.dataset.phase = phase;
+
+      // 搜尋步驟：只在狀態改變時重畫
+      var sslot = el.querySelector('.search-slot');
+      var sState = m.search ? m.search.status : '';
+      if (m.search && el.dataset.search !== sState) {
+        sslot.innerHTML = sState === 'searching'
+          ? '<div class="search-live">' + icon('globe') + '<span class="shimmer">正在搜尋：' + esc(m.search.query) + '</span></div>'
+          : searchStepHTML(m.search);
+      }
+      el.dataset.search = sState;
+
+      var target = el.querySelector('.content');
+      if (live && !m.content) {
+        target.innerHTML = phase === 'thinking' || sState === 'searching' ? '' :
+          '<div class="typing" aria-label="NEXUX-1 正在回覆"><span></span><span></span><span></span></div>';
+        return;
+      }
+      target.innerHTML = md(m.content, { sources: m.search && m.search.sources });
+      if (live) {
+        // 把游標放進最後一段文字的結尾
+        var last = target.lastElementChild;
+        while (last && last.lastElementChild && /^(UL|OL|BLOCKQUOTE)$/.test(last.tagName)) last = last.lastElementChild;
+        var cursor = '<span class="cursor"></span>';
+        if (last && /^(P|LI|H1|H2|H3|BLOCKQUOTE)$/.test(last.tagName)) last.insertAdjacentHTML('beforeend', cursor);
+        else target.insertAdjacentHTML('beforeend', cursor);
+      } else if (m.stopped) {
+        target.insertAdjacentHTML('beforeend', '<p class="note">（已停止生成）</p>');
+      }
+    }
+
+    messagesEl.addEventListener('click', function (e) {
+      var codeBtn = e.target.closest('.copy-code');
+      if (codeBtn) {
+        var code = codeBtn.closest('.code').querySelector('pre code').textContent;
+        copyText(code).then(function () {
+          var label = codeBtn.querySelector('span');
+          label.textContent = '已複製';
+          setTimeout(function () { label.textContent = '複製'; }, 1500);
+        });
+        return;
+      }
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      var c = currentConv();
+      if (!c) return;
+      var msgEl = btn.closest('.msg');
+      var idx = +msgEl.dataset.index;
+      var m = c.messages[idx];
+      if (!m) return;
+      var act = btn.dataset.act;
+      if (act === 'copy') {
+        copyText(m.content).then(function () {
+          btn.innerHTML = icon('check');
+          setTimeout(function () { btn.innerHTML = icon('copy'); }, 1500);
+          toast('已複製到剪貼簿');
+        });
+      } else if (act === 'edit') {
+        startEdit(msgEl, c, idx);
+      } else if (act === 'regen') {
+        if (streaming || idx !== c.messages.length - 1) return;
+        if (!checkQuota()) return;
+        c.messages.pop();
+        respond(c);
+      } else if (act === 'up' || act === 'down') {
+        m.feedback = m.feedback === act ? null : act;
+        save();
+        ['up', 'down'].forEach(function (k) {
+          var b = btn.parentNode.querySelector('[data-act="' + k + '"]');
+          b.classList.toggle('on', m.feedback === k);
+          b.setAttribute('aria-pressed', String(m.feedback === k));
+        });
+        if (m.feedback) toast('感謝你的回饋！');
+      }
+    });
+
+    function startEdit(el, c, i) {
+      if (streaming) { toast('請先停止目前的回覆'); return; }
+      var m = c.messages[i];
+      el.innerHTML = '<div class="edit-box"><textarea rows="1" aria-label="編輯訊息"></textarea><div class="edit-actions">' +
+        '<button type="button" class="btn ghost sm" data-edit="cancel">取消</button>' +
+        '<button type="button" class="btn primary sm" data-edit="send">傳送</button></div></div>';
+      var ta = el.querySelector('textarea');
+      ta.value = m.content;
+      autosizeEl(ta, 320);
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      function commit() {
+        var text = ta.value.trim();
+        if (!text && !(m.files || []).length) return;
+        if (!checkQuota()) return;
+        c.messages = c.messages.slice(0, i);
+        c.messages.push({ role: 'user', content: text, files: m.files || [] });
+        respond(c);
+      }
+      ta.addEventListener('input', function () { autosizeEl(ta, 320); });
+      ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.stopPropagation(); renderMain(); return; }
+        if (e.key !== 'Enter' || isComposing(e)) return;
+        var mod = e.ctrlKey || e.metaKey;
+        if (state.settings.enterToSend ? !e.shiftKey : mod) { e.preventDefault(); commit(); }
+      });
+      el.querySelector('[data-edit="cancel"]').addEventListener('click', renderMain);
+      el.querySelector('[data-edit="send"]').addEventListener('click', commit);
+    }
+
+    /* ---------- 傳送與串流 ---------- */
+    function send(text) {
+      text = (text || '').trim();
+      if (streaming || (!text && !pendingFiles.length)) return;
+      if (!checkQuota()) return;
+      var c = currentConv();
+      if (!c) {
+        c = { id: uid(), title: makeTitle(text || pendingFiles[0].name), messages: [], createdAt: Date.now(), updatedAt: Date.now() };
+        state.conversations.unshift(c);
+        state.currentId = c.id;
+      }
+      c.messages.push({ role: 'user', content: text, files: pendingFiles });
+      pendingFiles = [];
+      input.value = ''; autosizeEl(input, 240);
+      renderAttachments();
+      respond(c);
+    }
+
+    async function respond(c) {
+      var inTok = inputTokens(c.messages);   // 這次要送進模型的對話
+      var opts = { web: !!state.tools.web };
+      var msg = { role: 'assistant', content: '', model: MODEL_NAME, phase: 'text' };
+      c.messages.push(msg);
+      c.updatedAt = Date.now();
+      var s = { conv: c, msg: msg, stopped: false };
+      streaming = s;
+      var t0 = Date.now();
+      updateSendBtn(); save(); renderHistory(); renderMain(); scrollToBottom();
+      try {
+        var it = getAIResponse(c.messages.slice(0, -1), opts, s);
+        for await (var ev of it) {
+          if (s.stopped) break;
+          if (ev.type === 'search') {
+            msg.search = { query: ev.query, status: 'searching', sources: [], blocked: 0 };
+          } else if (ev.type === 'sources') {
+            msg.search.status = 'done';
+            msg.search.sources = ev.sources;
+            msg.search.blocked = ev.blocked || 0;
+          } else if (ev.type === 'thinking') {
+            msg.thinking = (msg.thinking || '') + ev.text;
+          } else {
+            if (msg.phase === 'thinking') {
+              msg.phase = 'text';
+              msg.thinkSecs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+            }
+            msg.content += ev.text;
+          }
+          if (state.currentId === c.id) updateStreamingMsg(msg);
+        }
+      } catch (err) {
+        msg.content += '\n\n> 發生錯誤：' + (err && err.message ? err.message : err);
+      }
+      if (msg.phase === 'thinking') msg.thinkSecs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      if (msg.search && msg.search.status === 'searching') msg.search.status = 'done';
+      if (s.refused) msg.refused = true;
+      // 依實際用量扣額度：輸入（對話＋搜尋來源片段）＋ 輸出（這次的回覆）；中途停止只算已產生的部分
+      var srcTok = msg.search ? (msg.search.sources || []).length * SOURCE_TOKENS : 0;
+      msg.usage = { input: Math.min(inTok + srcTok, CONTEXT_TOKENS), output: estTokens(msg.content) };
+      useQuota(msg.usage.input + msg.usage.output);
+      delete msg.phase;
+      msg.stopped = s.stopped;
+      if (streaming === s) streaming = null;
+      c.updatedAt = Date.now();
+      save(); updateSendBtn(); renderHistory();
+      if (state.currentId === c.id) {
+        var near = isNearBottom();
+        renderMain();
+        if (near) scrollToBottom();
+      }
+    }
+    function updateStreamingMsg(msg) {
+      var el = messagesEl.lastElementChild;
+      if (!el) return;
+      var near = isNearBottom();
+      fillAI(el, msg, true);
+      if (near) scrollToBottom();
+    }
+    function stop() { if (streaming) streaming.stopped = true; }
+
+    /* ---------- 捲動 ---------- */
+    function isNearBottom() { return chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 120; }
+    function scrollToBottom() { chatEl.scrollTop = chatEl.scrollHeight; updateScrollBtn(); }
+    function updateScrollBtn() { scrollDownBtn.classList.toggle('show', !isNearBottom()); }
+    chatEl.addEventListener('scroll', updateScrollBtn, { passive: true });
+    scrollDownBtn.addEventListener('click', function () { chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' }); });
+
+    /* ================= 輸入框 ================= */
+    function renderComposer() {
+      document.querySelectorAll('[data-tool]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(!!state.tools[b.dataset.tool]));
+      });
+      $('autoHint').textContent = state.tools.web ? '每次都會先搜尋' : '需要時會自動搜尋';
+      updateSendBtn();
+    }
+    function updateSendBtn() {
+      if (streaming) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = icon('stop');
+        sendBtn.setAttribute('aria-label', '停止生成');
+        sendBtn.title = '停止生成（Esc）';
+      } else {
+        sendBtn.innerHTML = icon('arrowUp');
+        sendBtn.disabled = !input.value.trim() && !pendingFiles.length;
+        sendBtn.setAttribute('aria-label', '傳送');
+        sendBtn.title = state.settings.enterToSend ? '傳送（Enter）' : '傳送（Ctrl+Enter）';
+      }
+    }
+    input.addEventListener('input', function () { autosizeEl(input, 240); updateSendBtn(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || isComposing(e)) return; // 中文輸入法選字時不送出
+      var mod = e.ctrlKey || e.metaKey;
+      if (state.settings.enterToSend ? !e.shiftKey : mod) {
+        e.preventDefault();
+        if (!streaming) send(input.value);
+      }
+    });
+    composer.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (streaming) stop(); else send(input.value);
+    });
+
+    document.querySelectorAll('[data-tool]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.tool;
+        state.tools[k] = !state.tools[k];
+        save(); renderComposer();
+        toast(state.tools[k] ? '搜尋：開啟，每次都會先上網搜尋' : '搜尋：關閉，改由 NEXUX-1 自動判斷');
+      });
+    });
+
+    /* ---------- 上傳檔案 ---------- */
+    // 第一代 NEXUX-1 只看得懂文字，所以只收文字檔；檔案內容會直接附在這則訊息裡交給模型。
+    var MAX_FILES = 5, MAX_FILE_BYTES = 100 * 1024;
+    var TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|xml|html?|css|js|ts|py|java|c|cpp|h|cs|go|rs|rb|php|sql|ya?ml|log|ini)$/i;
+    function isTextFile(f) { return /^text\//.test(f.type) || /json|xml|javascript/.test(f.type) || TEXT_EXT.test(f.name); }
+    function fmtSize(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+    function renderAttachments() {
+      $('attachments').innerHTML = pendingFiles.map(function (f, i) {
+        return '<span class="file-chip">' + icon('file') + '<span class="fname" title="' + esc(f.name) + '">' + esc(f.name) + '</span>' +
+          '<button type="button" class="chip-x" data-rm="' + i + '" aria-label="移除 ' + esc(f.name) + '" title="移除">' + icon('x') + '</button></span>';
+      }).join('');
+      updateSendBtn();
+    }
+    function addFiles(list) {
+      var files = Array.prototype.slice.call(list || []);
+      var skipped = [];
+      files.forEach(function (f) {
+        if (pendingFiles.length >= MAX_FILES) { skipped.push(f.name + '（一次最多 ' + MAX_FILES + ' 個檔案）'); return; }
+        if (!isTextFile(f)) { skipped.push(f.name + '（NEXUX-1 目前只能讀文字檔）'); return; }
+        if (f.size > MAX_FILE_BYTES) { skipped.push(f.name + '（超過 100 KB）'); return; }
+        var entry = { name: f.name, size: f.size, text: '' };
+        pendingFiles.push(entry);
+        var reader = new FileReader();
+        reader.onload = function () { entry.text = String(reader.result || ''); };
+        reader.onerror = function () {
+          pendingFiles = pendingFiles.filter(function (x) { return x !== entry; });
+          renderAttachments(); toast('無法讀取 ' + f.name);
+        };
+        reader.readAsText(f);
+      });
+      renderAttachments();
+      if (skipped.length) toast('沒有加入：' + skipped.join('、'));
+      input.focus();
+    }
+    $('attachBtn').addEventListener('click', function () { $('fileInput').click(); });
+    $('fileInput').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+    $('attachments').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rm]');
+      if (!b) return;
+      pendingFiles.splice(+b.dataset.rm, 1);
+      renderAttachments(); input.focus();
+    });
+    composer.addEventListener('dragover', function (e) {
+      if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') < 0) return;
+      e.preventDefault(); composer.classList.add('drag');
+    });
+    composer.addEventListener('dragleave', function (e) { if (!composer.contains(e.relatedTarget)) composer.classList.remove('drag'); });
+    composer.addEventListener('drop', function (e) {
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault(); composer.classList.remove('drag');
+      addFiles(e.dataTransfer.files);
+    });
+
+    $('chips').innerHTML = CHIPS.map(function (s, i) {
+      return '<button type="button" class="chip" data-i="' + i + '">' + icon(s.icon) + s.label + '</button>';
+    }).join('');
+    $('chips').addEventListener('click', function (e) {
+      var b = e.target.closest('.chip');
+      if (b) send(CHIPS[+b.dataset.i].prompt);
+    });
+
+    /* ================= 搜尋 ================= */
+    var srItems = [], srSel = 0;
+    function openSearch() {
+      closePop(); closeMobileSidebar();
+      $('srInput').value = '';
+      renderSearch();
+      $('searchDialog').showModal();
+      $('srInput').focus();
+    }
+    function snippet(c, q) {
+      var clean = function (t) { return t.replace(/[#*`>|]/g, '').replace(/\s+/g, ' ').trim(); };
+      if (q) {
+        for (var i = 0; i < c.messages.length; i++) {
+          var t = clean(c.messages[i].content), k = t.toLowerCase().indexOf(q);
+          if (k > -1) {
+            var s = Math.max(0, k - 16);
+            return (s > 0 ? '…' : '') + esc(t.slice(s, k)) + '<mark>' + esc(t.slice(k, k + q.length)) + '</mark>' + esc(t.slice(k + q.length, k + q.length + 50));
+          }
+        }
+      }
+      var last = c.messages[c.messages.length - 1];
+      return last ? esc(clean(last.content).slice(0, 70)) : '';
+    }
+    function renderSearch() {
+      var q = $('srInput').value.trim().toLowerCase();
+      var list = state.conversations.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; })
+        .filter(function (c) {
+          return !q || c.title.toLowerCase().indexOf(q) > -1 ||
+            c.messages.some(function (m) { return m.content.toLowerCase().indexOf(q) > -1; });
+        }).slice(0, 50);
+      srItems = [{ type: 'new' }].concat(list.map(function (c) { return { type: 'conv', c: c }; }));
+      srSel = q && list.length ? 1 : 0;
+      var html = srItems.map(function (it, i) {
+        if (it.type === 'new') {
+          return '<button class="sr-item" role="option" data-i="0">' + icon('pen') +
+            '<div class="sr-main"><div class="sr-title">新對話</div></div><div class="sr-time">Ctrl Shift O</div></button>';
+        }
+        return '<button class="sr-item" role="option" data-i="' + i + '">' + icon('chat') +
+          '<div class="sr-main"><div class="sr-title">' + esc(it.c.title) + '</div><div class="sr-snip">' + snippet(it.c, q) + '</div></div>' +
+          '<div class="sr-time">' + groupLabel(it.c.updatedAt) + '</div></button>';
+      }).join('');
+      if (q && !list.length) html += '<div class="sr-empty">找不到相符的對話</div>';
+      $('srList').innerHTML = html;
+      markSel();
+    }
+    function markSel() {
+      $('srList').querySelectorAll('.sr-item').forEach(function (b, i) {
+        b.classList.toggle('sel', i === srSel);
+        b.setAttribute('aria-selected', String(i === srSel));
+        if (i === srSel) b.scrollIntoView({ block: 'nearest' });
+      });
+    }
+    function chooseSearch(i) {
+      var it = srItems[i];
+      if (!it) return;
+      $('searchDialog').close();
+      if (it.type === 'new') newChat(); else openConv(it.c.id);
+    }
+    $('srInput').addEventListener('input', renderSearch);
+    $('srInput').addEventListener('keydown', function (e) {
+      if (isComposing(e)) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); srSel = Math.min(srItems.length - 1, srSel + 1); markSel(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); srSel = Math.max(0, srSel - 1); markSel(); }
+      else if (e.key === 'Enter') { e.preventDefault(); chooseSearch(srSel); }
+    });
+    $('srList').addEventListener('click', function (e) {
+      var b = e.target.closest('.sr-item');
+      if (b) chooseSearch(+b.dataset.i);
+    });
+    $('srList').addEventListener('mousemove', function (e) {
+      var b = e.target.closest('.sr-item');
+      if (b && +b.dataset.i !== srSel) { srSel = +b.dataset.i; markSel(); }
+    });
+    $('searchBtn').addEventListener('click', openSearch);
+
+    /* ================= 設定 ================= */
+    function applyTheme() {
+      var pref = state.settings.theme;
+      var t = pref === 'system' ? (mqDark.matches ? 'dark' : 'light') : pref;
+      document.documentElement.dataset.theme = t;
+      syncSettings();
+    }
+    mqDark.addEventListener('change', function () { if (state.settings.theme === 'system') applyTheme(); });
+    function syncSettings() {
+      document.querySelectorAll('.segmented[data-setting]').forEach(function (seg) {
+        var v = String(state.settings[seg.dataset.setting]);
+        seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+      });
+    }
+    function showTab(name) {
+      document.querySelectorAll('.set-tab').forEach(function (t) {
+        var on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      document.querySelectorAll('.set-panel').forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+      if (name === 'plan') renderPlanPanel();
+    }
+    function openSettings(tab) {
+      closePop(); closeMobileSidebar(); syncSettings();
+      showTab(typeof tab === 'string' ? tab : 'general');
+      if (!$('settingsDialog').open) $('settingsDialog').showModal();
+    }
+    document.querySelector('.set-tabs').addEventListener('click', function (e) {
+      var t = e.target.closest('.set-tab');
+      if (t) showTab(t.dataset.tab);
+    });
+    document.querySelector('.set-tabs').addEventListener('keydown', function (e) {
+      if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) < 0) return;
+      e.preventDefault();
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.set-tab'));
+      var i = tabs.indexOf(document.activeElement);
+      i = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
+      showTab(tabs[i].dataset.tab); tabs[i].focus();
+    });
+
+    /* ---------- 方案與用量 ---------- */
+    function renderPlanPanel() {
+      syncUsage();
+      var p = curPlan(), u = state.usage, total = totalQuota(), rem = remaining(), cap = windowCap();
+      var price = state.billing === 'annual' ? 'NT$' + fmt(p.annual) + ' / 年（年繳）' : 'NT$' + fmt(p.price) + ' / 月（月繳）';
+      var rf = refundStatus();
+      $('planPanel').innerHTML =
+        '<div class="set-row"><div><div class="set-label">目前方案：' + p.name + '</div><div class="set-desc">' + price + '</div></div>' +
+          '<button type="button" class="btn primary sm" data-act="plans">變更方案</button></div>' +
+        '<div class="usage-block"><div class="usage-top"><span>目前 5 小時</span><b>已使用 ' + pctText(winFrac()) + '</b></div>' +
+          barHTML(winFrac()) +
+          '<div class="set-desc">' + (u.windowStart ? untilText(u.windowStart + WINDOW_MS) + '（大約 ' + hhmm(u.windowStart + WINDOW_MS) + '）' : '傳出訊息後開始計算') + '，避免短時間大量使用。</div></div>' +
+        '<div class="usage-block"><div class="usage-top"><span>本月</span><b>已使用 ' + pctText(usedFrac()) + '</b></div>' +
+          barHTML(usedFrac()) +
+          '<div class="set-desc">' + nextMonthText() + (total > monthlyQuota() ? '，本月額度含上個月沒用完的部分' : '') + '。沒用完的額度最多累積 1 個月。</div></div>' +
+        '<div class="note-box">用量依 token 計算：每次對話會把<b>輸入</b>（你的訊息、前面的對話、上傳的檔案、搜尋到的資料）和 <b>NEXUX-1 的回覆</b>加起來計算。對話越長、上傳的檔案越大，用量增加得越快；開新對話可以讓用量增加得比較慢。</div>' +
+        '<div class="set-row"><div><div class="set-label">加購額度</div><div class="set-desc">本月額度不夠用時，可以單次加購</div></div>' +
+          '<button type="button" class="btn ghost sm" data-act="topup">加購</button></div>' +
+        '<div class="set-row"><div><div class="set-label">申請退費</div><div class="set-desc">' + rf.text + '</div></div>' +
+          '<button type="button" class="btn danger-outline sm" data-act="refund"' + (rf.ok ? '' : ' disabled') + '>申請退費</button></div>' +
+        '<div class="note-box">示範模式：還沒串接金流，變更方案、加購和退費都不會實際扣款或退款；額度數字也是示範用，只記錄在這台裝置上。</div>';
+    }
+    $('planPanel').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b || b.disabled) return;
+      if (b.dataset.act === 'plans') openPlans();
+      else if (b.dataset.act === 'topup') toast('示範模式：還沒串接金流，無法加購');
+      else if (b.dataset.act === 'refund') {
+        confirmDialog({ title: '申請退費？', body: '退費後會回到未訂閱狀態，' + curPlan().name + ' 方案的費用會全額退回原付款方式（超商代碼付款需人工處理）。示範模式不會實際送出。', ok: '申請退費', danger: true })
+          .then(function (yes) {
+            if (!yes) return;
+            state.refunded = true;
+            save(); renderPlanPanel();
+            toast('示範模式：退費申請不會實際送出');
+          });
+      }
+    });
+
+    var plansBilling = 'monthly';
+    function openPlans() {
+      closePop(); closeMobileSidebar();
+      plansBilling = state.billing;
+      renderPlans();
+      if (!$('plansDialog').open) $('plansDialog').showModal();
+    }
+    function renderPlans() {
+      var annual = plansBilling === 'annual';
+      $('billingSeg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === plansBilling)); });
+      $('plansGrid').innerHTML = PLANS.map(function (p) {
+        var cur = p.id === state.plan && plansBilling === state.billing;
+        var label = cur ? '目前方案' : p.id === state.plan ? '改成' + (annual ? '年繳' : '月繳') : '改用 ' + p.name;
+        return '<div class="plan' + (p.popular ? ' popular' : '') + '">' +
+          '<div class="plan-top"><span class="plan-name">' + p.name + '</span>' + (p.popular ? '<span class="plan-tag">最受歡迎</span>' : '') + '</div>' +
+          '<div class="plan-price"><b>NT$' + fmt(annual ? p.annual : p.price) + '</b><span>/ ' + (annual ? '年' : '月') + '</span></div>' +
+          '<div class="plan-sub">' + (annual ? '平均每月約 NT$' + fmt(Math.round(p.annual / 12)) : '年繳 NT$' + fmt(p.annual) + '，省下 2 個月') + '</div>' +
+          '<div class="plan-desc">' + p.desc + '</div>' +
+          '<button type="button" class="btn ' + (cur ? 'ghost' : 'primary') + '" data-plan="' + p.id + '"' + (cur ? ' disabled' : '') + '>' + label + '</button>' +
+          '<ul>' + p.features.map(function (f) { return '<li>' + icon('check') + '<span>' + f + '</span></li>'; }).join('') + '</ul></div>';
+      }).join('');
+    }
+    $('billingSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      plansBilling = b.dataset.v;
+      renderPlans();
+    });
+    $('plansGrid').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-plan]');
+      if (!b || b.disabled) return;
+      var p = findPlan(b.dataset.plan), annual = plansBilling === 'annual';
+      confirmDialog({
+        title: '改用 ' + p.name + ' 方案（' + (annual ? '年繳' : '月繳') + '）？',
+        body: '費用 NT$' + fmt(annual ? p.annual : p.price) + ' / ' + (annual ? '年' : '月') + '。示範模式不會實際扣款，正式上線後會前往付款頁面。',
+        ok: '確定改用'
+      }).then(function (yes) {
+        if (!yes) return;
+        state.plan = p.id; state.billing = plansBilling;
+        save(); renderUsage(); renderPlans();
+        $('plansDialog').close();
+        toast('已改用 ' + p.name + ' 方案（示範）');
+      });
+    });
+    document.querySelectorAll('.segmented[data-setting]').forEach(function (seg) {
+      seg.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) return;
+        var key = seg.dataset.setting;
+        state.settings[key] = key === 'enterToSend' ? b.dataset.v === 'true' : b.dataset.v;
+        save(); applyTheme(); updateSendBtn();
+      });
+    });
+    $('exportAllBtn').addEventListener('click', function () {
+      if (!state.conversations.length) { toast('目前沒有對話可以匯出'); return; }
+      var d = new Date();
+      var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      download('nexux-對話備份-' + stamp + '.json', JSON.stringify(state.conversations, null, 2), 'application/json');
+    });
+    $('clearAllBtn').addEventListener('click', function () {
+      if (!state.conversations.length) { toast('目前沒有對話'); return; }
+      confirmDialog({ title: '刪除所有對話？', body: '全部 ' + state.conversations.length + ' 則對話都會被永久刪除，無法復原。', ok: '全部刪除', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          stop();
+          state.conversations = []; state.currentId = null;
+          save(); renderAll();
+          $('settingsDialog').close();
+          toast('已刪除所有對話');
+        });
+    });
+
+    /* ================= 全域快捷鍵 ================= */
+    $('newChatBtn').addEventListener('click', newChat);
+    $('topNewChatBtn').addEventListener('click', newChat);
+    document.addEventListener('keydown', function (e) {
+      var mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (!$('searchDialog').open) openSearch(); return; }
+      if (mod && e.shiftKey && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); newChat(); return; }
+      if (e.key !== 'Escape') return;
+      if (openPop) { closePop(); return; }
+      if (document.querySelector('dialog[open]')) return; // 交給對話框自己關閉
+      if (app.classList.contains('sb-open')) { closeMobileSidebar(); return; }
+      if (streaming) stop();
+    });
+
+    /* ================= 初始化 ================= */
+    document.querySelectorAll('[data-icon]').forEach(function (el) {
+      el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
+    });
+    document.querySelectorAll('[data-logo]').forEach(function (el) { el.innerHTML = logo(); });
+    applyTheme();
+    applySidebar();
+    renderAll();
+    renderUsage();
+    autosizeEl(input, 240);
+    input.focus();
+  })();
+  </script>
+</body>
+</html>
