@@ -1166,7 +1166,8 @@
     /* 用量只用「已使用百分比」呈現（參考 ChatGPT、Claude 的做法），不直接顯示 token 數字 */
     function usedFrac() { var t = totalQuota(); return t ? Math.min(1, state.usage.used / t) : 1; }
     function winFrac() { return Math.min(1, state.usage.windowUsed / windowCap()); }
-    function pctText(f) { return f <= 0 ? '0%' : f < .01 ? '<1%' : Math.floor(f * 100) + '%'; }
+    // 有用到就至少顯示 1%；沒用滿不會顯示 100%
+    function pctText(f) { return f <= 0 ? '0%' : f >= 1 ? '100%' : Math.min(99, Math.max(1, Math.floor(f * 100))) + '%'; }
     function barClass(f) { return 'bar' + (f >= .9 ? ' warn' : f >= .8 ? ' caution' : f >= .5 ? ' high' : ''); }
     function setBar(el, f) { el.className = barClass(f); el.firstElementChild.style.width = (f > 0 ? Math.max(2, f * 100) : 0) + '%'; }
     function untilText(t) {
