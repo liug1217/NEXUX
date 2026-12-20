@@ -498,6 +498,73 @@
     .limit-banner .bar { width: 72px; margin: 0; flex-shrink: 0; }
     .main.empty .limit-banner { display: none; }
 
+    /* ================= 4.0 改版（參考 ChatGPT、Claude、Gemini 的現行介面） ================= */
+    /* 側邊欄：淺色只用底色區分、不畫分隔線；底部不加橫線 */
+    .sidebar { border-right-color: transparent; }
+    [data-theme="dark"] .sidebar { border-right-color: var(--border); }
+    .sb-foot { border-top: 0; padding-top: 4px; }
+    .sb-nav { padding: 4px 8px 8px; }
+    .nav-item { height: 36px; }
+    .group-label { font-weight: 500; padding: 16px 10px 6px; }
+    .conv { height: 34px; }
+    /* 回答不再放頭像，文字直接佔滿欄寬，閱讀更舒服 */
+    .ai-avatar { display: none; }
+    .msg.ai { gap: 0; }
+    .msg.ai .body { padding-top: 0; }
+    .messages { max-width: 768px; }
+    .msg { margin: 30px 0; }
+    .content { font-size: 16px; line-height: 1.75; }
+    .content p { margin: 0 0 14px; }
+    .content li { margin: 6px 0; }
+    .content h1, .content h2, .content h3 { font-weight: 650; }
+    .bubble { padding: 10px 18px; border-radius: 22px; font-size: 16px; line-height: 1.65; }
+    .actions { margin: 8px 0 0 -8px; }
+    /* 空白頁：大標題＋一句引導，輸入框更大 */
+    .hero { margin-bottom: 30px; }
+    .hero h1 { font-size: 34px; font-weight: 500; letter-spacing: .01em; gap: 12px; }
+    .hero .logo { width: 36px; height: 36px; }
+    .hero-sub { margin: 10px 0 0; font-size: 17px; color: var(--text-3); }
+    .composer { border-radius: 28px; padding: 14px 14px 10px; }
+    .main.empty .composer textarea { min-height: 52px; }
+    .composer textarea { font-size: 16px; }
+    .main.empty .chips { margin-top: 22px; gap: 10px; }
+    .chip { height: 38px; padding: 0 16px; background: var(--bg); }
+    .disclaimer { margin-top: 10px; }
+    /* 頂部：左邊只放對話標題，按鈕都是無框圖示 */
+    .topbar { padding: 0 10px 0 16px; }
+    .topbar .conv-title { color: var(--text); font-weight: 500; font-size: 15px; }
+    .topbar .pill-btn { border-color: transparent; color: var(--text-2); }
+    .topbar .pill-btn:hover { color: var(--text); }
+    /* 輸入框裡的模型選單（參考 Claude） */
+    .composer .model-chip { color: var(--text-2); font-size: 13.5px; font-weight: 500; margin-right: 2px; }
+    .composer .model-chip svg { width: 14px; height: 14px; }
+    .composer.recording .model-chip { display: none; }
+    /* 對話時，輸入框上方加一層淡出，文字捲到下面不會被硬切 */
+    .main:not(.empty) .dock::before {
+      content: ""; position: absolute; left: 0; right: 0; top: -28px; height: 28px; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--bg));
+    }
+    /* 空白頁：分類按鈕＋展開的建議清單 */
+    .chip.on { background: var(--bg-active); color: var(--text); border-color: var(--border-strong); }
+    .suggest { width: 100%; max-width: 780px; margin: 14px auto 0; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elev); box-shadow: var(--shadow-sm); padding: 6px; animation: rise .25s ease-out; }
+    .main:not(.empty) .suggest { display: none; }
+    .suggest-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 6px 12px; font-size: 13px; color: var(--text-3); }
+    .suggest-head svg { width: 15px; height: 15px; }
+    .suggest-head .icon-btn { margin-left: auto; width: 30px; height: 30px; }
+    .suggest-head .icon-btn svg { width: 16px; height: 16px; }
+    .suggest-item { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px; font-size: 15px; color: var(--text); }
+    .suggest-item + .suggest-item { border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; }
+    .suggest-item:hover { background: var(--bg-hover); border-radius: 12px; }
+    /* 側邊欄底部：升級方案（參考 ChatGPT）、用量、帳號 */
+    .upgrade-row { height: auto; padding: 8px 10px; margin-bottom: 6px; align-items: center; }
+    .upgrade-row .label { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+    .ur-title { font-size: 14px; font-weight: 500; }
+    .ur-desc { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upgrade-row svg { width: 18px; height: 18px; }
+    .app.collapsed .upgrade-row { width: 44px; height: 38px; justify-content: center; padding: 0; margin: 0 auto 6px; }
+    .usage-card { border: 0; background: var(--soft); }
+    .brand { font-size: 17px; }
+
     .search-step { margin-bottom: 12px; }
     .search-step summary, .search-live {
       display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; user-select: none;
@@ -882,16 +949,19 @@
       #menuBtn, #topNewChatBtn { display: inline-grid; }
       /* 手機頂部：按鈕統一成無框圖示，匯出收進「⋯」選單，不要擠成一排圓圈 */
       #exportBtn { display: none !important; }
-      #upgradeBtn .label { display: none; }
-      #upgradeBtn { width: 36px; height: 36px; padding: 0; border-color: transparent; justify-content: center; border-radius: 10px; }
-      #upgradeBtn svg { width: 18px; height: 18px; }
-      .topbar { gap: 2px; }
-      .topbar .conv-title { display: none; }
+      .topbar { gap: 2px; padding: 0 8px; }
+      .topbar .conv-title { flex: 1; min-width: 0; max-width: none; font-size: 15px; text-align: left; }
+      .topbar .spacer { display: none; }
+      .main.empty .topbar .spacer { display: block; }
+      .suggest { margin-top: 12px; }
       .plans { grid-template-columns: 1fr; }
       .set-layout { flex-direction: column; gap: 10px; }
       .set-tabs { flex-direction: row; width: auto; overflow-x: auto; }
       .set-tab { flex-shrink: 0; }
-      .hero h1 { font-size: 24px; gap: 10px; }
+      .hero h1 { font-size: 26px; gap: 10px; }
+      .hero-sub { font-size: 15px; margin-top: 6px; }
+      .main.empty .composer textarea { min-height: 28px; }
+      .content, .bubble { font-size: 15.5px; }
       .hero .logo { width: 32px; height: 32px; }
       .messages { padding: 8px 16px 28px; }
       .dock { padding: 0 10px 10px; }
@@ -926,6 +996,9 @@
       </nav>
       <div class="history" id="history"></div>
       <div class="sb-foot">
+        <button class="nav-item upgrade-row" id="upgradeBtn" data-icon="spark" title="升級方案">
+          <span class="label"><span class="ur-title">升級方案</span><span class="ur-desc">更多額度與更快的回覆</span></span>
+        </button>
         <button class="usage-card" id="usageCard" title="查看方案與用量">
           <div class="u-row"><span>5 小時</span><div class="bar" id="usageBarWin"><span></span></div><span class="pct" id="usagePctWin"></span></div>
           <div class="u-row"><span>本月</span><div class="bar" id="usageBar"><span></span></div><span class="pct" id="usagePct"></span></div>
@@ -943,10 +1016,8 @@
     <main class="main empty" id="main">
       <header class="topbar">
         <button class="icon-btn" id="menuBtn" data-icon="menu" aria-label="開啟選單" title="開啟選單"></button>
-        <button class="model-name" id="modelNameBtn" aria-haspopup="menu" aria-expanded="false" title="關於 NEXUX-1">NEXUX-1<span data-icon="chevron"></span></button>
         <button class="conv-title" id="convTitle" title="重新命名"></button>
         <div class="spacer"></div>
-        <button class="pill-btn" id="upgradeBtn" data-icon="spark" title="查看方案"><span class="label">升級方案</span></button>
         <button class="pill-btn" id="exportBtn" data-icon="download" title="匯出成 Markdown"><span class="label">匯出</span></button>
         <button class="icon-btn" id="browserBtn" data-icon="globe" aria-label="開啟瀏覽器面板" title="瀏覽器" aria-pressed="false"></button>
         <button class="icon-btn" id="convMoreBtn" data-icon="dots" aria-label="對話選項" title="對話選項" aria-haspopup="menu" aria-expanded="false"></button>
@@ -959,7 +1030,7 @@
 
       <div class="dock" id="dock">
         <button class="scroll-down" id="scrollDownBtn" data-icon="arrowDown" aria-label="捲動到最新訊息" title="捲動到最新訊息"></button>
-        <div class="hero"><h1><span class="logo" data-logo></span><span id="greeting"></span></h1></div>
+        <div class="hero"><h1><span class="logo" data-logo></span><span id="greeting"></span></h1><p class="hero-sub">今天想聊些什麼？</p></div>
         <div class="limit-banner" id="limitBanner" role="status" hidden>
           <span class="lb-text" id="limitText"></span>
           <div class="bar" id="limitBar"><span></span></div>
@@ -975,6 +1046,8 @@
             <button type="button" class="tool-btn icon-only" id="attachBtn" data-icon="plus" aria-label="上傳檔案" title="上傳檔案（文字檔）"></button>
             <input type="file" id="fileInput" multiple hidden>
             <div class="spacer"></div>
+            <!-- 模型選單放在輸入框裡（參考 Claude） -->
+            <button type="button" class="model-chip" id="modelNameBtn" aria-haspopup="menu" aria-expanded="false" title="關於 NEXUX-1">NEXUX-1<span data-icon="chevron"></span></button>
             <!-- 錄音中：參考 ChatGPT／Gemini／Claude 的語音輸入，顯示即時音量波形和時間，按 ✕ 取消、✓ 完成 -->
             <div class="rec-bar" id="recBar" hidden>
               <span class="rec-dot"></span>
@@ -988,6 +1061,7 @@
           </div>
         </form>
         <div class="chips" id="chips"></div>
+        <div class="suggest" id="suggest" hidden></div>
         <p class="disclaimer">NEXUX 是 AI 可能會出錯，重要資訊請再次查證。</p>
       </div>
     </main>
@@ -1170,12 +1244,13 @@
     var BASE_MONTHLY = 500000, BASE_WINDOW = 50000, WINDOW_MS = 5 * 3600e3, REFUND_DAYS = 7;
     var CONTEXT_TOKENS = 4096;      // NEXUX-1 一次最多讀進的 token 數，超過的舊對話不會送進模型
     var SOURCE_TOKENS = 150;        // 每個搜尋來源交給模型的摘要片段，大約的 token 數
+    // 空白頁的分類：點分類展開建議清單，點建議直接送出（參考 Claude 的分類建議）
     var CHIPS = [
-      { icon: 'chat',      label: '認識 NEXUX-1', prompt: '你是誰？' },
-      { icon: 'globe',     label: '最新消息',     prompt: '最近有什麼科技新聞？' },
-      { icon: 'doc',       label: '寫一封信',     prompt: '幫我寫一封請假信' },
-      { icon: 'book',      label: '解釋概念',     prompt: '用簡單的方式解釋什麼是 AI' },
-      { icon: 'translate', label: '翻譯',         prompt: '把「歡迎使用 NEXUX」翻譯成英文' }
+      { icon: 'chat',      label: '認識 NEXUX-1', items: ['你是誰？', '你可以幫我做哪些事？', 'NEXUX 有哪些方案？'] },
+      { icon: 'globe',     label: '最新消息',     items: ['最近有什麼科技新聞？', '今天台灣有什麼重要新聞？', '最近 AI 有什麼新發展？'] },
+      { icon: 'doc',       label: '寫作',         items: ['幫我寫一封請假信', '幫我寫一段產品介紹', '幫我把一段話改得更正式'] },
+      { icon: 'book',      label: '學習',         items: ['用簡單的方式解釋什麼是 AI', '幫我整理讀書重點的方法', '出 5 題練習題考我'] },
+      { icon: 'translate', label: '翻譯',         items: ['把「歡迎使用 NEXUX」翻譯成英文', '把「Thank you for your help」翻成中文'] }
     ];
 
     /* ================= 圖示 ================= */
@@ -2040,7 +2115,7 @@
         { label: MODEL_NAME, desc: 'NEXUX AI 團隊開發的第一代模型', checked: true },
         'sep',
         { label: '關於 NEXUX-1', icon: 'info', onClick: function () { openSettings('about'); } }
-      ]);
+      ], { up: true });
     });
     $('upgradeBtn').addEventListener('click', openPlans);
     $('usageCard').addEventListener('click', function () { openSettings('plan'); });
@@ -3638,9 +3713,29 @@
     $('chips').innerHTML = CHIPS.map(function (s, i) {
       return '<button type="button" class="chip" data-i="' + i + '">' + icon(s.icon) + s.label + '</button>';
     }).join('');
+    function showSuggest(i) {
+      var box = $('suggest');
+      var same = box.dataset.i === String(i) && !box.hidden;
+      $('chips').querySelectorAll('.chip').forEach(function (b) { b.classList.toggle('on', !same && b.dataset.i === String(i)); });
+      if (same || i == null) { box.hidden = true; box.dataset.i = ''; return; }
+      var cat = CHIPS[i];
+      box.dataset.i = String(i);
+      box.innerHTML = '<div class="suggest-head">' + icon(cat.icon) + esc(cat.label) +
+        '<button type="button" class="icon-btn" data-close aria-label="關閉建議" title="關閉">' + icon('x') + '</button></div>' +
+        cat.items.map(function (t, j) { return '<button type="button" class="suggest-item" data-j="' + j + '">' + esc(t) + '</button>'; }).join('');
+      box.hidden = false;
+    }
     $('chips').addEventListener('click', function (e) {
       var b = e.target.closest('.chip');
-      if (b) send(CHIPS[+b.dataset.i].prompt);
+      if (b) showSuggest(+b.dataset.i);
+    });
+    $('suggest').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { showSuggest(null); return; }
+      var it = e.target.closest('.suggest-item');
+      if (!it) return;
+      var t = CHIPS[+$('suggest').dataset.i].items[+it.dataset.j];
+      showSuggest(null);
+      send(t);
     });
 
     /* ================= 搜尋 ================= */
