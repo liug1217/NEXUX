@@ -258,6 +258,22 @@
     @keyframes pet-heart { from { opacity: 1; transform: translate(-50%, 0) scale(.7); } to { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -34px) scale(1.15); } }
     @keyframes pet-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -16px); } }
     @keyframes pet-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+    /* 移動：可以拖著走、放開會落地、會自己走回原位，平常偶爾會散步 */
+    .pet { touch-action: none; will-change: transform; }
+    .pet.held { cursor: grabbing; z-index: 50; }
+    .pet.held .sprite { transform-origin: 50% 8%; animation: pet-dangle .9s ease-in-out infinite; }
+    .pet.held svg > ellipse, .pet.fall svg > ellipse { opacity: 0; transition: opacity .15s; }
+    .pet.fall .sprite { animation: none; transform: scale(.95, 1.06); }
+    .pet.land .sprite { animation: pet-land .42s ease-out; }
+    .pet.walk .sprite { animation: pet-walk .38s ease-in-out infinite; }
+    .pet.look .sprite { animation: pet-look 1.6s ease-in-out infinite; }
+    @keyframes pet-dangle { 0%, 100% { transform: rotate(-9deg) translateY(2px); } 50% { transform: rotate(9deg) translateY(2px); } }
+    @keyframes pet-land { 0% { transform: scale(1.18, .78); } 45% { transform: scale(.92, 1.1) translateY(-3px); } 100% { transform: scale(1, 1); } }
+    @keyframes pet-walk {
+      0%, 100% { transform: translateY(0) rotate(calc(var(--lean, 0) * 1deg)); }
+      50% { transform: translateY(-3.5px) rotate(calc(var(--lean, 0) * -1deg)) scale(1.02, .98); }
+    }
+    @keyframes pet-look { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
     @media (prefers-reduced-motion: reduce) { .pet .sprite, .pet .eyes, .pet .sparkle { animation: none !important; } }
     .pet-modal { width: min(400px, calc(100vw - 32px)); }
     .pet-card { text-align: center; }
@@ -4840,7 +4856,7 @@
         return;
       }
       var p = petInfo();
-      petEl.className = 'pet' + (p.shiny ? ' shiny' : '') + (pet.sleeping ? ' sleep' : '');
+      petEl.className = 'pet' + (p.shiny ? ' shiny' : '') + (pet.sleeping ? ' sleep' : '') + (pet.motion ? ' ' + pet.motion : '');
       petEl.innerHTML = petSVG(p) + (pet.sleeping ? '<span class="pet-z">z</span><span class="pet-z z2">z</span>' : '');
       petEl.setAttribute('role', 'button'); petEl.tabIndex = 0;
       petEl.setAttribute('aria-label', p.name + '（' + p.species.name + '）：點一下摸摸它，按兩下看資料');
@@ -4897,6 +4913,7 @@
         var p = petInfo();
         petSay('你好！我是' + p.name + '，一隻' + (p.shiny ? '閃亮的' : '') + p.rarity.name + '的' + p.species.name + '。', true);
         petWake();
+        if (typeof petScheduleWander === 'function') petScheduleWander();
       }, 1400);
     }
     function petPet() {
@@ -4934,7 +4951,141 @@
       state.settings.pet = m; save(); syncSettings(); renderPet();
       if (m !== 'off') petWake();
     }
-    petEl.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); petPet(); });
+    /* ---------- 移動：拖著走、放開落地、自己走回原位、偶爾散步 ----------
+     * 位置用 transform 位移（相對於輸入框右上角的「家」），家永遠是 (0, 0)。 */
+    var REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+    pet.x = 0; pet.y = 0; pet.motion = ''; pet.job = 0;
+    function petMotion(m) {
+      pet.motion = m || '';
+      petEl.classList.remove('held', 'fall', 'land', 'walk', 'look');
+      if (pet.motion) petEl.classList.add(pet.motion);
+    }
+    function petPlace(x, y) { pet.x = x; pet.y = y; petEl.style.transform = (x || y) ? 'translate(' + x + 'px,' + y + 'px)' : ''; }
+    function petStop() {
+      pet.job++;   // 讓進行中的移動停下來
+      if (pet.anim) { try { pet.anim.cancel(); } catch (e) {} pet.anim = null; }
+      clearTimeout(pet.backT); clearTimeout(pet.wanderT);
+    }
+    // 從目前位置移到 (x, y)；回傳 Promise，被打斷時 resolve(false)
+    function petMoveTo(x, y, ms, easing, motion) {
+      var job = pet.job, from = 'translate(' + pet.x + 'px,' + pet.y + 'px)', to = 'translate(' + x + 'px,' + y + 'px)';
+      if (motion) petMotion(motion);
+      if (REDUCED.matches || !petEl.animate) { petPlace(x, y); return Promise.resolve(true); }
+      var a = petEl.animate([{ transform: from }, { transform: to }], { duration: ms, easing: easing || 'linear', fill: 'forwards' });
+      pet.anim = a;
+      return a.finished.then(function () {
+        if (job !== pet.job) return false;
+        petPlace(x, y); a.cancel(); pet.anim = null;
+        return true;
+      }, function () { return false; });
+    }
+    function petWalkTo(x) {
+      var d = Math.abs(x - pet.x);
+      if (d < 2) return Promise.resolve(true);
+      petEl.style.setProperty('--lean', x < pet.x ? -5 : 5);
+      return petMoveTo(x, pet.y, Math.min(4200, Math.max(450, d / 70 * 1000)), 'linear', 'walk');
+    }
+    function petWait(ms) {
+      var job = pet.job;
+      return new Promise(function (r) { pet.backT = setTimeout(function () { r(job === pet.job); }, ms); });
+    }
+    // 回家：在半空中就先掉下來（落地壓扁一下），再一步一步走回原位
+    function petGoHome(delay) {
+      petStop();
+      var job = pet.job;
+      var go = function (ok) {
+        if (!ok || job !== pet.job) return;
+        var p = Promise.resolve(true);
+        if (Math.abs(pet.y) > 1) {
+          p = petMoveTo(pet.x, 0, Math.min(700, 220 + Math.abs(pet.y) * 1.6), 'cubic-bezier(.45,0,.9,.6)', 'fall').then(function (ok2) {
+            if (!ok2) return false;
+            petMotion('land');
+            return petWait(420);
+          });
+        }
+        p.then(function (ok3) {
+          if (!ok3 || job !== pet.job) return;
+          if (Math.abs(pet.x) > 1 && Math.abs(pet.x) > 40 && Math.random() < .5) petSay(pick(['我回來了～', '走回去囉', '嘿咻嘿咻']));
+          return petWalkTo(0);
+        }).then(function (ok4) {
+          if (ok4 === false || job !== pet.job) return;
+          petMotion(''); petPlace(0, 0);
+          petScheduleWander();
+        });
+      };
+      if (delay) petWait(delay).then(go); else go(true);
+    }
+    // 偶爾散步：醒著、沒被拖、沒有在動的時候，沿著輸入框上緣走一段再走回來
+    function petScheduleWander() {
+      clearTimeout(pet.wanderT);
+      if (REDUCED.matches) return;
+      pet.wanderT = setTimeout(petWander, 25000 + Math.random() * 35000);
+    }
+    function petWander() {
+      if (petEl.hidden || !state.pet || !state.pet.hatched || pet.sleeping || pet.motion || pet.x || pet.y || document.hidden) { petScheduleWander(); return; }
+      var room = (petEl.parentElement ? petEl.parentElement.offsetWidth : 300) - 110;
+      if (room < 60) { petScheduleWander(); return; }
+      petStop();
+      var job = pet.job, target = -Math.round(40 + Math.random() * (room - 40));
+      petWalkTo(target).then(function (ok) {
+        if (!ok) return false;
+        petMotion('look');
+        if (Math.random() < .35) petMaybe(['這邊看看～', '散散步', '今天天氣不錯吧？', '嗯？這是什麼'], .8);
+        return petWait(2500 + Math.random() * 3000);
+      }).then(function (ok) {
+        if (!ok || job !== pet.job) return;
+        petGoHome(0);
+      });
+    }
+    // 拖曳（滑鼠和手指都可以）；移動超過 5px 才算拖，沒超過就當作點一下
+    var drag = null;
+    petEl.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || !state.pet || !state.pet.hatched) return;
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pet.x, oy: pet.y, moved: false };
+    });
+    petEl.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.moved) {
+        if (Math.abs(dx) + Math.abs(dy) < 6) return;
+        drag.moved = true;
+        try { petEl.setPointerCapture(e.pointerId); } catch (err) {}
+        // 可能正在走路：先記下畫面上的實際位置，停下動畫後接著從那裡拖
+        var seen = petEl.getBoundingClientRect();
+        petStop();
+        var r = petEl.getBoundingClientRect();
+        petPlace(Math.round(pet.x + seen.left - r.left), Math.round(pet.y + seen.top - r.top));
+        drag.home = { left: seen.left - pet.x, top: seen.top - pet.y, w: r.width, h: r.height };
+        drag.ox = pet.x; drag.oy = pet.y;
+        var wasAsleep = pet.sleeping;
+        petWake(); petMotion('held');
+        if (wasAsleep) petSay('哇！我睡得正好…', true);
+        else if (Math.random() < .5) petSay(pick(['哇～飛起來了！', '要帶我去哪？', '放我下來啦', '咻～']), true);
+      }
+      var h = drag.home, x = drag.ox + dx, y = drag.oy + dy;
+      x = Math.max(-h.left + 4, Math.min(innerWidth - h.left - h.w - 4, x));
+      y = Math.max(-h.top + 4, Math.min(innerHeight - h.top - h.h - 4, y));
+      petPlace(Math.round(x), Math.round(y));
+    });
+    function endDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var moved = drag.moved;
+      drag = null;
+      if (!moved) return;
+      pet.justDragged = Date.now();
+      petMotion('land');
+      petEl.style.transform = 'translate(' + pet.x + 'px,' + pet.y + 'px)';
+      // 被放下後先站一下、左右看看，再走回家
+      setTimeout(function () { if (pet.motion === 'land') petMotion('look'); }, 420);
+      petGoHome(1800);
+    }
+    petEl.addEventListener('pointerup', endDrag);
+    petEl.addEventListener('pointercancel', endDrag);
+    petEl.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (pet.justDragged && Date.now() - pet.justDragged < 400) return;   // 剛拖完放開，不算點一下
+      petPet();
+    });
     petEl.addEventListener('dblclick', function (e) { e.preventDefault(); openPetCard(); });
     petEl.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.shiftKey) openPetCard(); else petPet(); }
@@ -4970,7 +5121,7 @@
     }
     function initPet() {
       renderPet();
-      if (state.pet && state.pet.hatched) petWake();
+      if (state.pet && state.pet.hatched) { petWake(); petScheduleWander(); }
       else if (petMode() !== 'off') setTimeout(function () { if (!state.pet.hatched && !petEl.hidden) petEl.title = '點一下孵化你的小寵物'; }, 0);
     }
 
