@@ -261,7 +261,7 @@
     .pet-card .meta { margin-top: 12px; font-size: 12px; color: var(--text-3); }
     .pet-card .row { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
     @media (max-width: 768px) { .pet { right: 18px; top: -38px; width: 40px; height: 40px; } .pet-bubble { max-width: 180px; } }
-    .composer:focus-within { border-color: var(--border-strong); }
+    .composer:focus-within:not(:has(.pet:focus)) { border-color: var(--border-strong); }
     .composer.drag { border-style: dashed; border-color: var(--border-strong); background: var(--soft); }
     .attachments { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 8px; }
     .attachments:empty { display: none; }
@@ -674,7 +674,8 @@
     }
     /* 開著瀏覽器時聊天區變窄：上方按鈕只留圖示 */
     .app.bp-on .topbar .pill-btn .label { display: none; }
-    .app.bp-on .topbar .pill-btn { padding: 0 9px; }
+    .app.bp-on .topbar .pill-btn { width: 36px; height: 36px; padding: 0; justify-content: center; border-color: transparent; border-radius: 10px; }
+    .app.bp-on .topbar .pill-btn svg { width: 18px; height: 18px; }
     .bp-resizer { width: 6px; margin: 0 -3px; flex-shrink: 0; cursor: col-resize; position: relative; z-index: 6; }
     .bp-resizer:hover, .bp-resizer.drag { background: var(--border-strong); }
     .bp-head { height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border); }
@@ -879,8 +880,12 @@
       .scrim { position: fixed; inset: 0; z-index: 35; background: var(--backdrop); }
       .app.sb-open .scrim { display: block; }
       #menuBtn, #topNewChatBtn { display: inline-grid; }
-      #exportBtn .label, #upgradeBtn .label { display: none; }
-      #exportBtn, #upgradeBtn { padding: 0 10px; }
+      /* 手機頂部：按鈕統一成無框圖示，匯出收進「⋯」選單，不要擠成一排圓圈 */
+      #exportBtn { display: none !important; }
+      #upgradeBtn .label { display: none; }
+      #upgradeBtn { width: 36px; height: 36px; padding: 0; border-color: transparent; justify-content: center; border-radius: 10px; }
+      #upgradeBtn svg { width: 18px; height: 18px; }
+      .topbar { gap: 2px; }
       .topbar .conv-title { display: none; }
       .plans { grid-template-columns: 1fr; }
       .set-layout { flex-direction: column; gap: 10px; }
@@ -1728,11 +1733,11 @@
         '',
         '> 目前是 **示範模式**：NEXUX-1 還在訓練中，這是預先寫好的回覆，用來展示介面。',
         '',
-        '3.0 版介面重點：',
+        '目前介面重點：',
         '',
         '1. **只有 NEXUX-1**：第一代只有一個模型',
         '2. **網路搜尋**：需要最新資訊時自動上網搜尋，回答附上來源',
-        '3. **額度透明**：左下角直接顯示本月剩餘額度',
+        '3. **額度透明**：左下角顯示 5 小時和本月已使用的百分比',
         '4. **方案**：Plus／Pro／Max，首次購買 7 天內可退費',
         '',
         '試試看問我「你是誰？」或「最近有什麼科技新聞？」'
@@ -1753,7 +1758,9 @@
           : r.handoff === 'taken' ? '需要親自操作的部分由你完成了。我開啟的頁面是：'
           : r.cloud ? '我在 NEXUX 的雲端瀏覽器開啟了這個頁面：' : '我在你 Chrome 的「NEXUX-1」視窗開啟了這個頁面：';
         var excerpt = (f.text || '').slice(0, 300).replace(/\n+/g, '\n>\n> ');
-        return head + '\n\n**[' + (f.title || hostOf(f.url) || '網頁').replace(/[\[\]]/g, '') + '](' + f.url + ')**' +
+        // 網址裡的括號和空白要先編碼，不然 Markdown 連結會斷掉
+        var link = String(f.url || '').replace(/[()\s]/g, function (ch) { return encodeURIComponent(ch); });
+        return head + '\n\n**[' + (f.title || hostOf(f.url) || '網頁').replace(/[\[\]]/g, '') + '](' + link + ')**' +
           (excerpt ? '\n\n頁面開頭節錄：\n\n> ' + excerpt + (f.text && f.text.length > 300 ? '…' : '') : '') + rule;
       }
       if (r.handoff === 'skipped') {
@@ -2146,7 +2153,10 @@
           '<div class="typing" aria-label="NEXUX-1 正在回覆"><span></span><span></span><span></span></div>';
         return;
       }
-      target.innerHTML = md(m.content, { sources: m.search && m.search.sources });
+      // 瀏覽器實際開過的頁面也算可信來源，連結要保留（仍會檢查封鎖清單）
+      var srcs = ((m.search && m.search.sources) || []).slice();
+      if (m.browse && m.browse.found && m.browse.found.url) srcs.push({ url: String(m.browse.found.url).replace(/[()\s]/g, function (ch) { return encodeURIComponent(ch); }) });
+      target.innerHTML = md(m.content, { sources: srcs });
       if (live) {
         // 把游標放進最後一段文字的結尾
         var last = target.lastElementChild;
@@ -2238,6 +2248,7 @@
     function send(text) {
       text = (text || '').trim();
       if (streaming || (!text && !pendingFiles.length)) return;
+      if (filesReading()) { toast('檔案還在讀取，請稍等一下'); return; }
       if (!checkQuota()) return;
       var c = currentConv();
       if (!c) {
@@ -2839,14 +2850,15 @@
 
     // 示範流程：搜尋 → 略過可疑網站 → 開啟可信結果 → 閱讀（或遇到登入就交給使用者）
     // 從「幫我打開網站查颱風消息」取出要搜尋的「颱風消息」
-    function browseQuery(task) {
+    function browseQuery(task, raw) {
       var q = makeQuery(task)
         .replace(/^(請|麻煩)?(你)?(幫我|替我)?/, '')
         .replace(/^(用瀏覽器|打開|開啟|前往|進入|點開|上|到|去)+/, '')
         .replace(/^.{0,8}?(網站|網頁|官網|頁面)(上|裡)?/, '')
         .replace(/^(查詢|查|找|搜尋|看看|看|訂|預約|購買|買|報名|填寫|填)+/, '')
         .trim();
-      return q.slice(0, 24) || '示範';
+      // raw：真的瀏覽器用，沒有要查的東西就回傳空字串（直接開首頁），不要拿「示範」去搜尋
+      return q.slice(0, 24) || (raw ? '' : '示範');
     }
     async function runBrowse(c, msg, task, s) {
       // 有裝瀏覽器助手：用你自己的 Chrome；沒裝：用 NEXUX 的雲端瀏覽器；兩個都沒有：示範模式
@@ -2962,11 +2974,12 @@
      * 回答裡會標明，NEXUX-1 學會之後換成它自己判斷。
      */
     var KNOWN_SITES = [
-      { rx: /維基百科|維基|wikipedia|wiki/i, label: '維基百科', url: function (q) { return 'https://zh.wikipedia.org/w/index.php?search=' + encodeURIComponent(q); } },
-      { rx: /youtube|YouTube|油管/i, label: 'YouTube', url: function (q) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q); } },
-      { rx: /pchome/i, label: 'PChome 24h', url: function (q) { return 'https://24h.pchome.com.tw/search/?q=' + encodeURIComponent(q); } },
-      { rx: /momo/i, label: 'momo 購物網', url: function (q) { return 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=' + encodeURIComponent(q); } },
-      { rx: /蝦皮|shopee/i, label: '蝦皮購物', url: function (q) { return 'https://shopee.tw/search?keyword=' + encodeURIComponent(q); } },
+      // 沒有要查的東西（例如「打開維基百科」）就開首頁
+      { rx: /維基百科|維基|wikipedia|wiki/i, label: '維基百科', url: function (q) { return q ? 'https://zh.wikipedia.org/w/index.php?search=' + encodeURIComponent(q) : 'https://zh.wikipedia.org/'; } },
+      { rx: /youtube|YouTube|油管/i, label: 'YouTube', url: function (q) { return q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/'; } },
+      { rx: /pchome/i, label: 'PChome 24h', url: function (q) { return q ? 'https://24h.pchome.com.tw/search/?q=' + encodeURIComponent(q) : 'https://24h.pchome.com.tw/'; } },
+      { rx: /momo/i, label: 'momo 購物網', url: function (q) { return q ? 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=' + encodeURIComponent(q) : 'https://www.momoshop.com.tw/'; } },
+      { rx: /蝦皮|shopee/i, label: '蝦皮購物', url: function (q) { return q ? 'https://shopee.tw/search?keyword=' + encodeURIComponent(q) : 'https://shopee.tw/'; } },
       { rx: /高鐵/, label: '台灣高鐵', url: function () { return 'https://www.thsrc.com.tw/'; } },
       { rx: /台鐵|臺鐵/, label: '台鐵', url: function () { return 'https://www.railway.gov.tw/'; } }
     ];
@@ -2979,11 +2992,14 @@
       for (var i = 0; i < KNOWN_SITES.length; i++) {
         var k = KNOWN_SITES[i];
         if (k.rx.test(task)) {
-          var qq = q.replace(k.rx, '').replace(/^(的|上|裡|查詢|查|找|搜尋|看看|看)+/, '').trim() || q;
+          var qq = q.replace(k.rx, '').replace(/^(的|上|裡|查詢|查|找|搜尋|看看|看)+/, '').replace(/^(網站|網頁|官網|頁面)$/, '').trim();
           var u = k.url(qq);
           return { url: u, host: hostOf(u), label: k.label, isSearch: false };
         }
       }
+      if (!q) return cloudMode
+        ? { url: 'https://html.duckduckgo.com/html/', host: 'html.duckduckgo.com', label: 'DuckDuckGo', isSearch: false }
+        : { url: 'https://www.google.com/?hl=zh-TW', host: 'www.google.com', label: 'Google', isSearch: false };
       if (cloudMode) return { url: 'https://html.duckduckgo.com/html/?kl=tw-tzh&q=' + encodeURIComponent(q), host: 'html.duckduckgo.com', label: 'DuckDuckGo 搜尋', isSearch: true, q: q };
       return { url: 'https://www.google.com/search?hl=zh-TW&q=' + encodeURIComponent(q), host: 'www.google.com', label: 'Google 搜尋', isSearch: true, q: q };
     }
@@ -2992,7 +3008,7 @@
     async function runBrowseReal(c, msg, task, s, kind) {
       var isCloud = kind === 'cloud';
       var drv = isCloud ? cloudCall : extCall;
-      var q = browseQuery(task);
+      var q = browseQuery(task, true);
       var sensitive = /(登入|付款|購買|下單|結帳|訂|預約|報名|填寫|送出|買)/.test(task);
       cloudMode = isCloud;
       var target = realTarget(task, q);
@@ -3361,9 +3377,10 @@
         sendBtn.title = '停止生成（Esc）';
       } else {
         sendBtn.innerHTML = icon('arrowUp');
-        sendBtn.disabled = !input.value.trim() && !pendingFiles.length;
-        sendBtn.setAttribute('aria-label', '傳送');
-        sendBtn.title = state.settings.enterToSend ? '傳送（Enter）' : '傳送（Ctrl+Enter）';
+        var reading = filesReading();
+        sendBtn.disabled = reading || (!input.value.trim() && !pendingFiles.length);
+        sendBtn.setAttribute('aria-label', reading ? '檔案讀取中' : '傳送');
+        sendBtn.title = reading ? '檔案讀取中…' : state.settings.enterToSend ? '傳送（Enter）' : '傳送（Ctrl+Enter）';
       }
     }
     input.addEventListener('input', function () { autosizeEl(input, 240); updateSendBtn(); });
@@ -3567,6 +3584,7 @@
     // 第一代 NEXUX-1 只看得懂文字，所以只收文字檔；檔案內容會直接附在這則訊息裡交給模型。
     var MAX_FILES = 5, MAX_FILE_BYTES = 100 * 1024;
     var TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|xml|html?|css|js|ts|py|java|c|cpp|h|cs|go|rs|rb|php|sql|ya?ml|log|ini)$/i;
+    function filesReading() { return pendingFiles.some(function (f) { return f.reading; }); }
     function isTextFile(f) { return /^text\//.test(f.type) || /json|xml|javascript/.test(f.type) || TEXT_EXT.test(f.name); }
     function fmtSize(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
     function renderAttachments() {
@@ -3583,10 +3601,11 @@
         if (pendingFiles.length >= MAX_FILES) { skipped.push(f.name + '（一次最多 ' + MAX_FILES + ' 個檔案）'); return; }
         if (!isTextFile(f)) { skipped.push(f.name + '（NEXUX-1 目前只能讀文字檔）'); return; }
         if (f.size > MAX_FILE_BYTES) { skipped.push(f.name + '（超過 100 KB）'); return; }
-        var entry = { name: f.name, size: f.size, text: '' };
+        // reading：還沒讀完前不能送出，不然檔案內容會是空的
+        var entry = { name: f.name, size: f.size, text: '', reading: true };
         pendingFiles.push(entry);
         var reader = new FileReader();
-        reader.onload = function () { entry.text = String(reader.result || ''); };
+        reader.onload = function () { entry.text = String(reader.result || ''); delete entry.reading; updateSendBtn(); };
         reader.onerror = function () {
           pendingFiles = pendingFiles.filter(function (x) { return x !== entry; });
           renderAttachments(); toast('無法讀取 ' + f.name);
