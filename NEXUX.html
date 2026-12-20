@@ -206,6 +206,61 @@
       transition: border-color .15s, box-shadow .15s;
     }
     .main.empty .composer { box-shadow: var(--shadow); }
+    .composer { position: relative; }
+
+    /* ---------- 小寵物：坐在輸入框上緣，偶爾說話，點它可以摸摸 ---------- */
+    .pet { position: absolute; right: 30px; top: -45px; width: 48px; height: 48px; z-index: 2; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .pet:focus-visible { outline: 2px solid var(--border-strong); outline-offset: 2px; border-radius: 12px; }
+    .pet svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .pet .sprite { transform-origin: 50% 100%; animation: pet-bob 2.6s ease-in-out infinite; }
+    .pet .eyes { transform-box: fill-box; transform-origin: center; animation: pet-blink 4.6s infinite; }
+    .pet .eyes-closed { display: none; }
+    .pet.sleep .eyes { display: none; }
+    .pet.sleep .eyes-closed { display: inline; }
+    .pet.sleep .sprite { animation: pet-breathe 3.4s ease-in-out infinite; }
+    .pet.hop .sprite { animation: pet-hop .55s ease-out; }
+    .pet.shiny svg { filter: drop-shadow(0 0 3px rgba(255, 210, 120, .75)); }
+    .pet .sparkle { animation: pet-twinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .pet .sparkle:nth-of-type(2) { animation-delay: .9s; }
+    .pet.egg .sprite { animation: pet-wobble 3.2s ease-in-out infinite; }
+    .pet.hatching .sprite { animation: pet-shake .18s linear 6, pet-pop .3s ease-in 1.08s forwards; }
+    .pet-bubble {
+      position: absolute; right: -6px; bottom: calc(100% + 6px); width: max-content; max-width: 220px; padding: 6px 11px;
+      border: 1px solid var(--border); border-radius: 14px 14px 4px 14px; background: var(--bg-elev); box-shadow: var(--shadow-sm);
+      font-size: 13px; line-height: 1.5; color: var(--text); pointer-events: none;
+      opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s;
+    }
+    .pet-bubble.show { opacity: 1; transform: none; }
+    .pet-heart { position: absolute; left: 50%; top: 4px; font-size: 13px; color: #e56b6f; pointer-events: none; animation: pet-heart 1.3s ease-out forwards; }
+    .pet-z { position: absolute; right: -2px; top: -4px; font-size: 11px; font-weight: 700; color: var(--text-3); pointer-events: none; animation: pet-z 2.4s ease-out infinite; }
+    .pet-z.z2 { animation-delay: 1.2s; }
+    @keyframes pet-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+    @keyframes pet-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
+    @keyframes pet-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+    @keyframes pet-hop { 0% { transform: translateY(0) scale(1, 1); } 25% { transform: translateY(0) scale(1.12, .86); } 55% { transform: translateY(-9px) scale(.94, 1.08); } 100% { transform: translateY(0) scale(1, 1); } }
+    @keyframes pet-wobble { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-9deg); } 88% { transform: rotate(8deg); } 92% { transform: rotate(-5deg); } 96% { transform: rotate(3deg); } }
+    @keyframes pet-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+    @keyframes pet-pop { to { transform: scale(1.35); opacity: 0; } }
+    @keyframes pet-heart { from { opacity: 1; transform: translate(-50%, 0) scale(.7); } to { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -34px) scale(1.15); } }
+    @keyframes pet-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -16px); } }
+    @keyframes pet-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .pet .sprite, .pet .eyes, .pet .sparkle { animation: none !important; } }
+    .pet-modal { width: min(400px, calc(100vw - 32px)); }
+    .pet-card { text-align: center; }
+    .pet-card .big { width: 112px; height: 112px; margin: 4px auto 6px; }
+    .pet-card .big svg { width: 100%; height: 100%; overflow: visible; }
+    .pet-card .name { font-size: 20px; font-weight: 600; margin: 0; }
+    .pet-card .sub { margin: 4px 0 2px; font-size: 13px; color: var(--text-2); }
+    .pet-card .stars { font-size: 14px; letter-spacing: 2px; color: #d9a23a; }
+    .pet-card .stars i { font-style: normal; color: var(--border-strong); }
+    .pet-stats { margin: 16px 0 4px; display: grid; gap: 8px; text-align: left; }
+    .pet-stat { display: grid; grid-template-columns: 44px 1fr 28px; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+    .pet-stat .bar { height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+    .pet-stat .bar span { display: block; height: 100%; border-radius: inherit; background: var(--text-2); }
+    .pet-stat b { font-weight: 600; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+    .pet-card .meta { margin-top: 12px; font-size: 12px; color: var(--text-3); }
+    .pet-card .row { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+    @media (max-width: 768px) { .pet { right: 18px; top: -38px; width: 40px; height: 40px; } .pet-bubble { max-width: 180px; } }
     .composer:focus-within { border-color: var(--border-strong); }
     .composer.drag { border-style: dashed; border-color: var(--border-strong); background: var(--soft); }
     .attachments { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 8px; }
@@ -907,6 +962,7 @@
           <button type="button" class="icon-btn" id="limitCloseBtn" data-icon="x" aria-label="關閉提醒" title="關閉"></button>
         </div>
         <form class="composer" id="composer">
+          <div class="pet" id="pet" hidden></div>
           <div class="attachments" id="attachments"></div>
           <textarea id="input" rows="1" placeholder="詢問 NEXUX AI" aria-label="訊息輸入框"></textarea>
           <div class="rec-text" id="recText" hidden aria-live="polite"></div>
@@ -1013,6 +1069,12 @@
           <button type="button" data-v="ask">先確認計畫</button><button type="button" data-v="auto">自動執行</button>
         </div>
       </div>
+      <div class="set-row">
+        <div><div class="set-label">小寵物</div><div class="set-desc">坐在輸入框上、偶爾說說話的小夥伴 · <a href="#" id="petOpenLink">查看我的寵物</a></div></div>
+        <div class="segmented" data-setting="pet">
+          <button type="button" data-v="on">顯示</button><button type="button" data-v="quiet">安靜</button><button type="button" data-v="off">隱藏</button>
+        </div>
+      </div>
       </div>
       <div class="set-panel" data-panel="plan" role="tabpanel" hidden>
         <div id="planPanel"></div>
@@ -1033,6 +1095,7 @@
           <li><div class="set-label">網路搜尋</div><div class="set-desc">需要最新資訊時，NEXUX-1 會自動上網搜尋，回答會附上來源。</div></li>
           <li><div class="set-label">語音輸入</div><div class="set-desc">按傳送按鈕旁的麥克風就能用說的，說話時文字會即時出現，並自動補上標點；按 ✓ 後文字放進輸入框，確認後再送出。目前暫時使用瀏覽器內建的語音辨識（例如 Chrome 會把聲音傳到 Google 辨識），NEXUX-1 學會聽之後會改成自己辨識。</div></li>
           <li><div class="set-label">瀏覽器</div><div class="set-desc">請 NEXUX-1 幫你操作網頁（例如「幫我打開網站查…」），它會在右側的瀏覽器裡開網頁、點擊、輸入。上方的地球按鈕可以打開或關閉瀏覽器。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能後，NEXUX-1 會在你 Chrome 裡一個獨立的「NEXUX-1」視窗操作真的網頁，不會碰你其他分頁；沒安裝時是示範模式。你可以隨時暫停、停止或接手；遇到登入、付款或送出表單，一律交給你親自操作，NEXUX-1 看不到你輸入的密碼。</div></li>
+          <li><div class="set-label">小寵物</div><div class="set-desc">每個人有一隻自己的小寵物，種類、稀有度和個性在孵化時就決定了，不能挑選。點它可以摸摸它；它偶爾會說話，目前說的是固定台詞，NEXUX-1 上線後會改成它真正看懂對話再說。設定裡可以讓它安靜或隱藏。</div></li>
           <li><div class="set-label">安全</div><div class="set-desc">回答裡的連結只會來自這次的搜尋結果，並排除已知的詐騙和盜版網站。</div></li>
           <li><div class="set-label">版本</div><div class="set-desc">NEXUX AI v0.3 · 示範模式（NEXUX-1 訓練中，尚未串接）</div></li>
         </ul>
@@ -1051,6 +1114,11 @@
     </div>
     <div class="plans" id="plansGrid"></div>
     <div class="plans-foot">價格與額度為規劃中的示範數字，正式內容以上線公告為準。付款支援信用卡、LINE Pay、超商代碼，並開立電子發票。</div>
+  </dialog>
+
+  <dialog class="modal pet-modal" id="petDialog" aria-labelledby="petTitle">
+    <div class="modal-head"><h2 id="petTitle">我的小寵物</h2><button class="icon-btn" data-close data-icon="x" aria-label="關閉"></button></div>
+    <div class="modal-body" id="petCard"></div>
   </dialog>
 
   <dialog class="modal" id="renameDialog" aria-labelledby="renameTitle">
@@ -1354,8 +1422,8 @@
       var base = {
         conversations: [], currentId: null, collapsed: false,
         tools: { web: false, browser: false },
-        settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0 },
-        browserOpen: false,
+        settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0, pet: 'on' },
+        browserOpen: false, pet: null,
         plan: 'plus', billing: 'monthly', purchasedAt: Date.now(), refunded: false,
         usage: { month: monthKey(), used: 0, rollover: 0, windowStart: 0, windowUsed: 0 }
       };
@@ -1387,6 +1455,7 @@
         billing: s.billing === 'annual' ? 'annual' : 'monthly',
         purchasedAt: s.purchasedAt || base.purchasedAt,
         refunded: !!s.refunded,
+        pet: s.pet && typeof s.pet === 'object' ? s.pet : null,
         usage: Object.assign({}, base.usage, s.usage)
       };
     }
@@ -2181,6 +2250,7 @@
       input.value = ''; autosizeEl(input, 240);
       renderAttachments();
       respond(c);
+      petEvent('send');
     }
 
     async function respond(c) {
@@ -2233,6 +2303,7 @@
       if (streaming === s) streaming = null;
       c.updatedAt = Date.now();
       save(); updateSendBtn(); renderHistory();
+      if (!s.stopped) petEvent('reply', { browse: !!msg.browse, quota: Math.round(100 * state.usage.used / Math.max(1, totalQuota())) });
       if (state.currentId === c.id) {
         var near = isNearBottom();
         renderMain();
@@ -3758,6 +3829,7 @@
         var key = seg.dataset.setting;
         state.settings[key] = key === 'enterToSend' ? b.dataset.v === 'true' : b.dataset.v;
         save(); applyTheme(); updateSendBtn();
+        if (key === 'pet') { renderPet(); if (b.dataset.v !== 'off') petWake(); }
       });
     });
     $('exportAllBtn').addEventListener('click', function () {
@@ -3795,6 +3867,298 @@
       if (mqMobile.matches && browserVisible()) setBrowser(false);
     });
 
+    /* ================= 小寵物 =================
+     * 參考 Claude Code 的 /buddy 做法，做成 NEXUX 自己的版本：
+     *   - 每個人一隻，種類、稀有度、個性在孵化時就由「寵物種子」決定，不能挑（同一個種子永遠孵出同一隻）
+     *   - 坐在輸入框上緣，點它就摸摸它（冒愛心、跳一下），偶爾說話，太久沒動會睡著
+     *   - 設定裡可以「顯示／安靜／隱藏」
+     * 種子目前存在這台裝置；有帳號登入後改成用帳號 ID 算，這樣每台裝置都是同一隻。
+     * 說的話目前是固定台詞（規則），NEXUX-1 上線後改成它看懂對話再說。
+     */
+    var PET_SPECIES = [
+      { id: 'mochi', name: '麻糬獸', color: '#f4efe4', line: '#cbbfa8', shape: 'blob', top: 16 },
+      { id: 'moss', name: '苔苔獸', color: '#a9cf9f', line: '#6f9a66', shape: 'blob', top: 16, spots: '#86b37d' },
+      { id: 'sprout', name: '芽芽獸', color: '#d9ebb8', line: '#98b56f', shape: 'blob', top: 9, sprout: true },
+      { id: 'pebble', name: '石石獸', color: '#c9c6bf', line: '#99958b', shape: 'pebble', top: 17 },
+      { id: 'cloud', name: '雲朵獸', color: '#fbfbfa', line: '#c4c4c0', shape: 'cloud', top: 13 },
+      { id: 'chestnut', name: '栗子獸', color: '#c48a5a', line: '#8f5e37', shape: 'chestnut', top: 10, belly: '#e5c19c' },
+      { id: 'peach', name: '桃桃獸', color: '#f6b8ae', line: '#d98a7f', shape: 'peach', top: 13 },
+      { id: 'spark', name: '火花獸', color: '#f6d66b', line: '#c9a536', shape: 'blob', top: 16, tail: true },
+      { id: 'ink', name: '墨墨獸', color: '#454545', line: '#6b6b6b', shape: 'drop', top: 9, dark: true },
+      { id: 'lantern', name: '燈籠獸', color: '#f3a66a', line: '#c8763b', shape: 'lantern', top: 11 }
+    ];
+    // 稀有度（機率）：越稀有，個性的最低值越高，也會戴配件
+    var PET_RARITY = [
+      { id: 'common', name: '普通', stars: 1, p: 60, floor: 5, acc: [] },
+      { id: 'uncommon', name: '少見', stars: 2, p: 25, floor: 15, acc: ['leaf', 'bow'] },
+      { id: 'rare', name: '稀有', stars: 3, p: 10, floor: 25, acc: ['scarf', 'beret'] },
+      { id: 'epic', name: '史詩', stars: 4, p: 4, floor: 35, acc: ['crown'] },
+      { id: 'legend', name: '傳說', stars: 5, p: 1, floor: 50, acc: ['halo'] }
+    ];
+    var PET_STATS = [
+      { id: 'curious', name: '好奇' }, { id: 'patient', name: '耐心' }, { id: 'energy', name: '活力' },
+      { id: 'wise', name: '智慧' }, { id: 'naughty', name: '調皮' }
+    ];
+    var PET_NAMES = ['小糰', '豆豆', '咕嚕', '米粒', '波波', '嘟嘟', '啾啾', '布丁', '團子', '花捲', '可可', '奶茶', '湯圓', '芝麻', '小滿', '阿福', '飯糰', '歐趴', '小栗', '乖乖'];
+    var PET_ACC_NAME = { leaf: '小葉子', bow: '蝴蝶結', scarf: '小圍巾', beret: '小貝雷帽', crown: '皇冠', halo: '光環' };
+
+    // FNV-1a 雜湊 + mulberry32：同一個種子永遠算出同一隻
+    function petHash(s) {
+      var h = 0x811c9dc5;
+      for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+      return h >>> 0;
+    }
+    function petRng(seed) {
+      var a = seed >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        var t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function petRoll(seed) {
+      var r = petRng(petHash('nexux-pet-v1:' + seed));
+      var sp = PET_SPECIES[Math.floor(r() * PET_SPECIES.length)];
+      var x = r() * 100, rar = PET_RARITY[0], acc = 0;
+      for (var i = 0; i < PET_RARITY.length; i++) { acc += PET_RARITY[i].p; if (x < acc) { rar = PET_RARITY[i]; break; } }
+      var shiny = r() < 0.01;
+      var accessory = rar.acc.length ? rar.acc[Math.floor(r() * rar.acc.length)] : '';
+      var eyes = ['dot', 'round', 'happy'][Math.floor(r() * 3)];
+      // 個性：一項特別高、一項特別低，其他隨機；稀有度越高，最低值越高
+      var peak = Math.floor(r() * 5), dump = (peak + 1 + Math.floor(r() * 4)) % 5, stats = {};
+      PET_STATS.forEach(function (st, k) {
+        var v;
+        if (k === peak) v = 88 + Math.floor(r() * 13);
+        else if (k === dump) v = rar.floor + Math.floor(r() * 10);
+        else v = rar.floor + Math.floor(r() * (80 - rar.floor));
+        stats[st.id] = Math.min(100, v);
+      });
+      var name = PET_NAMES[Math.floor(r() * PET_NAMES.length)];
+      return { species: sp, rarity: rar, shiny: shiny, accessory: accessory, eyes: eyes, stats: stats, peak: PET_STATS[peak].id, name: name };
+    }
+    function petState() {
+      if (!state.pet) {
+        var seed = '';
+        try { var a = new Uint32Array(2); crypto.getRandomValues(a); seed = a[0].toString(36) + a[1].toString(36); }
+        catch (e) { seed = Math.random().toString(36).slice(2) + Date.now().toString(36); }
+        state.pet = { seed: seed, hatched: false, hatchedAt: 0, pets: 0 };
+        save();
+      }
+      return state.pet;
+    }
+    function petInfo() { var ps = petState(); var p = petRoll(ps.seed); if (ps.name) p.name = ps.name; return p; }
+
+    // 畫寵物（SVG，48×48，地面在 y=45）
+    function petSVG(p, opts) {
+      opts = opts || {};
+      var sp = p.species, c = sp.color, l = sp.line, body = '', extra = '', ey = 29;
+      var sw = 'stroke="' + l + '" stroke-width="1.6"';
+      if (sp.shape === 'blob') body = '<ellipse cx="24" cy="31" rx="16" ry="13.5" fill="' + c + '" ' + sw + '/>';
+      else if (sp.shape === 'pebble') body = '<rect x="8" y="18" width="32" height="27" rx="13" fill="' + c + '" ' + sw + '/>';
+      else if (sp.shape === 'cloud') {
+        body = '<path d="M11 44 a8 8 0 0 1 -1 -15.5 a10 10 0 0 1 13 -12 a10 10 0 0 1 16 8 a8 8 0 0 1 -2 19.5 Z" fill="' + c + '" ' + sw + ' stroke-linejoin="round"/>';
+        ey = 30;
+      } else if (sp.shape === 'chestnut') {
+        body = '<path d="M24 10 C 30 16 40 22 40 32 A16 13 0 0 1 8 32 C 8 22 18 16 24 10 Z" fill="' + c + '" ' + sw + '/>' +
+          '<path d="M9.5 36 Q 24 41 38.5 36 A16 12 0 0 1 9.5 36 Z" fill="' + sp.belly + '"/>';
+        ey = 28;
+      } else if (sp.shape === 'peach') {
+        body = '<path d="M24 16 C 14 10 7 20 8 30 C 9 40 17 45 24 45 C 31 45 39 40 40 30 C 41 20 34 10 24 16 Z" fill="' + c + '" ' + sw + '/>' +
+          '<path d="M24 17 Q 21 24 23 30" fill="none" stroke="' + l + '" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>' +
+          '<path d="M24 16 C 26 10 31 9 34 10 C 32 14 28 16 24 16 Z" fill="#9cc58a" stroke="#6f9a66" stroke-width="1"/>';
+        ey = 30;
+      } else if (sp.shape === 'drop') {
+        body = '<path d="M24 9 C 30 18 39 24 39 32 A15 13 0 0 1 9 32 C 9 24 18 18 24 9 Z" fill="' + c + '" ' + sw + '/>';
+        ey = 30;
+      } else if (sp.shape === 'lantern') {
+        body = '<rect x="20" y="11" width="8" height="4" rx="1.5" fill="#8f5e37"/><rect x="8" y="15" width="32" height="27" rx="11" fill="' + c + '" ' + sw + '/>' +
+          '<path d="M14 16 Q 12 28 14 41 M34 16 Q 36 28 34 41" fill="none" stroke="' + l + '" stroke-width="1" opacity=".6"/>' +
+          '<path d="M24 42 v3" stroke="#8f5e37" stroke-width="2" stroke-linecap="round"/>';
+        ey = 28;
+      }
+      if (sp.spots) extra += '<circle cx="15" cy="24" r="2.4" fill="' + sp.spots + '"/><circle cx="33" cy="22" r="1.8" fill="' + sp.spots + '"/><circle cx="35" cy="34" r="2" fill="' + sp.spots + '"/>';
+      if (sp.sprout) extra += '<path d="M24 18 V11" stroke="#6f9a66" stroke-width="1.6" stroke-linecap="round"/><path d="M24 12 C 20 6 15 8 15 11 C 18 13 22 13 24 12 Z M24 12 C 28 6 33 8 33 11 C 30 13 26 13 24 12 Z" fill="#8fc57d" stroke="#6f9a66" stroke-width="1"/>';
+      if (sp.tail) extra += '<path d="M39 34 l5 -4 l-2 5 l5 -2 l-6 7" fill="none" stroke="' + l + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
+      // 眼睛、腮紅、嘴巴
+      var ink = sp.dark ? '#fafafa' : '#2b2b2b', eyes;
+      if (p.eyes === 'round') eyes = '<circle cx="18.5" cy="' + ey + '" r="2.6" fill="' + ink + '"/><circle cx="29.5" cy="' + ey + '" r="2.6" fill="' + ink + '"/><circle cx="19.3" cy="' + (ey - 0.9) + '" r=".9" fill="' + (sp.dark ? '#454545' : '#fff') + '"/><circle cx="30.3" cy="' + (ey - 0.9) + '" r=".9" fill="' + (sp.dark ? '#454545' : '#fff') + '"/>';
+      else if (p.eyes === 'happy') eyes = '<path d="M16 ' + (ey + 1) + ' q2.5 -3.4 5 0 M27 ' + (ey + 1) + ' q2.5 -3.4 5 0" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
+      else eyes = '<circle cx="18.5" cy="' + ey + '" r="1.9" fill="' + ink + '"/><circle cx="29.5" cy="' + ey + '" r="1.9" fill="' + ink + '"/>';
+      var closed = '<path d="M16 ' + ey + ' q2.5 2.2 5 0 M27 ' + ey + ' q2.5 2.2 5 0" fill="none" stroke="' + ink + '" stroke-width="1.6" stroke-linecap="round"/>';
+      var face = '<g class="eyes">' + eyes + '</g><g class="eyes-closed">' + closed + '</g>' +
+        '<ellipse cx="14.5" cy="' + (ey + 4.5) + '" rx="2.6" ry="1.5" fill="#f29b9b" opacity=".45"/><ellipse cx="33.5" cy="' + (ey + 4.5) + '" rx="2.6" ry="1.5" fill="#f29b9b" opacity=".45"/>' +
+        '<path d="M22.3 ' + (ey + 4) + ' q1.7 1.6 3.4 0" fill="none" stroke="' + ink + '" stroke-width="1.4" stroke-linecap="round"/>';
+      // 配件（依稀有度）
+      var t = sp.top, accSvg = '';
+      if (p.accessory === 'leaf') accSvg = '<path d="M27 ' + (t + 2) + ' C 28 ' + (t - 5) + ' 34 ' + (t - 6) + ' 36 ' + (t - 4) + ' C 34 ' + (t + 1) + ' 30 ' + (t + 3) + ' 27 ' + (t + 2) + ' Z" fill="#8fc57d" stroke="#6f9a66" stroke-width="1"/>';
+      else if (p.accessory === 'bow') accSvg = '<path d="M30 ' + (t + 1) + ' l-6 -4 v8 Z M30 ' + (t + 1) + ' l6 -4 v8 Z" fill="#e57b7b" stroke="#b95656" stroke-width="1" stroke-linejoin="round"/><circle cx="30" cy="' + (t + 1) + '" r="1.8" fill="#b95656"/>';
+      else if (p.accessory === 'scarf') accSvg = '<path d="M11 39 Q 24 44 37 39 L 37 42 Q 24 47 11 42 Z" fill="#d9534f" opacity=".9"/><path d="M31 42 l2 6 l3 -1 l-2 -5 Z" fill="#c64541"/>';
+      else if (p.accessory === 'beret') accSvg = '<ellipse cx="22" cy="' + (t + 1) + '" rx="9" ry="3.4" fill="#5b5b5b"/><circle cx="22" cy="' + (t - 2.6) + '" r="1.3" fill="#5b5b5b"/>';
+      else if (p.accessory === 'crown') accSvg = '<path d="M17 ' + (t + 1) + ' l1 -8 l3.5 4 l2.5 -6 l2.5 6 l3.5 -4 l1 8 Z" fill="#f2c94c" stroke="#c99a24" stroke-width="1" stroke-linejoin="round"/>';
+      else if (p.accessory === 'halo') accSvg = '<ellipse cx="24" cy="' + (t - 5) + '" rx="9" ry="2.6" fill="none" stroke="#f2c94c" stroke-width="2"/>';
+      var shine = p.shiny ? '<path class="sparkle" d="M6 14 l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2 Z" fill="#f2c94c"/><path class="sparkle" d="M42 10 l.9 2.2 l2.2 .9 l-2.2 .9 l-.9 2.2 l-.9 -2.2 l-2.2 -.9 l2.2 -.9 Z" fill="#f2c94c"/>' : '';
+      return '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="45.5" rx="12" ry="1.8" fill="#000" opacity=".08"/><g class="sprite">' + body + extra + face + accSvg + '</g>' + shine + '</svg>';
+    }
+    function eggSVG() {
+      return '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="45.5" rx="10" ry="1.8" fill="#000" opacity=".08"/><g class="sprite">' +
+        '<path d="M24 8 C 33 8 38 22 38 31 A14 13.5 0 0 1 10 31 C 10 22 15 8 24 8 Z" fill="#f7f5f0" stroke="#bdb8ad" stroke-width="1.6"/>' +
+        '<circle cx="18" cy="22" r="2.2" fill="#e3ddd0"/><circle cx="29" cy="30" r="3" fill="#e3ddd0"/><circle cx="21" cy="37" r="1.8" fill="#e3ddd0"/>' +
+        '<path d="M14 27 l4 2 l3 -3 l3 3 l3 -2" fill="none" stroke="#bdb8ad" stroke-width="1.2" stroke-linejoin="round" opacity=".0" class="crack"/></g></svg>';
+    }
+
+    var petEl = $('pet');
+    var pet = { bubbleT: 0, lastSay: 0, idleT: 0, sleeping: false, said: {} };
+    function petMode() { return state.settings.pet || 'on'; }
+    function renderPet() {
+      var mode = petMode();
+      petEl.hidden = mode === 'off';
+      if (mode === 'off') return;
+      var ps = petState();
+      if (!ps.hatched) {
+        petEl.className = 'pet egg';
+        petEl.innerHTML = eggSVG();
+        petEl.setAttribute('role', 'button'); petEl.tabIndex = 0;
+        petEl.setAttribute('aria-label', '寵物蛋：點一下孵化');
+        petEl.title = '點一下孵化你的小寵物';
+        return;
+      }
+      var p = petInfo();
+      petEl.className = 'pet' + (p.shiny ? ' shiny' : '') + (pet.sleeping ? ' sleep' : '');
+      petEl.innerHTML = petSVG(p) + (pet.sleeping ? '<span class="pet-z">z</span><span class="pet-z z2">z</span>' : '');
+      petEl.setAttribute('role', 'button'); petEl.tabIndex = 0;
+      petEl.setAttribute('aria-label', p.name + '（' + p.species.name + '）：點一下摸摸它，按兩下看資料');
+      petEl.title = p.name + ' · ' + p.species.name + '（點一下摸摸，按兩下看資料）';
+    }
+    function petSay(text, force) {
+      if (petMode() !== 'on' && !force) return;
+      if (petEl.hidden || !state.pet || !state.pet.hatched) return;
+      var old = petEl.querySelector('.pet-bubble');
+      if (old) old.remove();
+      var b = document.createElement('div');
+      b.className = 'pet-bubble';
+      b.textContent = text;
+      petEl.appendChild(b);
+      requestAnimationFrame(function () { b.classList.add('show'); });
+      pet.lastSay = Date.now();
+      clearTimeout(pet.bubbleT);
+      pet.bubbleT = setTimeout(function () { b.classList.remove('show'); setTimeout(function () { b.remove(); }, 250); }, Math.max(3000, text.length * 220));
+    }
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    // 偶爾說話：調皮的寵物比較愛說話；每 40 秒最多一次
+    function petMaybe(lines, chance) {
+      if (!state.pet || !state.pet.hatched || Date.now() - pet.lastSay < 40000) return;
+      var p = petInfo();
+      if (Math.random() < chance * (0.6 + p.stats.naughty / 100)) petSay(pick(lines));
+    }
+    function petHearts() {
+      for (var i = 0; i < 3; i++) {
+        var h = document.createElement('span');
+        h.className = 'pet-heart'; h.textContent = '♥';
+        h.style.setProperty('--dx', ((i - 1) * 12) + 'px');
+        h.style.animationDelay = (i * 0.12) + 's';
+        petEl.appendChild(h);
+        setTimeout(function (x) { x.remove(); }.bind(null, h), 1600);
+      }
+    }
+    function petHop() { petEl.classList.remove('hop'); void petEl.offsetWidth; petEl.classList.add('hop'); setTimeout(function () { petEl.classList.remove('hop'); }, 600); }
+    function petWake() {
+      clearTimeout(pet.idleT);
+      if (pet.sleeping) { pet.sleeping = false; renderPet(); }
+      pet.idleT = setTimeout(function () {
+        if (!state.pet || !state.pet.hatched || petEl.hidden) return;
+        pet.sleeping = true; renderPet();
+      }, 3 * 60 * 1000);
+    }
+    function petHatch() {
+      var ps = petState();
+      if (ps.hatched || petEl.classList.contains('hatching')) return;
+      petEl.classList.add('hatching');
+      setTimeout(function () {
+        ps.hatched = true; ps.hatchedAt = Date.now(); ps.name = petRoll(ps.seed).name;
+        save();
+        renderPet(); petHop(); petHearts();
+        var p = petInfo();
+        petSay('你好！我是' + p.name + '，一隻' + (p.shiny ? '閃亮的' : '') + p.rarity.name + '的' + p.species.name + '。', true);
+        petWake();
+      }, 1400);
+    }
+    function petPet() {
+      var ps = petState();
+      if (!ps.hatched) { petHatch(); return; }
+      ps.pets = (ps.pets || 0) + 1; save();
+      var wasAsleep = pet.sleeping;
+      petWake();
+      petHop(); petHearts();
+      var p = petInfo();
+      if (wasAsleep) petSay('嗯…？我醒了！', true);
+      else if (ps.pets === 1 || Math.random() < 0.5) petSay(pick(['嘿嘿～', '好舒服！', '再摸一下嘛', '♪', p.name + '最喜歡你了', '癢癢的！']), true);
+    }
+    function openPetCard() {
+      var ps = petState();
+      if (!ps.hatched) { toast('先點輸入框上的寵物蛋，孵出你的小寵物'); return; }
+      var p = petInfo(), stars = '';
+      for (var i = 0; i < 5; i++) stars += i < p.rarity.stars ? '★' : '<i>★</i>';
+      $('petCard').innerHTML = '<div class="pet-card">' +
+        '<div class="big">' + petSVG(p) + '</div>' +
+        '<p class="name">' + esc(p.name) + '</p>' +
+        '<p class="sub">' + (p.shiny ? '閃亮的 ' : '') + esc(p.species.name) + ' · ' + esc(p.rarity.name) + (p.accessory ? ' · 戴著' + PET_ACC_NAME[p.accessory] : '') + '</p>' +
+        '<div class="stars" aria-label="稀有度 ' + p.rarity.stars + ' 顆星">' + stars + '</div>' +
+        '<div class="pet-stats">' + PET_STATS.map(function (st) {
+          var v = p.stats[st.id];
+          return '<div class="pet-stat"><span>' + st.name + '</span><div class="bar"><span style="width:' + v + '%"></span></div><b>' + v + '</b></div>';
+        }).join('') + '</div>' +
+        '<div class="meta">' + new Date(ps.hatchedAt).toLocaleDateString('zh-TW') + ' 孵化 · 摸過 ' + (ps.pets || 0) + ' 次</div>' +
+        '<div class="row"><button type="button" class="btn ghost sm" data-petact="pet">摸摸它</button>' +
+        '<button type="button" class="btn ghost sm" data-petact="' + (petMode() === 'quiet' ? 'on' : 'quiet') + '">' + (petMode() === 'quiet' ? '讓它說話' : '讓它安靜') + '</button>' +
+        '<button type="button" class="btn ghost sm" data-petact="off">隱藏</button></div></div>';
+      $('petDialog').showModal();
+    }
+    function setPetMode(m) {
+      state.settings.pet = m; save(); syncSettings(); renderPet();
+      if (m !== 'off') petWake();
+    }
+    petEl.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); petPet(); });
+    petEl.addEventListener('dblclick', function (e) { e.preventDefault(); openPetCard(); });
+    petEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.shiftKey) openPetCard(); else petPet(); }
+    });
+    $('petCard').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-petact]');
+      if (!b) return;
+      var a = b.dataset.petact;
+      if (a === 'pet') { $('petDialog').close(); petPet(); }
+      else { $('petDialog').close(); setPetMode(a); toast(a === 'off' ? '已隱藏小寵物，可以在設定裡再打開' : a === 'quiet' ? '小寵物會安靜待著' : '小寵物會偶爾說話'); }
+    });
+    $('petOpenLink').addEventListener('click', function (e) { e.preventDefault(); openPetCard(); });
+    // 你一有動作，寵物就醒著；3 分鐘沒動作會睡著（點它會叫醒它）
+    ['keydown', 'pointerdown'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        if (!state.pet || !state.pet.hatched || petEl.contains(e.target)) return;
+        petWake();
+      }, { passive: true });
+    });
+    // 對話裡發生的事（固定台詞；NEXUX-1 上線後改成它看懂對話再說）
+    function petEvent(kind, info) {
+      if (!state.pet || !state.pet.hatched) return;
+      petWake();
+      if (kind === 'send') {
+        var h = new Date().getHours();
+        if ((h >= 23 || h < 5) && !pet.said.night) { pet.said.night = true; petSay('這麼晚了還在努力，記得休息喔'); return; }
+        petMaybe(['我也好奇答案！', '這題有意思', '我在旁邊看著喔', '慢慢想沒關係', '加油加油'], 0.3);
+      } else if (kind === 'reply') {
+        if (info && info.browse && !pet.said.browse) { pet.said.browse = true; petSay('我也想上網看看！'); return; }
+        if (info && info.quota >= 80 && !pet.said.quota) { pet.said.quota = true; petSay('額度快用完了，省著點用～'); return; }
+        petMaybe(['好了！', '學到新東西了', '要不要再問一個？', '嗯嗯，原來如此'], 0.2);
+      }
+    }
+    function initPet() {
+      renderPet();
+      if (state.pet && state.pet.hatched) petWake();
+      else if (petMode() !== 'off') setTimeout(function () { if (!state.pet.hatched && !petEl.hidden) petEl.title = '點一下孵化你的小寵物'; }, 0);
+    }
+
     /* ================= 初始化 ================= */
     document.querySelectorAll('[data-icon]').forEach(function (el) {
       el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
@@ -3806,6 +4170,7 @@
     setBrowser(state.browserOpen && !mqMobile.matches, false);
     renderAll();
     renderUsage();
+    initPet();
     autosizeEl(input, 240);
     input.focus();
   })();
