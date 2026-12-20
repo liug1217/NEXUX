@@ -710,6 +710,8 @@
     .bp-ext.on { display: inline-flex; align-items: center; gap: 6px; }
     .bp-empty .bp-ext svg { width: 15px; height: 15px; color: var(--text-2); flex-shrink: 0; }
     .bp-shot { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+    .bp-shot.live { outline: none; }
+    .bp-shot.live.user { cursor: pointer; }
     .bp-hl {
       position: absolute; display: none; pointer-events: none; z-index: 3;
       border: 2px solid var(--text); border-radius: 9px; transition: all .45s ease;
@@ -1673,13 +1675,14 @@
       if (r.status === 'cancelled') return '好的，這次不使用瀏覽器。需要的話，隨時再叫我。';
       if (r.real) {
         var rule = '\n\n> NEXUX-1 還不會自己判斷要點哪裡，這次「去哪個網站、開哪個結果」是由簡單規則決定的；頁面內容是直接節錄，還沒有經過 NEXUX-1 整理。';
-        if (r.closed) return '你關閉了 NEXUX-1 的視窗，我已經停止操作。';
-        if (r.captcha) return '網站要求先完成驗證碼（證明不是機器人）。驗證碼一律由你親自完成，我不會代為作答，所以先停在這裡。你在 Chrome 的「NEXUX-1」視窗完成驗證後，再叫我一次就好。';
+        if (r.closed) return r.cloud ? '雲端瀏覽器已經關閉，我停止了操作。需要的話再叫我一次就好。' : '你關閉了 NEXUX-1 的視窗，我已經停止操作。';
+        if (r.captcha) return '網站要求先完成驗證碼（證明不是機器人）。驗證碼一律由你親自完成，我不會代為作答，所以先停在這裡。' +
+          (r.cloud ? '你可以按「接手」，直接在右側畫面完成驗證，再叫我一次就好。' : '你在 Chrome 的「NEXUX-1」視窗完成驗證後，再叫我一次就好。');
         if (r.error && !r.found) return '這次沒辦法完成：' + r.error.replace(/[。.]$/, '') + '。你可以再試一次，或換個說法告訴我要去哪個網站。';
         var f = r.found || {};
         var head = r.handoff === 'skipped' ? '這一步需要你親自處理，我停在這個頁面，沒有輸入任何帳號、密碼或付款資料：'
           : r.handoff === 'taken' ? '需要親自操作的部分由你完成了。我開啟的頁面是：'
-          : '我在你 Chrome 的「NEXUX-1」視窗開啟了這個頁面：';
+          : r.cloud ? '我在 NEXUX 的雲端瀏覽器開啟了這個頁面：' : '我在你 Chrome 的「NEXUX-1」視窗開啟了這個頁面：';
         var excerpt = (f.text || '').slice(0, 300).replace(/\n+/g, '\n>\n> ');
         return head + '\n\n**[' + (f.title || hostOf(f.url) || '網頁').replace(/[\[\]]/g, '') + '](' + f.url + ')**' +
           (excerpt ? '\n\n頁面開頭節錄：\n\n> ' + excerpt + (f.text && f.text.length > 300 ? '…' : '') : '') + rule;
@@ -2316,6 +2319,99 @@
         window.postMessage({ nexux: 'ext-req', id: id, cmd: cmd, args: args || {} }, '/');
       });
     }
+    /* ---------- NEXUX 雲端瀏覽器 ----------
+     * 沒裝瀏覽器助手時，NEXUX-1 改用 NEXUX 自己的雲端瀏覽器（程式在 browser-server/）。
+     * 畫面即時串流到右側面板；按「接手」後，你可以直接在畫面上點擊、捲動、打字。
+     * 每次連線都是全新的無痕環境，關掉就清空。
+     */
+    // 正式網址：CEO 電腦上的服務，經 Tailscale Funnel 對外；本機開發時自動連 127.0.0.1:8787
+    var CLOUD_WS = 'wss://node-1.tailfdfee1.ts.net/ws';
+    var cloud = { ws: null, ready: false, seq: 0, wait: {}, frame: '', view: { width: 820, height: 1000 }, browse: null, down: '', opening: null };
+    function cloudUrl() {
+      try { var o = localStorage.getItem('nexux.cloudUrl'); if (o) return o; } catch (e) {}
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return 'ws://127.0.0.1:8787/ws';
+      return CLOUD_WS;
+    }
+    function cloudConnect() {
+      if (cloud.ready && cloud.ws && cloud.ws.readyState === 1) return Promise.resolve();
+      if (cloud.opening) return cloud.opening;
+      cloud.opening = new Promise(function (ok, no) {
+        var ws, done = false;
+        try { ws = new WebSocket(cloudUrl()); } catch (e) { cloud.opening = null; no(new Error('連不上雲端瀏覽器')); return; }
+        var t = setTimeout(function () { if (!done) { done = true; try { ws.close(); } catch (e) {} no(new Error('雲端瀏覽器沒有回應')); } }, 15000);
+        ws.onmessage = function (e) {
+          var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+          if (m.t === 'hello') {
+            cloud.ws = ws; cloud.ready = true; cloud.view = m.view || cloud.view; cloud.down = '';
+            if (!done) { done = true; clearTimeout(t); ok(); }
+          } else if (m.t === 'res') {
+            var w = cloud.wait[m.id];
+            if (!w) return;
+            delete cloud.wait[m.id]; clearTimeout(w.t);
+            if (m.ok) w.ok(m.data); else w.no(new Error(m.error || '雲端瀏覽器沒有回應'));
+          } else if (m.t === 'frame') {
+            cloud.frame = 'data:image/jpeg;base64,' + m.data;
+            cloudPaint();
+          } else if (m.t === 'nav') {
+            var b = cloud.browse;
+            if (b && b.page && isLiveBrowse(b) && m.url && m.url !== 'about:blank') {
+              b.url = m.url; b.page.host = hostOf(m.url); if (m.title) b.page.title = m.title;
+              renderBrowserChrome();
+            }
+          } else if (m.t === 'error') {
+            cloud.down = m.error || '';
+            if (!done) { done = true; clearTimeout(t); no(new Error(m.error || '雲端瀏覽器啟動失敗')); }
+            else if (m.error) toast(m.error);
+          }
+        };
+        ws.onclose = function () {
+          var was = cloud.ws === ws;
+          if (was) { cloud.ws = null; cloud.ready = false; }
+          Object.keys(cloud.wait).forEach(function (id) { var w = cloud.wait[id]; clearTimeout(w.t); w.no(new Error('雲端瀏覽器已斷線')); });
+          cloud.wait = {};
+          if (!done) { done = true; clearTimeout(t); no(new Error('連不上雲端瀏覽器')); }
+          if (was && bs && bs.msg.browse.cloud) { bs.closed = true; bpWake(); }
+        };
+      });
+      var p = cloud.opening;
+      p.then(function () { cloud.opening = null; }, function () { cloud.opening = null; });
+      return p;
+    }
+    function cloudCall(cmd, args, ms) {
+      return new Promise(function (ok, no) {
+        if (!cloud.ready || !cloud.ws) { no(new Error('雲端瀏覽器已斷線')); return; }
+        var id = ++cloud.seq;
+        cloud.wait[id] = { ok: ok, no: no, t: setTimeout(function () { delete cloud.wait[id]; no(new Error('雲端瀏覽器沒有回應')); }, ms || 30000) };
+        cloud.ws.send(JSON.stringify({ t: 'cmd', id: id, cmd: cmd, args: args || {} }));
+      });
+    }
+    function cloudFrameUrl() { return cloud.frame; }
+    // 新的畫面到了：只換圖片，不重畫整個面板
+    var cloudPainting = false;
+    function cloudPaint() {
+      if (cloudPainting) return;
+      cloudPainting = true;
+      requestAnimationFrame(function () {
+        cloudPainting = false;
+        var b = cloud.browse;
+        if (!b || !b.page || !isLiveBrowse(b)) return;
+        setShot(b.page, cloud.frame);
+        var img = bpPage.querySelector('img.bp-shot.live');
+        if (img) img.src = cloud.frame;
+        else if (activeIsAI() && browserVisible() && !(ub.loading && ub.loading.tab === 'ai')) paintPage();
+      });
+    }
+    // 你接手時，在畫面上的操作送到雲端瀏覽器
+    function cloudInput(o) { if (cloud.ready && cloud.ws) { o.t = 'input'; cloud.ws.send(JSON.stringify(o)); } }
+    function cloudUserImg(e) {
+      var img = e.target.closest && e.target.closest('img.bp-shot.live');
+      if (!img || !bs || !bs.user || !bs.msg.browse.cloud || !isLiveBrowse(cloud.browse)) return null;
+      return img;
+    }
+    function cloudXY(img, e) {
+      var r = img.getBoundingClientRect();
+      return { x: Math.round((e.clientX - r.left) / r.width * cloud.view.width), y: Math.round((e.clientY - r.top) / r.height * cloud.view.height) };
+    }
     // 畫面截圖很大，不存進 localStorage（不可列舉的屬性不會被 JSON 存起來）
     function setShot(page, data) {
       Object.defineProperty(page, 'shot', { value: data || '', writable: true, enumerable: false, configurable: true });
@@ -2436,7 +2532,9 @@
     function extNote() {
       return ext.ready
         ? '<span class="bp-ext on">' + icon('check') + 'NEXUX 瀏覽器助手已連線：請 NEXUX-1 操作網頁時，會用你 Chrome 裡真的網頁</span>'
-        : '<span class="bp-ext">目前是示範模式。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能，NEXUX-1 就能操作真的網頁。</span>';
+        : cloudUrl()
+          ? '<span class="bp-ext">NEXUX-1 會用 NEXUX 的雲端瀏覽器操作真的網頁，畫面即時顯示在這裡。想改用你自己的 Chrome，可以安裝「NEXUX 瀏覽器助手」擴充功能。</span>'
+          : '<span class="bp-ext">目前是示範模式。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能，NEXUX-1 就能操作真的網頁。</span>';
     }
     // 模擬的網頁畫面（示範用）
     function fpHTML(p, editable) {
@@ -2447,9 +2545,12 @@
           '<span>試試看：「幫我打開網站查颱風最新消息」</span>' + extNote() + '</div>';
       }
       if (p.kind === 'real') {
-        if (p.shot) return '<img class="bp-shot" src="' + p.shot + '" alt="' + esc(p.title || '網頁畫面') + '">';
-        return '<div class="fp fp-art"><h1>' + esc(p.title || '網頁') + '</h1><div class="meta">' + esc(p.host || '') + ' · 在你 Chrome 的「NEXUX-1」視窗裡</div>' +
-          (p.text ? '<p>' + esc(p.text) + '</p>' : '<p>按「接手」可以直接到 Chrome 裡看這個網頁。</p>') + '</div>';
+        var live = p.cloud && cloud.browse && cloud.browse.page === p && isLiveBrowse(cloud.browse);
+        if (p.shot) return '<img class="bp-shot' + (live ? ' live' + (bs && bs.user ? ' user' : '') : '') + '"' + (live ? ' tabindex="0"' : '') +
+          ' src="' + p.shot + '" alt="' + esc(p.title || '網頁畫面') + '">';
+        return '<div class="fp fp-art"><h1>' + esc(p.title || '網頁') + '</h1><div class="meta">' + esc(p.host || '') +
+          (p.cloud ? ' · NEXUX 雲端瀏覽器' : ' · 在你 Chrome 的「NEXUX-1」視窗裡') + '</div>' +
+          (p.text ? '<p>' + esc(p.text) + '</p>' : p.cloud ? '' : '<p>按「接手」可以直接到 Chrome 裡看這個網頁。</p>') + '</div>';
       }
       if (p.kind === 'newtab') {
         var tiles = bookmarks().slice(0, 8);
@@ -2607,12 +2708,14 @@
       // 疊在畫面上的提示
       if (live && onAI && b.status === 'handoff') {
         bpOverlay.innerHTML = '<div class="bp-card"><h3>' + icon('lock') + '這一步需要你親自操作</h3>' +
-          '<p>' + esc(b.handoffWhy) + '。登入、付款和送出表單一律由你自己完成，NEXUX-1 看不到你輸入的帳號、密碼或付款資料。</p>' +
+          '<p>' + esc(b.handoffWhy) + '。登入、付款和送出表單一律由你自己完成，' +
+          (b.cloud ? '按「我來操作」後直接在畫面上操作；NEXUX-1 不會讀取你輸入的帳號、密碼或付款資料。' : 'NEXUX-1 看不到你輸入的帳號、密碼或付款資料。') + '</p>' +
           '<div class="row"><button type="button" class="btn ghost sm" data-bp="skip">先停在這裡</button>' +
           '<button type="button" class="btn primary sm" data-bp="take">我來操作</button></div></div>';
       } else if (running && onAI && bs.user) {
         bpOverlay.innerHTML = '<div class="bp-user-banner"><span><b>你正在操作</b>' +
-          (b.real ? '：請到 Chrome 的「NEXUX-1」視窗直接操作，' : '，') + 'NEXUX-1 已暫停，也看不到你輸入的密碼。完成後交還即可。</span>' +
+          (b.cloud ? '：直接在上面的畫面點擊、捲動、打字。NEXUX-1 已暫停，不會讀取你輸入的內容；這個雲端瀏覽器每次都是全新的，關掉就清空。完成後交還即可。</span>'
+            : (b.real ? '：請到 Chrome 的「NEXUX-1」視窗直接操作，' : '，') + 'NEXUX-1 已暫停，也看不到你輸入的密碼。完成後交還即可。</span>') +
           '<button type="button" class="btn primary sm" data-bp="return">交還給 NEXUX-1</button></div>';
       } else {
         bpOverlay.innerHTML = '';
@@ -2675,7 +2778,12 @@
       return q.slice(0, 24) || '示範';
     }
     async function runBrowse(c, msg, task, s) {
-      if (ext.ready) return runBrowseReal(c, msg, task, s);
+      // 有裝瀏覽器助手：用你自己的 Chrome；沒裝：用 NEXUX 的雲端瀏覽器；兩個都沒有：示範模式
+      if (ext.ready) return runBrowseReal(c, msg, task, s, 'ext');
+      if (cloudUrl()) {
+        try { await cloudConnect(); return runBrowseReal(c, msg, task, s, 'cloud'); }
+        catch (e) { cloud.down = e.message || '連不上雲端瀏覽器'; }
+      }
       var q = browseQuery(task);
       var sensitive = /(登入|付款|購買|下單|結帳|訂|預約|報名|填寫|送出|買)/.test(task);
       var b = msg.browse = {
@@ -2805,15 +2913,23 @@
           return { url: u, host: hostOf(u), label: k.label, isSearch: false };
         }
       }
+      if (cloudMode) return { url: 'https://html.duckduckgo.com/html/?kl=tw-tzh&q=' + encodeURIComponent(q), host: 'html.duckduckgo.com', label: 'DuckDuckGo 搜尋', isSearch: true, q: q };
       return { url: 'https://www.google.com/search?hl=zh-TW&q=' + encodeURIComponent(q), host: 'www.google.com', label: 'Google 搜尋', isSearch: true, q: q };
     }
-    async function runBrowseReal(c, msg, task, s) {
+    var cloudMode = false;   // realTarget() 用：雲端瀏覽器改用 DuckDuckGo（Google 常對伺服器上的瀏覽器出驗證碼）
+    // kind：'ext' 用你 Chrome 裡的瀏覽器助手；'cloud' 用 NEXUX 的雲端瀏覽器
+    async function runBrowseReal(c, msg, task, s, kind) {
+      var isCloud = kind === 'cloud';
+      var drv = isCloud ? cloudCall : extCall;
       var q = browseQuery(task);
       var sensitive = /(登入|付款|購買|下單|結帳|訂|預約|報名|填寫|送出|買)/.test(task);
+      cloudMode = isCloud;
       var target = realTarget(task, q);
+      cloudMode = false;
+      var where = isCloud ? '在 NEXUX 的雲端瀏覽器' : '在你的 Chrome 開一個「NEXUX-1」視窗，';
       var b = msg.browse = {
-        status: 'plan', real: true, task: task, steps: [], url: '', page: null, pages: 0, handoff: '', found: null,
-        plan: [target.isSearch ? '在你的 Chrome 開一個「NEXUX-1」視窗，用 Google 搜尋「' + q + '」' : '在你的 Chrome 開一個「NEXUX-1」視窗，前往' + target.label,
+        status: 'plan', real: true, cloud: isCloud, ext: !isCloud, task: task, steps: [], url: '', page: null, pages: 0, handoff: '', found: null,
+        plan: [target.isSearch ? where + '用 ' + target.label.replace(' 搜尋', '') + ' 搜尋「' + q + '」' : where + '前往' + target.label,
                target.isSearch ? '略過可疑網站，開啟第一個可信的結果' : '閱讀頁面內容',
                sensitive ? '遇到登入或付款時，交給你親自操作' : '整理頁面上的內容給你'],
         sites: [target.host]
@@ -2836,15 +2952,17 @@
       async function call(cmd, args) {
         var loading = cmd === 'open' || cmd === 'click';
         if (loading) { ub.loading = { tab: 'ai' }; if (here()) renderBrowser(); }
-        try { return await extCall(cmd, args); }
+        try { return await drv(cmd, args); }
         finally { if (loading && ub.loading && ub.loading.tab === 'ai') ub.loading = null; }
       }
+      if (isCloud) cloud.browse = b;
       async function snap(info, text) {
         if (info) {
           b.url = info.url;
-          b.page = { kind: 'real', title: info.title || hostOf(info.url), host: hostOf(info.url), text: text != null ? text : (b.page && b.page.text) || '' };
+          b.page = { kind: 'real', cloud: isCloud, title: info.title || hostOf(info.url), host: hostOf(info.url), text: text != null ? text : (b.page && b.page.text) || '' };
         }
         if (!b.page) return;
+        if (isCloud) { setShot(b.page, cloudFrameUrl()); if (here()) paintPage(); renderBrowserChrome(); return; }   // 雲端：畫面是即時串流，不用另外截圖
         var shot = '';
         try { shot = (await extCall('shot', {}, 8000)).data || ''; } catch (e) {}
         setShot(b.page, shot);
@@ -2866,7 +2984,7 @@
         return pg.isCaptcha ? null : pg;
       }
       try {
-        step(target.isSearch ? '開啟 Google，搜尋「' + q + '」' : '前往 ' + target.label);
+        step(target.isSearch ? '開啟 ' + target.label.replace(' 搜尋', '') + '，搜尋「' + q + '」' : '前往 ' + target.label);
         var info = await call('open', { url: target.url });
         b.pages++;
         await snap(info);
@@ -2917,7 +3035,8 @@
 
       function finish(status) {
         b.status = status;
-        var res = { status: status, handoff: b.handoff, pages: b.pages, real: true, found: b.found, error: b.error || '', closed: !!(bs && bs.closed), captcha: !!b.captcha };
+        if (isCloud && b.page) setShot(b.page, cloudFrameUrl() || b.page.shot);
+        var res = { status: status, handoff: b.handoff, pages: b.pages, real: true, cloud: isCloud, found: b.found, error: b.error || '', closed: !!(bs && bs.closed), captcha: !!b.captcha };
         bs = null;
         hideMarks();
         syncBrowse(msg);
@@ -3085,8 +3204,31 @@
       bs.user = true; bs.paused = false;
       hideMarks(); syncBrowse(bs.msg);
       // 真的瀏覽器：把 Chrome 裡的「NEXUX-1」視窗叫到前面，讓你直接操作
-      if (b.real) extCall('focus').catch(function () { toast('找不到 NEXUX-1 的視窗'); });
+      if (b.cloud) { paintPage(); var im = bpPage.querySelector('img.bp-shot.live'); if (im) im.focus(); }
+      else if (b.real) extCall('focus').catch(function () { toast('找不到 NEXUX-1 的視窗'); });
     }
+    // 雲端瀏覽器：你接手時，點擊、滾輪、鍵盤都送到雲端的網頁
+    bpPage.addEventListener('click', function (e) {
+      var img = cloudUserImg(e); if (!img) return;
+      e.preventDefault(); img.focus();
+      var p = cloudXY(img, e); cloudInput({ kind: 'click', x: p.x, y: p.y });
+    });
+    bpPage.addEventListener('wheel', function (e) {
+      var img = cloudUserImg(e); if (!img) return;
+      e.preventDefault();
+      var p = cloudXY(img, e); cloudInput({ kind: 'wheel', x: p.x, y: p.y, dx: e.deltaX, dy: e.deltaY });
+    }, { passive: false });
+    bpPage.addEventListener('keydown', function (e) {
+      var img = cloudUserImg(e); if (!img || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      e.preventDefault();
+      if (e.key.length === 1) cloudInput({ kind: 'text', text: e.key });
+      else cloudInput({ kind: 'key', key: e.key === ' ' ? 'Space' : e.key });
+    });
+    // 中文輸入法、貼上：整段送過去
+    bpPage.addEventListener('paste', function (e) {
+      var img = cloudUserImg(e); if (!img) return;
+      e.preventDefault(); cloudInput({ kind: 'text', text: (e.clipboardData && e.clipboardData.getData('text')) || '' });
+    });
     function giveBack() {
       if (!bs) return;
       bs.user = false;
