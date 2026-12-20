@@ -245,6 +245,10 @@
       opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s;
     }
     .pet-bubble.show { opacity: 1; transform: none; }
+    /* 寵物跑到畫面左邊或頂端時，對話框改往右邊或下面長，才不會被切掉 */
+    .pet-bubble.flip { right: auto; left: -6px; border-radius: 14px 14px 14px 4px; }
+    .pet-bubble.below { bottom: auto; top: calc(100% + 6px); border-radius: 4px 14px 14px 14px; }
+    .pet-bubble.flip.below { border-radius: 14px 4px 14px 14px; }
     .pet-heart { position: absolute; left: 50%; top: 4px; font-size: 13px; color: #e56b6f; pointer-events: none; animation: pet-heart 1.3s ease-out forwards; }
     .pet-z { position: absolute; right: -2px; top: -4px; font-size: 11px; font-weight: 700; color: var(--text-3); pointer-events: none; animation: pet-z 2.4s ease-out infinite; }
     .pet-z.z2 { animation-delay: 1.2s; }
@@ -4870,6 +4874,9 @@
       var b = document.createElement('div');
       b.className = 'pet-bubble';
       b.textContent = text;
+      var pr = petEl.getBoundingClientRect();
+      if (pr.right < 250) b.classList.add('flip');
+      if (pr.top < 80) b.classList.add('below');
       petEl.appendChild(b);
       requestAnimationFrame(function () { b.classList.add('show'); });
       pet.lastSay = Date.now();
@@ -4964,21 +4971,142 @@
     function petStop() {
       pet.job++;   // 讓進行中的移動停下來
       if (pet.anim) { try { pet.anim.cancel(); } catch (e) {} pet.anim = null; }
-      clearTimeout(pet.backT); clearTimeout(pet.wanderT);
+      clearTimeout(pet.backT); clearTimeout(pet.wanderT); clearTimeout(pet.standT);
+      pet.stand = null;
     }
-    // 從目前位置移到 (x, y)；回傳 Promise，被打斷時 resolve(false)
-    function petMoveTo(x, y, ms, easing, motion) {
-      var job = pet.job, from = 'translate(' + pet.x + 'px,' + pet.y + 'px)', to = 'translate(' + x + 'px,' + y + 'px)';
+    // 沿著一串位置 [[x, y], ...] 動過去；回傳 Promise，被打斷時 resolve(false)
+    function petRun(frames, ms, easing, motion) {
+      var job = pet.job, end = frames[frames.length - 1];
       if (motion) petMotion(motion);
-      if (REDUCED.matches || !petEl.animate) { petPlace(x, y); return Promise.resolve(true); }
-      var a = petEl.animate([{ transform: from }, { transform: to }], { duration: ms, easing: easing || 'linear', fill: 'forwards' });
+      if (REDUCED.matches || !petEl.animate) { petPlace(end[0], end[1]); return Promise.resolve(true); }
+      var a = petEl.animate(frames.map(function (f) { return { transform: 'translate(' + f[0] + 'px,' + f[1] + 'px)' }; }),
+        { duration: ms, easing: easing || 'linear', fill: 'forwards' });
       pet.anim = a;
       return a.finished.then(function () {
         if (job !== pet.job) return false;
-        petPlace(x, y); a.cancel(); pet.anim = null;
+        petPlace(end[0], end[1]); a.cancel(); pet.anim = null;
         return true;
       }, function () { return false; });
     }
+    function petMoveTo(x, y, ms, easing, motion) { return petRun([[pet.x, pet.y], [x, y]], ms, easing, motion); }
+    // 跳到 (x, y)：先蹲一下，沿拋物線飛過去，落地壓扁
+    function petJumpTo(x, y) {
+      var job = pet.job, x0 = pet.x, y0 = pet.y, dist = Math.hypot(x - x0, y - y0);
+      var peak = Math.min(y0, y) - (28 + Math.min(90, dist * 0.18));
+      var c = 2 * peak - (y0 + y) / 2, frames = [];
+      for (var i = 0; i <= 18; i++) { var t = i / 18, u = 1 - t; frames.push([Math.round(x0 + (x - x0) * t), Math.round(u * u * y0 + 2 * u * t * c + t * t * y)]); }
+      petEl.style.setProperty('--lean', x < x0 ? -5 : 5);
+      petMotion('land');
+      return petWait(220).then(function (ok) {
+        if (!ok || job !== pet.job) return false;
+        return petRun(frames, Math.min(1100, 480 + dist * 0.55), 'linear', 'fall');
+      }).then(function (ok) {
+        if (!ok) return false;
+        petMotion('land');
+        return petWait(420);
+      });
+    }
+
+    /* ---------- 站在按鈕、文字上 ----------
+     * 放開後從寵物腳下往下找：先碰到按鈕、連結、標籤、訊息框這類「方塊」，就站在它的上緣；
+     * 碰到文字，就站在那一行字上面；都沒有就掉到畫面最底下。 */
+    var STAND_SEL = 'button, a, [role="button"], .chip, kbd, .src-card, .bubble, .code, img, .composer';
+    function caretAt(x, y) {
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); return r && { node: r.startContainer, off: r.startOffset }; }
+      if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); return p && { node: p.offsetNode, off: p.offset }; }
+      return null;
+    }
+    function textLineAt(x, y) {
+      var c = caretAt(x, y);
+      if (!c || !c.node || c.node.nodeType !== 3) return null;
+      var s = c.node.data, rg = document.createRange();
+      for (var k = Math.max(0, c.off - 1); k <= Math.min(s.length - 1, c.off); k++) {
+        if (!s[k].trim()) continue;
+        rg.setStart(c.node, k); rg.setEnd(c.node, k + 1);
+        var b = rg.getBoundingClientRect();
+        if (b.width && x >= b.left - 4 && x <= b.right + 4 && y >= b.top && y <= b.bottom) return { top: b.top, el: c.node.parentElement, text: true };
+      }
+      return null;
+    }
+    function petFindGround() {
+      var r = petEl.getBoundingClientRect(), cx = r.left + r.width / 2, from = r.bottom - 3;
+      for (var y = Math.max(1, from); y < innerHeight - 2; y += 3) {
+        var hit = null, list = document.elementsFromPoint(cx, y);
+        for (var i = 0; i < list.length; i++) if (!petEl.contains(list[i])) { hit = list[i]; break; }
+        if (!hit || hit.closest('dialog')) continue;
+        var st = hit.closest(STAND_SEL);
+        if (st) {
+          var b = st.getBoundingClientRect();
+          if (b.top >= from - 10 && b.width > 16) return { top: b.top, el: st };
+        }
+        var t = textLineAt(cx, y);
+        if (t && t.top >= from - 10) return t;
+      }
+      return null;
+    }
+    function standLabel(el) {
+      if (el.matches('.code')) return '程式碼';
+      if (el.matches('.bubble')) return '你的訊息';
+      if (el.matches('img')) return '圖片';
+      if (el.matches('.composer')) return '輸入框';
+      if (el.matches('.src-card')) { var sn = el.querySelector('.sc-site'); return sn ? sn.textContent.trim() : '來源'; }
+      var s = (el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').replace(/\s+/g, ' ').trim();
+      return s.length > 10 ? s.slice(0, 9) + '…' : s;
+    }
+    // 放開之後：掉到腳下的東西上。掉在輸入框上緣就直接走回家；站在別的東西上會待一下再跳回家
+    function petDrop() {
+      petStop();
+      var job = pet.job, g = petFindGround(), r = petEl.getBoundingClientRect();
+      var homeTop = r.top - pet.y, ty = Math.round((g ? g.top : innerHeight - 2) + 3 - r.height - homeTop);
+      var d = ty - pet.y;
+      var p = Math.abs(d) > 2
+        ? petMoveTo(pet.x, ty, Math.min(800, 160 + Math.sqrt(Math.abs(d)) * 38), d > 0 ? 'cubic-bezier(.5,0,1,.7)' : 'ease-out', 'fall')
+        : Promise.resolve(true);
+      p.then(function (ok) {
+        if (!ok || job !== pet.job) return false;
+        petMotion('land');
+        if (Math.abs(pet.y) <= 3) {   // 回到輸入框上緣了
+          petPlace(pet.x, 0);
+          return petWait(420).then(function (ok2) { if (ok2 && job === pet.job) { petMotion('look'); petGoHome(1400); } });
+        }
+        petStandOn(g);
+      });
+    }
+    function petStandOn(g) {
+      var job = pet.job, r = petEl.getBoundingClientRect();
+      if (g && g.el) {
+        var b = g.el.getBoundingClientRect();
+        pet.stand = { el: g.el, dx: r.left - b.left, dy: r.top - b.top };
+      }
+      petWait(420).then(function (ok) {
+        if (!ok || job !== pet.job) return false;
+        petMotion('look');
+        if (g && g.el && !g.text) {
+          var name = standLabel(g.el);
+          if (Math.random() < .7) petSay(name ? pick(['我站在「' + name + '」上面！', '「' + name + '」上面視野不錯', '這個「' + name + '」好好站']) : pick(['這裡視野不錯！', '站好站好']));
+        } else if (g && g.text) {
+          if (Math.random() < .5) petSay(pick(['我在看你寫的字～', '踩在字上面了', '這行字好好站']));
+        } else if (Math.random() < .5) petSay(pick(['好低喔～', '掉到最下面了']));
+        return petWait(1600);
+      }).then(function (ok) {
+        if (!ok || job !== pet.job) return;
+        petMotion('');
+        pet.standT = setTimeout(function () { if (job === pet.job) petGoHome(0); }, 6000 + Math.random() * 6000);
+      });
+    }
+    // 腳下的東西移動（捲動、畫面變大小）就跟著動；它不見了或捲出畫面，就跳回家
+    function petSyncStand() {
+      var s = pet.stand;
+      if (!s || pet.anim || (drag && drag.moved)) return;
+      var b = s.el.getBoundingClientRect();
+      if (!s.el.isConnected || !b.width || b.bottom < 0 || b.top > innerHeight) { pet.stand = null; petGoHome(0); return; }
+      var r = petEl.getBoundingClientRect(), hl = r.left - pet.x, ht = r.top - pet.y;
+      var x = Math.round(b.left + s.dx - hl), y = Math.round(b.top + s.dy - ht);
+      if (x !== pet.x || y !== pet.y) petPlace(x, y);
+    }
+    document.addEventListener('scroll', petSyncStand, { capture: true, passive: true });
+    addEventListener('resize', petSyncStand);
+    setInterval(petSyncStand, 400);
     function petWalkTo(x) {
       var d = Math.abs(x - pet.x);
       if (d < 2) return Promise.resolve(true);
@@ -4989,25 +5117,23 @@
       var job = pet.job;
       return new Promise(function (r) { pet.backT = setTimeout(function () { r(job === pet.job); }, ms); });
     }
-    // 回家：在半空中就先掉下來（落地壓扁一下），再一步一步走回原位
+    // 回家：站在別的高度就跳回來；在輸入框上緣就一步一步走回原位
     function petGoHome(delay) {
       petStop();
       var job = pet.job;
       var go = function (ok) {
         if (!ok || job !== pet.job) return;
-        var p = Promise.resolve(true);
-        if (Math.abs(pet.y) > 1) {
-          p = petMoveTo(pet.x, 0, Math.min(700, 220 + Math.abs(pet.y) * 1.6), 'cubic-bezier(.45,0,.9,.6)', 'fall').then(function (ok2) {
-            if (!ok2) return false;
-            petMotion('land');
-            return petWait(420);
+        var p;
+        if (Math.abs(pet.y) > 3) {
+          p = petJumpTo(0, 0).then(function (ok2) {
+            if (ok2 && Math.random() < .4) petSay(pick(['我回來了～', '跳回來囉', '咻～到家']));
+            return ok2;
           });
+        } else {
+          if (Math.abs(pet.x) > 40 && Math.random() < .5) petSay(pick(['我回來了～', '走回去囉', '嘿咻嘿咻']));
+          p = petWalkTo(0);
         }
-        p.then(function (ok3) {
-          if (!ok3 || job !== pet.job) return;
-          if (Math.abs(pet.x) > 1 && Math.abs(pet.x) > 40 && Math.random() < .5) petSay(pick(['我回來了～', '走回去囉', '嘿咻嘿咻']));
-          return petWalkTo(0);
-        }).then(function (ok4) {
+        p.then(function (ok4) {
           if (ok4 === false || job !== pet.job) return;
           petMotion(''); petPlace(0, 0);
           petScheduleWander();
@@ -5073,11 +5199,7 @@
       drag = null;
       if (!moved) return;
       pet.justDragged = Date.now();
-      petMotion('land');
-      petEl.style.transform = 'translate(' + pet.x + 'px,' + pet.y + 'px)';
-      // 被放下後先站一下、左右看看，再走回家
-      setTimeout(function () { if (pet.motion === 'land') petMotion('look'); }, 420);
-      petGoHome(1800);
+      petDrop();
     }
     petEl.addEventListener('pointerup', endDrag);
     petEl.addEventListener('pointercancel', endDrag);
