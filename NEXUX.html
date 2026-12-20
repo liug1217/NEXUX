@@ -5108,12 +5108,6 @@
     document.addEventListener('scroll', petSyncStand, { capture: true, passive: true });
     addEventListener('resize', petSyncStand);
     setInterval(petSyncStand, 400);
-    function petWalkTo(x) {
-      var d = Math.abs(x - pet.x);
-      if (d < 2) return Promise.resolve(true);
-      petEl.style.setProperty('--lean', x < pet.x ? -5 : 5);
-      return petMoveTo(x, pet.y, Math.min(4200, Math.max(450, d / 70 * 1000)), 'linear', 'walk');
-    }
     function petWait(ms) {
       var job = pet.job;
       return new Promise(function (r) { pet.backT = setTimeout(function () { r(job === pet.job); }, ms); });
@@ -5149,7 +5143,7 @@
       if (room < 60) { petScheduleWander(); return; }
       petStop();
       var job = pet.job, target = -Math.round(40 + Math.random() * (room - 40));
-      petWalkTo(target).then(function (ok) {
+      petJumpTo(target, 0).then(function (ok) {   // 出去也是拋物線跳過去
         if (!ok) return false;
         petMotion('look');
         if (Math.random() < .35) petMaybe(['這邊看看～', '散散步', '今天天氣不錯吧？', '嗯？這是什麼'], .8);
