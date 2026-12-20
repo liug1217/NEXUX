@@ -19,7 +19,7 @@
     })();
   </script>
   <style>
-    /* 淺色：白色系；深色：灰色系。互動元件一律中性色，品牌漸層只留在 Logo 與歡迎字樣。 */
+    /* 淺色：白色系；深色：灰色系。互動元件一律中性色，品牌漸層只留在 Logo（歡迎字樣也改成中性色）。 */
     :root {
       --bg: #ffffff;
       --bg-sidebar: #f9f9f9;
@@ -448,7 +448,15 @@
     .copy-code { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; color: #a0a0a0; font-size: 12px; }
     .copy-code:hover { color: #fff; background: rgba(255, 255, 255, .08); }
     .copy-code svg { width: 14px; height: 14px; }
-    .code pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+    .code-body { display: flex; align-items: flex-start; }
+    .code .ln {
+      flex-shrink: 0; padding: 14px 12px 14px 14px; text-align: right; white-space: pre; user-select: none;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13.5px; line-height: 1.6;
+      color: #6b6b6b; border-right: 1px solid rgba(255, 255, 255, .06); font-variant-numeric: tabular-nums;
+    }
+    .code pre { flex: 1; min-width: 0; margin: 0; padding: 14px 16px 14px 14px; overflow-x: auto; font-size: 13.5px; line-height: 1.6; }
+    :root[data-fs="s"] .code pre { font-size: 12.5px; }
+    :root[data-fs="l"] .code pre { font-size: 15px; }
     .code pre code { background: none; padding: 0; color: #e6e6e6; font-size: 13.5px; line-height: 1.6; white-space: pre; }
 
     .cursor {
@@ -976,6 +984,82 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+
+    /* ================= 3.1：專案、封存、版本切換、個人化、公式、程式碼上色、朗讀、快捷鍵 ================= */
+    /* 問候語：改成中性色（不用漸層） */
+    .hero .gname { color: var(--text); }
+    /* 專案（側邊欄） */
+    .proj { display: flex; align-items: center; height: 36px; border-radius: 10px; }
+    .proj:hover { background: var(--bg-hover); }
+    .proj.active { background: var(--bg-active); }
+    .proj-btn { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; font-size: 14px; }
+    .proj-btn > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-2); }
+    .proj-btn .pname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .proj-btn .pcount { font-size: 12px; color: var(--text-3); }
+    .proj-btn .pchev svg { width: 14px; height: 14px; color: var(--text-3); transition: transform .15s; transform: rotate(-90deg); }
+    .proj.open .pchev svg { transform: none; }
+    .proj .conv-more { opacity: 0; }
+    .proj:hover .conv-more, .proj .conv-more[aria-expanded="true"], .proj .conv-more:focus-visible { opacity: 1; }
+    .proj-chats .conv { margin-left: 18px; }
+    .proj-empty { margin-left: 28px; padding: 6px 10px; font-size: 13px; color: var(--text-3); }
+    .proj-new { margin-left: 18px; display: flex; align-items: center; gap: 8px; width: calc(100% - 18px); height: 32px; padding: 0 10px; border-radius: 10px; font-size: 13px; color: var(--text-2); }
+    .proj-new:hover { background: var(--bg-hover); color: var(--text); }
+    .proj-new svg { width: 14px; height: 14px; }
+    .hero-proj { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--bg-hover); font-size: 13px; color: var(--text-2); }
+    .hero-proj svg { width: 14px; height: 14px; }
+    .hero-proj button { color: var(--text-3); }
+    .hero-proj button:hover { color: var(--text); }
+    .modal-body label.fld { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 550; color: var(--text-2); }
+    .modal-body label.fld:first-child { margin-top: 0; }
+    .text-area {
+      width: 100%; min-height: 96px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; resize: vertical;
+      background: var(--bg); color: var(--text); font: inherit; font-size: 14px; line-height: 1.6; outline: none;
+    }
+    .text-area:focus { border-color: var(--border-strong); }
+    .fld-hint { margin-top: 6px; font-size: 12.5px; color: var(--text-3); }
+    /* 已封存的對話（設定 → 資料） */
+    .arch-list { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; }
+    .arch-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; }
+    .arch-row:hover { background: var(--bg-hover); }
+    .arch-row .at { flex: 1; min-width: 0; text-align: left; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .arch-row .ad { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+    .arch-row .icon-btn { width: 30px; height: 30px; color: var(--text-3); }
+    .arch-row .icon-btn:hover { color: var(--text); }
+    .arch-row .icon-btn svg { width: 16px; height: 16px; }
+    .arch-empty { font-size: 13px; color: var(--text-3); padding: 4px 0 10px; }
+    /* 編輯過的訊息：左右切換版本（參考 ChatGPT 的 ‹ 2 / 3 ›） */
+    .ver-nav { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .ver-nav .icon-btn { width: 26px !important; height: 26px !important; }
+    .ver-nav .icon-btn[disabled] { opacity: .35; cursor: default; }
+    .msg.user.has-ver .user-actions { opacity: 1; }
+    .msg.user.has-ver .user-actions .icon-btn:not(.ver-btn) { opacity: 0; transition: opacity .15s; }
+    .msg.user.has-ver:hover .user-actions .icon-btn:not(.ver-btn), .msg.user.has-ver .user-actions:focus-within .icon-btn { opacity: 1; }
+    .icon-btn.flip-x svg { transform: scaleX(-1); }
+    /* 朗讀中 */
+    .actions .icon-btn.speaking { color: var(--text); background: var(--bg-hover); }
+    /* 數學公式：KaTeX 還沒載入（或離線）時先用等寬字顯示原式 */
+    .content .math:not([data-done]) { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: var(--text-2); }
+    .content .math-block { margin: 0 0 14px; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+    .content .math-block:not([data-done]) { display: block; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: var(--text-2); padding: 10px 14px; border-radius: 10px; background: var(--soft); }
+    .content .katex-display { margin: 0; }
+    /* 程式碼上色：用不搶眼的暖色系，不用藍紫 */
+    .code .tk-c { color: #8c8c8c; font-style: italic; }
+    .code .tk-s { color: #b5cea8; }
+    .code .tk-n { color: #e5c07b; }
+    .code .tk-k { color: #e0a370; }
+    .code .tk-l { color: #e5c07b; }
+    .code .tk-f { color: #f0e6c8; }
+    /* 字體大小（設定 → 一般） */
+    :root[data-fs="s"] .content, :root[data-fs="s"] .bubble, :root[data-fs="s"] .composer textarea { font-size: 14.5px; }
+    :root[data-fs="s"] .code pre code, :root[data-fs="s"] .code .ln { font-size: 12.5px; }
+    :root[data-fs="l"] .content, :root[data-fs="l"] .bubble, :root[data-fs="l"] .composer textarea { font-size: 18px; }
+    :root[data-fs="l"] .code pre code, :root[data-fs="l"] .code .ln { font-size: 15px; }
+    /* 快捷鍵面板 */
+    .keys-list { display: flex; flex-direction: column; }
+    .keys-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .keys-row:last-child { border-bottom: 0; }
+    .keys-row .kk { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .keys-row kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--bg); color: var(--text-2); font-size: 12px; text-align: center; }
   </style>
 </head>
 <body>
@@ -992,6 +1076,9 @@
         </button>
         <button class="nav-item" id="searchBtn" data-icon="search" title="搜尋對話">
           <span class="label">搜尋對話</span><kbd>Ctrl K</kbd>
+        </button>
+        <button class="nav-item" id="newProjectBtn" data-icon="folder" title="新增專案">
+          <span class="label">新增專案</span>
         </button>
       </nav>
       <div class="history" id="history"></div>
@@ -1030,7 +1117,7 @@
 
       <div class="dock" id="dock">
         <button class="scroll-down" id="scrollDownBtn" data-icon="arrowDown" aria-label="捲動到最新訊息" title="捲動到最新訊息"></button>
-        <div class="hero"><h1><span class="logo" data-logo></span><span id="greeting"></span></h1><p class="hero-sub">今天想聊些什麼？</p></div>
+        <div class="hero"><h1><span class="logo" data-logo></span><span id="greeting"></span></h1><p class="hero-sub">今天想聊些什麼？</p><div class="hero-proj" id="heroProj" hidden></div></div>
         <div class="limit-banner" id="limitBanner" role="status" hidden>
           <span class="lb-text" id="limitText"></span>
           <div class="bar" id="limitBar"><span></span></div>
@@ -1125,6 +1212,7 @@
     <div class="set-layout">
       <div class="set-tabs" role="tablist" aria-label="設定分類">
         <button type="button" class="set-tab" role="tab" data-tab="general" data-icon="gear">一般</button>
+        <button type="button" class="set-tab" role="tab" data-tab="custom" data-icon="user">個人化</button>
         <button type="button" class="set-tab" role="tab" data-tab="plan" data-icon="card">方案與用量</button>
         <button type="button" class="set-tab" role="tab" data-tab="data" data-icon="database">資料</button>
         <button type="button" class="set-tab" role="tab" data-tab="about" data-icon="info">關於</button>
@@ -1134,6 +1222,12 @@
         <div><div class="set-label">外觀</div><div class="set-desc">淺色、深色或跟隨系統</div></div>
         <div class="segmented" data-setting="theme">
           <button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button><button type="button" data-v="system">系統</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">字體大小</div><div class="set-desc">對話內容和輸入框的文字大小</div></div>
+        <div class="segmented" data-setting="fontSize">
+          <button type="button" data-v="s">小</button><button type="button" data-v="m">中</button><button type="button" data-v="l">大</button>
         </div>
       </div>
       <div class="set-row">
@@ -1155,10 +1249,31 @@
         </div>
       </div>
       </div>
+      <div class="set-panel" data-panel="custom" role="tabpanel" hidden>
+      <div class="set-row">
+        <div><div class="set-label">套用個人化設定</div><div class="set-desc">開啟後，NEXUX-1 每次回答都會參考下面的內容</div></div>
+        <div class="segmented" data-setting="customOn">
+          <button type="button" data-v="on">開啟</button><button type="button" data-v="off">關閉</button>
+        </div>
+      </div>
+      <div class="modal-body cu-fields" style="padding: 12px 0 4px">
+        <label class="fld" for="cuName">NEXUX 要怎麼稱呼你？</label>
+        <input class="text-input" id="cuName" maxlength="20" placeholder="例如：執行長、小明">
+        <label class="fld" for="cuAbout">關於你</label>
+        <textarea class="text-area" id="cuAbout" maxlength="1500" placeholder="例如：我是工程師，主要用 Python；住在台北"></textarea>
+        <label class="fld" for="cuStyle">希望 NEXUX 怎麼回答？</label>
+        <textarea class="text-area" id="cuStyle" maxlength="1500" placeholder="例如：用繁體中文、先講結論、盡量簡短、多用條列"></textarea>
+        <div class="fld-hint">只存在這台裝置上，會自動儲存。示範模式目前只用在問候語；NEXUX-1 串接後，每次對話都會參考。</div>
+      </div>
+      </div>
       <div class="set-panel" data-panel="plan" role="tabpanel" hidden>
         <div id="planPanel"></div>
       </div>
       <div class="set-panel" data-panel="data" role="tabpanel" hidden>
+      <div class="set-row" style="border-bottom: 0; padding-bottom: 4px">
+        <div><div class="set-label">已封存的對話</div><div class="set-desc">封存的對話不會出現在側邊欄，可以在這裡找回</div></div>
+      </div>
+      <div class="arch-list" id="archList"></div>
       <div class="set-row">
         <div><div class="set-label">匯出所有對話</div><div class="set-desc">下載成 JSON 檔備份</div></div>
         <button type="button" class="btn ghost sm" id="exportAllBtn">匯出</button>
@@ -1209,6 +1324,28 @@
         <button class="btn primary" value="ok">儲存</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="projectDialog" aria-labelledby="projectTitle">
+    <form method="dialog">
+      <div class="modal-head"><h2 id="projectTitle">新增專案</h2></div>
+      <div class="modal-body">
+        <label class="fld" for="projName">專案名稱</label>
+        <input class="text-input" id="projName" maxlength="40" placeholder="例如：保險客戶資料、期末報告">
+        <label class="fld" for="projInstr">專案指示（選填）</label>
+        <textarea class="text-area" id="projInstr" maxlength="3000" placeholder="這個專案裡的對話，NEXUX-1 都會參考這段說明。例如：回答時以台灣的保險法規為準。"></textarea>
+        <div class="fld-hint">把相關的對話放在同一個專案裡，比較好找；示範模式先保存指示，NEXUX-1 串接後才會實際參考。</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" value="cancel">取消</button>
+        <button class="btn primary" value="ok" id="projOk">建立</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="keysDialog" aria-labelledby="keysTitle">
+    <div class="modal-head"><h2 id="keysTitle">鍵盤快捷鍵</h2><button class="icon-btn" data-close data-icon="x" aria-label="關閉"></button></div>
+    <div class="modal-body"><div class="keys-list" id="keysList"></div></div>
   </dialog>
 
   <dialog class="modal" id="confirmDialog" aria-labelledby="confirmTitle">
@@ -1305,6 +1442,15 @@
       alert: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.2v.3"/>',
       arrowLeft: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
       arrowRight: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+      folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>',
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+      volume: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+      archive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+      unarchive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M12 18v-6M9.5 14.5L12 12l2.5 2.5"/>',
+      chevL: '<path d="M15 6l-6 6 6 6"/>',
+      chevR: '<path d="M9 6l6 6-6 6"/>',
+      keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
       database: '<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>'
     };
     function icon(name) {
@@ -1385,9 +1531,25 @@
     }
 
     /* ================= Markdown（先跳脫 HTML，再排版） ================= */
+    // 數學公式：$$…$$、\(…\)、$…$（避開「$5 和 $10」這種金額寫法）
+    var MATH_SPLIT = /(\$\$[^$]+?\$\$|\\\([\s\S]+?\\\)|\$(?!\s)(?:[^$\n\\]|\\.)+?(?<!\s)\$(?!\d))/;
+    function mathSpan(seg) {
+      var disp = seg.slice(0, 2) === '$$';
+      var tex = seg.slice(0, 1) === '$' && !disp ? seg.slice(1, -1) : seg.slice(2, -2);
+      return '<span class="math' + (disp ? ' math-d' : '') + '" data-tex="' + esc(tex) + '">' + esc(seg) + '</span>';
+    }
+    function mathBlock(tex) {
+      tex = tex.trim();
+      return '<div class="math-block" data-tex="' + esc(tex) + '">' + esc(tex) + '</div>';
+    }
     function inline(s) {
       return s.split(/(`[^`\n]+`)/g).map(function (part) {
         if (/^`[^`\n]+`$/.test(part)) return '<code>' + esc(part.slice(1, -1)) + '</code>';
+        return part.split(MATH_SPLIT).map(function (seg, k) { return k % 2 ? mathSpan(seg) : inlineText(seg); }).join('');
+      }).join('');
+    }
+    function inlineText(part) {
+      {
         var h = esc(part);
         h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         h = h.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
@@ -1403,12 +1565,85 @@
           return s && !isBlocked(s.url) ? '<a class="cite" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(s.title) + '">' + n + '</a>' : all;
         });
         return h;
-      }).join('');
+      }
     }
     function codeBlock(lang, code) {
       return '<div class="code"><div class="code-head"><span>' + esc(lang || 'code') + '</span>' +
         '<button type="button" class="copy-code">' + icon('copy') + '<span>複製</span></button></div>' +
-        '<pre><code>' + esc(code) + '</code></pre></div>';
+        '<div class="code-body"><div class="ln" aria-hidden="true">' + lineNums(code) + '</div>' +
+        '<pre><code>' + highlight(code, lang) + '</code></pre></div></div>';
+    }
+    // 程式碼左側的行號（另外放一欄，複製時不會被一起複製）
+    function lineNums(code) {
+      var n = String(code || '').replace(/\n$/, '').split('\n').length;
+      var a = [];
+      for (var i = 1; i <= n; i++) a.push(i);
+      return a.join('\n');
+    }
+    /* ---------- 程式碼上色（自己寫的簡易版：註解、字串、數字、關鍵字、函式名稱） ---------- */
+    var HL_KW = {}, HL_LIT = {};
+    ('if else elif for while do return function def class import from as export default const let var new this self super ' +
+     'try catch except finally raise throw in of is not and or with yield async await lambda pass break continue switch case ' +
+     'public private protected static void int long short float double char bool boolean string str struct enum interface ' +
+     'extends implements package fn mut impl use pub match where type typeof instanceof delete final abstract override virtual ' +
+     'namespace using include define template typename unsigned sizeof echo func go defer chan map range select insert update ' +
+     'create table into values set alter drop join on group order by having limit global nonlocal assert del then end local')
+      .split(' ').forEach(function (w) { HL_KW[w] = 1; });
+    'true false null undefined None True False nil NaN Infinity'.split(' ').forEach(function (w) { HL_LIT[w] = 1; });
+    function hlRe(lang) {
+      var hashLang = /^(py|python|sh|bash|shell|zsh|ruby|rb|r|yaml|yml|toml|perl|powershell|ps1|dockerfile|makefile|ini|conf)$/.test(lang);
+      var noSlash = /^(py|python|sh|bash|shell|zsh|ruby|rb|r|yaml|yml|toml|sql|ini|conf|lua)$/.test(lang);
+      var cm = [];
+      if (!noSlash) cm.push('\\/\\/[^\\n]*', '\\/\\*[\\s\\S]*?\\*\\/');
+      if (hashLang) cm.push('#[^\\n]*');
+      if (/^(sql|lua|haskell|hs)$/.test(lang)) cm.push('--[^\\n]*');
+      if (/^(html|xml|svg|vue)$/.test(lang)) cm.push('<!--[\\s\\S]*?-->');
+      var str = ['"""[\\s\\S]*?"""', "'''[\\s\\S]*?'''", '"(?:[^"\\\\\\n]|\\\\.)*"', "'(?:[^'\\\\\\n]|\\\\.)*'", '`(?:[^`\\\\]|\\\\.)*`'];
+      var num = '\\b0[xX][0-9a-fA-F]+\\b|\\b\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b';
+      return new RegExp('(' + (cm.length ? cm.join('|') : '(?!x)x') + ')|(' + str.join('|') + ')|(' + num + ')|([A-Za-z_$][\\w$]*)', 'g');
+    }
+    function highlight(code, lang) {
+      lang = (lang || '').toLowerCase();
+      if (!code || code.length > 30000 || /^(text|txt|plain|plaintext|output|log|console|md|markdown|csv)$/.test(lang)) return esc(code);
+      var re = hlRe(lang), sql = lang === 'sql', out = '', last = 0, m;
+      while ((m = re.exec(code))) {
+        if (!m[0]) { re.lastIndex++; continue; }
+        out += esc(code.slice(last, m.index));
+        var cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'n' : '';
+        if (!cls && m[4]) {
+          var w = sql ? m[4].toLowerCase() : m[4];
+          cls = HL_KW[w] ? 'k' : HL_LIT[m[4]] ? 'l' : code.charAt(re.lastIndex) === '(' ? 'f' : '';
+        }
+        out += cls ? '<span class="tk-' + cls + '">' + esc(m[0]) + '</span>' : esc(m[0]);
+        last = re.lastIndex;
+      }
+      return out + esc(code.slice(last));
+    }
+    /* ---------- 數學公式：用開源的 KaTeX 排版，只在回答裡真的有公式時才載入 ---------- */
+    var KATEX_URL = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
+    var katexState = 0;   // 0 還沒載入、1 載入中、2 可以用、3 載入失敗（就維持顯示原式）
+    function loadKatex() {
+      if (katexState) return;
+      katexState = 1;
+      var css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = KATEX_URL + 'katex.min.css';
+      document.head.appendChild(css);
+      var s = document.createElement('script');
+      s.src = KATEX_URL + 'katex.min.js';
+      s.onload = function () { katexState = 2; renderMath(document); };
+      s.onerror = function () { katexState = 3; };
+      document.head.appendChild(s);
+    }
+    function renderMath(root) {
+      var els = root.querySelectorAll('.math:not([data-done]), .math-block:not([data-done])');
+      if (!els.length) return;
+      if (katexState !== 2) { loadKatex(); return; }
+      els.forEach(function (el) {
+        try {
+          window.katex.render(el.dataset.tex, el, { displayMode: el.classList.contains('math-block') || el.classList.contains('math-d'), throwOnError: false });
+          el.dataset.done = '1';
+        } catch (e) {}
+      });
     }
     var RE = {
       fence: /^```/,
@@ -1422,7 +1657,7 @@
       tableSep: /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/
     };
     function isSpecial(l) {
-      return RE.fence.test(l) || RE.head.test(l) || RE.quote.test(l) || RE.ul.test(l) ||
+      return RE.fence.test(l) || /^\s*(\$\$|\\\[)/.test(l) || RE.head.test(l) || RE.quote.test(l) || RE.ul.test(l) ||
         RE.ol.test(l) || RE.hr.test(l) || RE.tableRow.test(l);
     }
     function splitRow(l) {
@@ -1452,6 +1687,20 @@
           continue;
         }
         if (!line.trim()) { i++; continue; }
+        // 獨立一行的公式：$$ … $$ 或 \[ … \]（可以跨好幾行；串流中還沒結束也先顯示）
+        var mt = line.trim();
+        if (/^(\$\$|\\\[)/.test(mt)) {
+          var close = mt.charAt(0) === '$' ? '$$' : '\\]';
+          var rest = mt.slice(2), endAt = rest.indexOf(close);
+          if (endAt < 0) {
+            buf = [rest]; i++;
+            while (i < lines.length && lines[i].indexOf(close) < 0) { buf.push(lines[i]); i++; }
+            if (i < lines.length) { buf.push(lines[i].slice(0, lines[i].indexOf(close))); i++; }
+            out.push(mathBlock(buf.join('\n')));
+            continue;
+          }
+          if (!rest.slice(endAt + 2).trim()) { out.push(mathBlock(rest.slice(0, endAt))); i++; continue; }
+        }
         if (RE.hr.test(line)) { out.push('<hr>'); i++; continue; }
         if ((m = line.match(RE.head))) {
           var n = m[1].length;
@@ -1500,9 +1749,10 @@
     /* ================= 狀態 ================= */
     function load() {
       var base = {
-        conversations: [], currentId: null, collapsed: false,
+        conversations: [], projects: [], draftProject: null, currentId: null, collapsed: false,
         tools: { web: false, browser: false },
-        settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0, pet: 'on' },
+        settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0, pet: 'on',
+                    fontSize: 'm', customOn: 'on', cuName: '執行長', cuAbout: '', cuStyle: '' },
         browserOpen: false, pet: null,
         plan: 'plus', billing: 'monthly', purchasedAt: Date.now(), refunded: false,
         usage: { month: monthKey(), used: 0, rollover: 0, windowStart: 0, windowUsed: 0 }
@@ -1526,6 +1776,8 @@
       if (!s || !Array.isArray(s.conversations)) return base;
       return {
         conversations: s.conversations,
+        projects: Array.isArray(s.projects) ? s.projects : [],
+        draftProject: null,
         currentId: null,
         collapsed: !!s.collapsed,
         tools: { web: !!(s.tools && s.tools.web), browser: !!(s.tools && s.tools.browser) },
@@ -1994,32 +2246,189 @@
       openMenu(anchor, [
         { label: c.pinned ? '取消釘選' : '釘選', icon: 'pin', onClick: function () { togglePin(c); } },
         { label: '重新命名', icon: 'edit', onClick: function () { renameConv(c); } },
+        { label: '移到專案', icon: 'folder', desc: c.projectId && findProject(c.projectId) ? '目前在「' + findProject(c.projectId).name + '」' : '', onClick: function () { moveMenu(anchor, c, align); } },
         { label: '匯出 Markdown', icon: 'download', onClick: function () { exportMd(c); } },
+        { label: '封存', icon: 'archive', onClick: function () { archiveConv(c); } },
         'sep',
         { label: '刪除', icon: 'trash', danger: true, onClick: function () { deleteConv(c); } }
       ], { align: align });
     }
 
+    /* ---------- 專案：把相關的對話放在一起，可以寫專案指示（參考 ChatGPT／Claude 的「專案」） ---------- */
+    function findProject(id) {
+      for (var i = 0; i < state.projects.length; i++) if (state.projects[i].id === id) return state.projects[i];
+      return null;
+    }
+    function projectDialog(p) {
+      return new Promise(function (resolve) {
+        var d = $('projectDialog');
+        $('projectTitle').textContent = p ? '編輯專案' : '新增專案';
+        $('projOk').textContent = p ? '儲存' : '建立';
+        $('projName').value = p ? p.name : '';
+        $('projInstr').value = p ? (p.instr || '') : '';
+        d.returnValue = '';
+        d.onclose = function () {
+          var name = $('projName').value.trim();
+          if (d.returnValue !== 'ok' || !name) { resolve(null); return; }
+          var instr = $('projInstr').value.trim();
+          if (p) { p.name = name.slice(0, 40); p.instr = instr; }
+          else { p = { id: uid(), name: name.slice(0, 40), instr: instr, open: true, createdAt: Date.now() }; state.projects.push(p); }
+          save(); renderAll();
+          resolve(p);
+        };
+        d.showModal();
+        $('projName').focus();
+      });
+    }
+    $('projName').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !isComposing(e)) { e.preventDefault(); $('projectDialog').close('ok'); }
+    });
+    function newProject() {
+      closePop(); closeMobileSidebar();
+      projectDialog(null).then(function (p) { if (p) { toast('已建立專案「' + p.name + '」'); newChat(p.id); } });
+    }
+    function moveMenu(anchor, c, align) {
+      var items = state.projects.map(function (p) {
+        return { label: p.name, checked: c.projectId === p.id, onClick: function () { moveTo(c, p.id); } };
+      });
+      items.push({ label: '不放在專案裡', checked: !c.projectId || !findProject(c.projectId), onClick: function () { moveTo(c, null); } });
+      items.push('sep', { label: '新增專案…', icon: 'folderPlus', onClick: function () {
+        projectDialog(null).then(function (p) { if (p) moveTo(c, p.id); });
+      } });
+      openMenu(anchor, items, { align: align });
+    }
+    function moveTo(c, pid) {
+      c.projectId = pid || null;
+      var p = pid && findProject(pid);
+      if (p) p.open = true;
+      save(); renderHistory();
+      toast(p ? '已移到專案「' + p.name + '」' : '已移出專案');
+    }
+    function projectMenu(anchor, p) {
+      openMenu(anchor, [
+        { label: '在這個專案開新對話', icon: 'pen', onClick: function () { newChat(p.id); } },
+        { label: '編輯專案', icon: 'edit', desc: '名稱與專案指示', onClick: function () { projectDialog(p); } },
+        'sep',
+        { label: '刪除專案', icon: 'trash', danger: true, onClick: function () { deleteProject(p); } }
+      ], { align: 'left' });
+    }
+    function deleteProject(p) {
+      var n = state.conversations.filter(function (c) { return c.projectId === p.id; }).length;
+      confirmDialog({ title: '刪除專案「' + p.name + '」？', body: '專案和專案指示會被刪除。' + (n ? '裡面的 ' + n + ' 則對話不會被刪除，會移回一般的對話列表。' : ''), ok: '刪除專案', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          state.projects = state.projects.filter(function (x) { return x !== p; });
+          state.conversations.forEach(function (c) { if (c.projectId === p.id) c.projectId = null; });
+          if (state.draftProject === p.id) state.draftProject = null;
+          save(); renderAll();
+          toast('已刪除專案');
+        });
+    }
+
+    /* ---------- 封存：不刪除，只是從側邊欄收起來（設定 → 資料 可以找回） ---------- */
+    function archiveConv(c) {
+      if (streaming && streaming.conv === c) stop();
+      c.archived = true;
+      if (state.currentId === c.id) state.currentId = null;
+      save(); renderAll();
+      toast('已封存，可以在「設定 → 資料」找回');
+    }
+    function renderArchived() {
+      var list = state.conversations.filter(function (c) { return c.archived; })
+        .sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      $('archList').innerHTML = list.length ? list.map(function (c) {
+        var d = new Date(c.updatedAt);
+        return '<div class="arch-row" data-id="' + esc(c.id) + '">' +
+          '<button type="button" class="at" data-act="open" title="開啟（會取消封存）">' + esc(c.title) + '</button>' +
+          '<span class="ad">' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>' +
+          '<button type="button" class="icon-btn" data-act="restore" aria-label="取消封存" title="取消封存">' + icon('unarchive') + '</button>' +
+          '<button type="button" class="icon-btn" data-act="del" aria-label="刪除" title="刪除">' + icon('trash') + '</button></div>';
+      }).join('') : '<div class="arch-empty">沒有封存的對話</div>';
+    }
+    $('archList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var c = findConv(b.closest('.arch-row').dataset.id);
+      if (!c) return;
+      if (b.dataset.act === 'del') {
+        confirmDialog({ title: '刪除對話？', body: '「' + c.title + '」會被永久刪除，無法復原。', ok: '刪除', danger: true }).then(function (yes) {
+          if (!yes) return;
+          state.conversations = state.conversations.filter(function (x) { return x !== c; });
+          save(); renderArchived(); renderHistory();
+        });
+        return;
+      }
+      c.archived = false;
+      save(); renderArchived(); renderHistory();
+      if (b.dataset.act === 'open') { $('settingsDialog').close(); openConv(c.id); }
+      else toast('已取消封存');
+    });
+
     function openConv(id) {
       if (streaming && streaming.conv.id !== id) stop();
+      stopSpeak();
+      var oc = findConv(id);
+      if (oc && oc.archived) { oc.archived = false; save(); toast('已取消封存'); }
       state.currentId = id;
       ub.aiHidden = false; ub.active = 'ai';   // 切換對話時，顯示這個對話裡 NEXUX-1 用過的分頁
       renderAll(); closeMobileSidebar();
       scrollToBottom();
     }
-    function newChat() {
+    // projectId：在某個專案裡開新對話（不給就是一般的新對話）
+    function newChat(projectId) {
       if (streaming) stop();
+      stopSpeak();
       state.currentId = null;
+      state.draftProject = typeof projectId === 'string' && findProject(projectId) ? projectId : null;
       renderAll(); closeMobileSidebar();
       input.focus();
     }
 
     /* ================= 側邊欄 ================= */
+    function convRow(c) {
+      var row = document.createElement('div');
+      row.className = 'conv' + (c.id === state.currentId ? ' active' : '') + (streaming && streaming.conv === c ? ' busy' : '');
+      row.dataset.id = c.id;
+      row.innerHTML =
+        '<button class="conv-btn" data-act="open" title="' + esc(c.title) + '">' + esc(c.title) + '</button>' +
+        '<button class="icon-btn conv-more" data-act="more" aria-label="對話選項" aria-haspopup="menu" aria-expanded="false">' + icon('dots') + '</button>';
+      return row;
+    }
+    function groupHead(text) {
+      var lab = document.createElement('div');
+      lab.className = 'group-label'; lab.textContent = text;
+      historyEl.appendChild(lab);
+    }
     function renderHistory() {
-      var list = state.conversations.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      var all = state.conversations.filter(function (c) { return !c.archived; })
+        .sort(function (a, b) { return b.updatedAt - a.updatedAt; });
       historyEl.innerHTML = '';
+      // 專案：放最上面，點一下展開／收合
+      if (state.projects.length) {
+        groupHead('專案');
+        state.projects.forEach(function (p) {
+          var chats = all.filter(function (c) { return c.projectId === p.id; });
+          var row = document.createElement('div');
+          row.className = 'proj' + (p.open ? ' open' : '') + (!currentConv() && state.draftProject === p.id ? ' active' : '');
+          row.dataset.pid = p.id;
+          row.innerHTML =
+            '<button class="proj-btn" data-act="ptoggle" title="' + esc(p.name) + '" aria-expanded="' + !!p.open + '">' +
+              '<span class="pchev">' + icon('chevron') + '</span>' + icon('folder') +
+              '<span class="pname">' + esc(p.name) + '</span><span class="pcount">' + chats.length + '</span></button>' +
+            '<button class="icon-btn conv-more" data-act="pmore" aria-label="專案選項" aria-haspopup="menu" aria-expanded="false">' + icon('dots') + '</button>';
+          historyEl.appendChild(row);
+          if (!p.open) return;
+          var box = document.createElement('div');
+          box.className = 'proj-chats';
+          box.dataset.pid = p.id;
+          box.innerHTML = '<button type="button" class="proj-new" data-act="pnew">' + icon('plus') + '在這個專案開新對話</button>';
+          chats.forEach(function (c) { box.appendChild(convRow(c)); });
+          historyEl.appendChild(box);
+        });
+      }
+      var list = all.filter(function (c) { return !c.projectId || !findProject(c.projectId); });
       if (!list.length) {
-        historyEl.innerHTML = '<div class="empty-history">還沒有對話紀錄</div>';
+        if (!state.projects.length) historyEl.innerHTML = '<div class="empty-history">還沒有對話紀錄</div>';
         return;
       }
       var lastGroup = null;
@@ -2027,27 +2436,25 @@
       var rest = list.filter(function (c) { return !c.pinned; });
       pinned.concat(rest).forEach(function (c) {
         var g = c.pinned ? '已釘選' : groupLabel(c.updatedAt);
-        if (g !== lastGroup) {
-          var lab = document.createElement('div');
-          lab.className = 'group-label'; lab.textContent = g;
-          historyEl.appendChild(lab);
-          lastGroup = g;
-        }
-        var row = document.createElement('div');
-        row.className = 'conv' + (c.id === state.currentId ? ' active' : '') + (streaming && streaming.conv === c ? ' busy' : '');
-        row.dataset.id = c.id;
-        row.innerHTML =
-          '<button class="conv-btn" data-act="open" title="' + esc(c.title) + '">' + esc(c.title) + '</button>' +
-          '<button class="icon-btn conv-more" data-act="more" aria-label="對話選項" aria-haspopup="menu" aria-expanded="false">' + icon('dots') + '</button>';
-        historyEl.appendChild(row);
+        if (g !== lastGroup) { groupHead(g); lastGroup = g; }
+        historyEl.appendChild(convRow(c));
       });
     }
     historyEl.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
+      var act = btn.dataset.act;
+      if (act === 'ptoggle' || act === 'pmore' || act === 'pnew') {
+        var p = findProject((btn.closest('[data-pid]') || {}).dataset.pid);
+        if (!p) return;
+        if (act === 'ptoggle') { p.open = !p.open; save(); renderHistory(); }
+        else if (act === 'pnew') newChat(p.id);
+        else projectMenu(btn, p);
+        return;
+      }
       var c = findConv(btn.closest('.conv').dataset.id);
       if (!c) return;
-      if (btn.dataset.act === 'open') openConv(c.id);
+      if (act === 'open') openConv(c.id);
       else convMenu(btn, c, 'left');
     });
 
@@ -2075,6 +2482,8 @@
         { label: '升級方案', icon: 'spark', onClick: openPlans },
         'sep',
         { label: '設定', icon: 'gear', onClick: function () { openSettings('general'); } },
+        { label: '個人化', icon: 'user', onClick: function () { openSettings('custom'); } },
+        { label: '鍵盤快捷鍵', icon: 'keyboard', onClick: openKeys },
         { label: dark ? '切換為淺色模式' : '切換為深色模式', icon: dark ? 'sun' : 'moon', onClick: function () {
           state.settings.theme = dark ? 'light' : 'dark';
           save(); applyTheme();
@@ -2086,7 +2495,29 @@
     function updateGreeting() {
       var h = new Date().getHours();
       var g = h < 5 ? '夜深了' : h < 12 ? '早安' : h < 18 ? '午安' : '晚安';
-      $('greeting').innerHTML = g + '，<span class="grad">執行長</span>';
+      var name = state.settings.customOn !== 'off' ? String(state.settings.cuName || '').trim() : '';
+      $('greeting').innerHTML = esc(g) + (name ? '，<span class="gname">' + esc(name) + '</span>' : '');
+      var p = state.draftProject && findProject(state.draftProject);
+      $('heroProj').hidden = !p;
+      if (p) $('heroProj').innerHTML = icon('folder') + '<span>在專案「' + esc(p.name) + '」裡開新對話</span>' +
+        '<button type="button" id="heroProjX" aria-label="不放在專案裡" title="不放在專案裡">' + icon('x').replace('<svg ', '<svg width="13" height="13" ') + '</button>';
+    }
+    $('heroProj').addEventListener('click', function (e) {
+      if (!e.target.closest('#heroProjX')) return;
+      state.draftProject = null;
+      updateGreeting(); renderHistory();
+    });
+    // 這次對話要給 NEXUX-1 的額外指示：個人化設定＋專案指示（NEXUX-1 串接後由模型參考）
+    function buildInstructions(c) {
+      var parts = [], s = state.settings;
+      if (s.customOn !== 'off') {
+        if (String(s.cuName || '').trim()) parts.push('稱呼使用者為：' + s.cuName.trim());
+        if (String(s.cuAbout || '').trim()) parts.push('關於使用者：' + s.cuAbout.trim());
+        if (String(s.cuStyle || '').trim()) parts.push('回答風格：' + s.cuStyle.trim());
+      }
+      var p = c && c.projectId && findProject(c.projectId);
+      if (p && p.instr) parts.push('專案「' + p.name + '」的指示：' + p.instr);
+      return parts.join('\n');
     }
     function renderTop() {
       var c = currentConv();
@@ -2132,13 +2563,19 @@
       var el = document.createElement('div');
       el.dataset.index = i;
       if (m.role === 'user') {
-        el.className = 'msg user';
+        var hasVer = !!(m.vers && m.vers.length > 1);
+        el.className = 'msg user' + (hasVer ? ' has-ver' : '');
         var files = (m.files || []).map(function (f) {
           return '<span class="file-chip">' + icon('file') + '<span class="fname">' + esc(f.name) + '</span></span>';
         }).join('');
         el.innerHTML = (files ? '<div class="files">' + files + '</div>' : '') +
           (m.content ? '<div class="bubble">' + esc(m.content) + '</div>' : '') +
           '<div class="user-actions">' +
+            (hasVer ? '<span class="ver-nav">' +
+              '<button class="icon-btn ver-btn" data-act="vprev" aria-label="上一個版本" title="上一個版本"' + (m.vi <= 0 ? ' disabled' : '') + '>' + icon('chevL') + '</button>' +
+              '<span>' + (m.vi + 1) + ' / ' + m.vers.length + '</span>' +
+              '<button class="icon-btn ver-btn" data-act="vnext" aria-label="下一個版本" title="下一個版本"' + (m.vi >= m.vers.length - 1 ? ' disabled' : '') + '>' + icon('chevR') + '</button>' +
+            '</span>' : '') +
             '<button class="icon-btn" data-act="copy" aria-label="複製訊息" title="複製">' + icon('copy') + '</button>' +
             '<button class="icon-btn" data-act="edit" aria-label="編輯訊息" title="編輯">' + icon('edit') + '</button>' +
           '</div>';
@@ -2156,6 +2593,7 @@
     function actionsHTML(m, isLast) {
       return '<div class="actions">' +
         '<button class="icon-btn" data-act="copy" aria-label="複製回覆" title="複製">' + icon('copy') + '</button>' +
+        ('speechSynthesis' in window ? '<button class="icon-btn' + (speakState && speakState.msg === m ? ' speaking' : '') + '" data-act="speak" aria-label="朗讀" title="' + (speakState && speakState.msg === m ? '停止朗讀' : '朗讀') + '">' + icon(speakState && speakState.msg === m ? 'stop' : 'volume') + '</button>' : '') +
         (isLast ? '<button class="icon-btn" data-act="regen" aria-label="重新生成" title="重新生成">' + icon('refresh') + '</button>' : '') +
         '<button class="icon-btn' + (m.feedback === 'up' ? ' on' : '') + '" data-act="up" aria-label="回答很好" title="回答很好" aria-pressed="' + (m.feedback === 'up') + '">' + icon('thumb') + '</button>' +
         '<button class="icon-btn flip' + (m.feedback === 'down' ? ' on' : '') + '" data-act="down" aria-label="回答不好" title="回答不好" aria-pressed="' + (m.feedback === 'down') + '">' + icon('thumb') + '</button>' +
@@ -2232,6 +2670,7 @@
       var srcs = ((m.search && m.search.sources) || []).slice();
       if (m.browse && m.browse.found && m.browse.found.url) srcs.push({ url: String(m.browse.found.url).replace(/[()\s]/g, function (ch) { return encodeURIComponent(ch); }) });
       target.innerHTML = md(m.content, { sources: srcs });
+      renderMath(target);
       if (live) {
         // 把游標放進最後一段文字的結尾
         var last = target.lastElementChild;
@@ -2272,6 +2711,10 @@
         });
       } else if (act === 'edit') {
         startEdit(msgEl, c, idx);
+      } else if (act === 'vprev' || act === 'vnext') {
+        switchVer(c, idx, act === 'vprev' ? -1 : 1);
+      } else if (act === 'speak') {
+        speak(m, btn);
       } else if (act === 'regen') {
         if (streaming || idx !== c.messages.length - 1) return;
         if (!checkQuota()) return;
@@ -2304,8 +2747,12 @@
         var text = ta.value.trim();
         if (!text && !(m.files || []).length) return;
         if (!checkQuota()) return;
+        // 保留舊版本（連同它後面的回覆），之後可以用 ‹ › 切回去
+        var vers = m.vers ? m.vers.slice() : [];
+        var snap = stripVer(c.messages.slice(i));
+        if (m.vers) vers[m.vi] = snap; else vers.push(snap);
         c.messages = c.messages.slice(0, i);
-        c.messages.push({ role: 'user', content: text, files: m.files || [] });
+        c.messages.push({ role: 'user', content: text, files: m.files || [], vers: vers.concat([null]), vi: vers.length });
         respond(c);
       }
       ta.addEventListener('input', function () { autosizeEl(ta, 320); });
@@ -2319,6 +2766,84 @@
       el.querySelector('[data-edit="send"]').addEventListener('click', commit);
     }
 
+    /* ---------- 編輯過的訊息：版本切換 ----------
+     * 每個版本存的是「那則訊息＋它後面的整段對話」，目前這個版本的位置在切走時才存進去。 */
+    function stripVer(tail) {
+      var t = tail.slice();
+      t[0] = Object.assign({}, t[0]);
+      delete t[0].vers; delete t[0].vi;
+      return t;
+    }
+    function switchVer(c, i, dir) {
+      if (streaming) { toast('請先停止目前的回覆'); return; }
+      var cur = c.messages[i], k = cur.vi + dir;
+      if (!cur.vers || k < 0 || k >= cur.vers.length || !cur.vers[k]) return;
+      stopSpeak();
+      var vers = cur.vers.slice();
+      vers[cur.vi] = stripVer(c.messages.slice(i));
+      var target = vers[k];
+      c.messages = c.messages.slice(0, i).concat([Object.assign({}, target[0], { vers: vers, vi: k })], target.slice(1));
+      save(); renderMain();
+    }
+
+    /* ---------- 朗讀回答：用瀏覽器內建的語音，優先用裝置本機的聲音 ---------- */
+    var speakState = null;   // { msg, btn }
+    function stopSpeak() {
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      speakState = null;
+      // 畫面可能重畫過，直接把所有「朗讀中」的按鈕恢復原狀
+      document.querySelectorAll('[data-act="speak"].speaking').forEach(function (b) {
+        b.classList.remove('speaking'); b.innerHTML = icon('volume'); b.title = '朗讀';
+      });
+    }
+    function speechText(src) {
+      return String(src || '')
+        .replace(/```[\s\S]*?(```|$)/g, '（程式碼略過）')
+        .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]/g, '（公式略過）')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/\[\d{1,2}\]/g, '')
+        .replace(/^\s*#{1,6}\s+/gm, '')
+        .replace(/^\s*([-*>]|\d+[.)])\s+/gm, '')
+        .replace(/^\s*\|?[-:| ]{3,}\|?\s*$/gm, '')
+        .replace(/\|/g, '，')
+        .replace(/[*_~]/g, '')
+        .trim();
+    }
+    function pickVoice() {
+      var vs = speechSynthesis.getVoices();
+      var zh = vs.filter(function (v) { return /^zh[-_]TW/i.test(v.lang); });
+      if (!zh.length) zh = vs.filter(function (v) { return /^zh/i.test(v.lang); });
+      var local = zh.filter(function (v) { return v.localService; });
+      return local[0] || zh[0] || null;
+    }
+    function speak(m, btn) {
+      if (!('speechSynthesis' in window)) { toast('這個瀏覽器不支援朗讀'); return; }
+      if (speakState && speakState.msg === m) { stopSpeak(); return; }
+      stopSpeak();
+      var text = speechText(m.content);
+      if (!text) return;
+      // 切成一句一句唸，避免有些瀏覽器唸長文唸到一半停住
+      var chunks = (text.match(/[^。！？!?\n]+[。！？!?]?/g) || [text])
+        .map(function (s) { return s.trim(); }).filter(Boolean);
+      var st = { msg: m, btn: btn };
+      speakState = st;
+      btn.classList.add('speaking'); btn.innerHTML = icon('stop'); btn.title = '停止朗讀';
+      var v = pickVoice();
+      chunks.forEach(function (ch, k) {
+        var u = new SpeechSynthesisUtterance(ch);
+        u.lang = v ? v.lang : 'zh-TW';
+        if (v) u.voice = v;
+        if (k === chunks.length - 1) u.onend = function () { if (speakState === st) stopSpeak(); };
+        u.onerror = function (e) {
+          if (speakState !== st || e.error === 'interrupted' || e.error === 'canceled') return;
+          stopSpeak(); toast('無法朗讀，請確認裝置有中文語音');
+        };
+        speechSynthesis.speak(u);
+      });
+    }
+    if ('speechSynthesis' in window) speechSynthesis.getVoices();   // Chrome 要先呼叫一次才會載入語音清單
+
     /* ---------- 傳送與串流 ---------- */
     function send(text) {
       text = (text || '').trim();
@@ -2328,6 +2853,8 @@
       var c = currentConv();
       if (!c) {
         c = { id: uid(), title: makeTitle(text || pendingFiles[0].name), messages: [], createdAt: Date.now(), updatedAt: Date.now() };
+        if (state.draftProject && findProject(state.draftProject)) c.projectId = state.draftProject;
+        state.draftProject = null;
         state.conversations.unshift(c);
         state.currentId = c.id;
       }
@@ -2341,7 +2868,7 @@
 
     async function respond(c) {
       var inTok = inputTokens(c.messages);   // 這次要送進模型的對話
-      var opts = {};   // 要不要上網搜尋、要不要用瀏覽器，一律由 NEXUX-1 自己判斷
+      var opts = { instructions: buildInstructions(c) };   // 要不要上網搜尋、要不要用瀏覽器，一律由 NEXUX-1 自己判斷
       var msg = { role: 'assistant', content: '', model: MODEL_NAME, phase: 'text' };
       c.messages.push(msg);
       c.updatedAt = Date.now();
@@ -3818,6 +4345,7 @@
       var pref = state.settings.theme;
       var t = pref === 'system' ? (mqDark.matches ? 'dark' : 'light') : pref;
       document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.fs = state.settings.fontSize || 'm';
       syncSettings();
     }
     mqDark.addEventListener('change', function () { if (state.settings.theme === 'system') applyTheme(); });
@@ -3835,7 +4363,20 @@
       });
       document.querySelectorAll('.set-panel').forEach(function (p) { p.hidden = p.dataset.panel !== name; });
       if (name === 'plan') renderPlanPanel();
+      if (name === 'data') renderArchived();
+      if (name === 'custom') {
+        $('cuName').value = state.settings.cuName || '';
+        $('cuAbout').value = state.settings.cuAbout || '';
+        $('cuStyle').value = state.settings.cuStyle || '';
+      }
     }
+    // 個人化欄位：打字就自動儲存
+    ['cuName', 'cuAbout', 'cuStyle'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        state.settings[id] = this.value;
+        save(); updateGreeting();
+      });
+    });
     function openSettings(tab) {
       closePop(); closeMobileSidebar(); syncSettings();
       showTab(typeof tab === 'string' ? tab : 'general');
@@ -3944,6 +4485,8 @@
         state.settings[key] = key === 'enterToSend' ? b.dataset.v === 'true' : b.dataset.v;
         save(); applyTheme(); updateSendBtn();
         if (key === 'pet') { renderPet(); if (b.dataset.v !== 'off') petWake(); }
+        if (key === 'customOn') updateGreeting();
+        if (key === 'enterToSend' && $('keysDialog').open) renderKeys();
       });
     });
     $('exportAllBtn').addEventListener('click', function () {
@@ -3966,12 +4509,41 @@
     });
 
     /* ================= 全域快捷鍵 ================= */
-    $('newChatBtn').addEventListener('click', newChat);
-    $('topNewChatBtn').addEventListener('click', newChat);
+    $('newChatBtn').addEventListener('click', function () { newChat(); });
+    $('topNewChatBtn').addEventListener('click', function () { newChat(); });
+    $('newProjectBtn').addEventListener('click', newProject);
+    var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    function renderKeys() {
+      var M = IS_MAC ? '⌘' : 'Ctrl';
+      var send = state.settings.enterToSend;
+      var rows = [
+        ['開新對話', [M, 'Shift', 'O']],
+        ['搜尋對話', [M, 'K']],
+        ['收合／展開側邊欄', [M, 'Shift', 'S']],
+        ['移到輸入框', ['Shift', 'Esc']],
+        ['開啟設定', [M, ',']],
+        ['顯示快捷鍵', [M, '/']],
+        ['傳送訊息', send ? ['Enter'] : [M, 'Enter']],
+        ['換行', send ? ['Shift', 'Enter'] : ['Enter']],
+        ['停止回覆／關閉選單', ['Esc']]
+      ];
+      $('keysList').innerHTML = rows.map(function (r) {
+        return '<div class="keys-row"><span>' + r[0] + '</span><span class="kk">' +
+          r[1].map(function (k) { return '<kbd>' + esc(k) + '</kbd>'; }).join('') + '</span></div>';
+      }).join('');
+    }
+    function openKeys() {
+      closePop(); closeMobileSidebar(); renderKeys();
+      if (!$('keysDialog').open) $('keysDialog').showModal();
+    }
     document.addEventListener('keydown', function (e) {
       var mod = e.ctrlKey || e.metaKey;
       if (mod && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (!$('searchDialog').open) openSearch(); return; }
       if (mod && e.shiftKey && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); newChat(); return; }
+      if (mod && !e.shiftKey && e.key === '/') { e.preventDefault(); if ($('keysDialog').open) $('keysDialog').close(); else if (!document.querySelector('dialog[open]')) openKeys(); return; }
+      if (mod && !e.shiftKey && e.key === ',') { e.preventDefault(); if (!document.querySelector('dialog[open]')) openSettings('general'); return; }
+      if (mod && e.shiftKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); if (!document.querySelector('dialog[open]')) toggleSidebar(); return; }
+      if (e.shiftKey && !mod && e.key === 'Escape') { e.preventDefault(); if (!document.querySelector('dialog[open]')) { closePop(); input.focus(); } return; }
       if (e.key !== 'Escape') return;
       if (rec) { finishRec(false); return; }
       if (openPop) { closePop(); return; }
