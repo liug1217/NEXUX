@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 手機版鎖定：不能放大縮小、不能左右拖動（像 App 一樣） -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>NEXUX</title>
   <script>
     // 在畫面繪製前套用主題，避免閃爍
@@ -16,6 +17,16 @@
         t = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
       } catch (e) {}
       document.documentElement.dataset.theme = t;
+    })();
+    // iPhone 的 Safari 不理會 user-scalable=no，所以直接擋掉雙指縮放手勢
+    (function () {
+      function block(e) { e.preventDefault(); }
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
+        document.addEventListener(n, block, { passive: false });
+      });
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault();
+      }, { passive: false });
     })();
   </script>
   <style>
@@ -73,7 +84,10 @@
 
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    html, body { height: 100%; margin: 0; }
+    html, body { height: 100%; margin: 0; overflow-x: hidden; overscroll-behavior: none; }
+    /* 禁止雙擊放大與雙指縮放（只留上下捲動）；iPhone 會忽略 user-scalable=no，所以另外用 touch-action 和下方的程式擋 */
+    html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { max-width: 100vw; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background: var(--bg); color: var(--text);
