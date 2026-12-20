@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "NEXUX 瀏覽器助手",
+  "version": "0.1.0",
+  "description": "讓 NEXUX AI 在你的 Chrome 裡開網頁、搜尋、點擊和閱讀。只操作它自己開的視窗，不碰你其他分頁。",
+  "minimum_chrome_version": "120",
+  "permissions": ["tabs", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://ai.nexuxai.net/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": []
+}

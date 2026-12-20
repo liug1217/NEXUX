@@ -246,7 +246,14 @@
     /* 語音輸入 */
     .composer.recording textarea { display: none; }
     .composer.recording .attachments { display: none; }
-    .composer.recording .toolbar { margin-top: 0; }
+    .composer.recording .toolbar { margin-top: 10px; }
+    .rec-text {
+      min-height: 28px; max-height: 240px; overflow-y: auto; padding: 2px 8px;
+      font-size: 15.5px; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: break-word;
+    }
+    .rec-text[hidden] { display: none; }
+    .rec-text .interim { color: var(--text-3); }
+    .rec-text .ph { color: var(--text-3); }
     .composer.recording .spacer { display: none; }
     #micBtn.on { background: var(--bg-active); color: var(--text); border-color: var(--border-strong); }
     .rec-bar { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 6px; }
@@ -699,6 +706,10 @@
     .bp-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px; text-align: center; color: var(--text-3); font-size: 14px; }
     .bp-empty svg { width: 40px; height: 40px; color: var(--text-3); }
     .bp-empty b { color: var(--text); font-size: 15px; font-weight: 600; }
+    .bp-ext { margin-top: 6px; max-width: 320px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+    .bp-ext.on { display: inline-flex; align-items: center; gap: 6px; }
+    .bp-empty .bp-ext svg { width: 15px; height: 15px; color: var(--text-2); flex-shrink: 0; }
+    .bp-shot { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
     .bp-hl {
       position: absolute; display: none; pointer-events: none; z-index: 3;
       border: 2px solid var(--text); border-radius: 9px; transition: all .45s ease;
@@ -757,6 +768,8 @@
     .fp-new h2 { margin: 0 0 20px; font-size: 20px; font-weight: 650; }
     .fp-new .fp-form { margin-bottom: 26px; }
     .fp-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .fp-new .bp-ext { display: inline-flex; margin-top: 28px; max-width: 400px; }
+    .fp-new .bp-ext svg { width: 15px; height: 15px; flex-shrink: 0; }
     .fp-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; border-radius: 14px; font-size: 12px; color: var(--text-2); cursor: pointer; }
     .fp-tile:hover { background: var(--bg-hover); color: var(--text); }
     .fp-tile i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--bg-hover); font-style: normal; font-weight: 700; color: var(--text); }
@@ -894,6 +907,7 @@
         <form class="composer" id="composer">
           <div class="attachments" id="attachments"></div>
           <textarea id="input" rows="1" placeholder="詢問 NEXUX AI" aria-label="訊息輸入框"></textarea>
+          <div class="rec-text" id="recText" hidden aria-live="polite"></div>
           <div class="toolbar">
             <button type="button" class="tool-btn icon-only" id="attachBtn" data-icon="plus" aria-label="上傳檔案" title="上傳檔案（文字檔）"></button>
             <input type="file" id="fileInput" multiple hidden>
@@ -906,7 +920,7 @@
             </div>
             <button type="button" class="tool-btn icon-only" id="recCancelBtn" data-icon="x" aria-label="取消錄音" title="取消（Esc）" hidden></button>
             <button type="button" class="send-btn" id="recDoneBtn" data-icon="check" aria-label="完成錄音" title="完成" hidden></button>
-            <button type="button" class="tool-btn icon-only" id="micBtn" data-icon="mic" aria-label="語音輸入" title="語音輸入"></button>
+            <button type="button" class="tool-btn icon-only" id="micBtn" data-icon="mic" aria-label="語音輸入" title="語音輸入（暫時使用瀏覽器內建的語音辨識）"></button>
             <button type="submit" class="send-btn" id="sendBtn" aria-label="傳送" disabled></button>
           </div>
         </form>
@@ -1015,7 +1029,8 @@
         <ul class="about-list">
           <li><div class="set-label">NEXUX-1</div><div class="set-desc">由 NEXUX AI 團隊開發的第一代模型，主要使用繁體中文。</div></li>
           <li><div class="set-label">網路搜尋</div><div class="set-desc">需要最新資訊時，NEXUX-1 會自動上網搜尋，回答會附上來源。</div></li>
-          <li><div class="set-label">瀏覽器</div><div class="set-desc">請 NEXUX-1 幫你操作網頁（例如「幫我打開網站查…」），它會在右側的瀏覽器裡開網頁、點擊、輸入。上方的地球按鈕可以打開或關閉瀏覽器。你可以隨時暫停、停止或接手；遇到登入、付款或送出表單，一律交給你親自操作，NEXUX-1 看不到你輸入的密碼。</div></li>
+          <li><div class="set-label">語音輸入</div><div class="set-desc">按傳送按鈕旁的麥克風就能用說的，說話時文字會即時出現，並自動補上標點；按 ✓ 後文字放進輸入框，確認後再送出。目前暫時使用瀏覽器內建的語音辨識（例如 Chrome 會把聲音傳到 Google 辨識），NEXUX-1 學會聽之後會改成自己辨識。</div></li>
+          <li><div class="set-label">瀏覽器</div><div class="set-desc">請 NEXUX-1 幫你操作網頁（例如「幫我打開網站查…」），它會在右側的瀏覽器裡開網頁、點擊、輸入。上方的地球按鈕可以打開或關閉瀏覽器。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能後，NEXUX-1 會在你 Chrome 裡一個獨立的「NEXUX-1」視窗操作真的網頁，不會碰你其他分頁；沒安裝時是示範模式。你可以隨時暫停、停止或接手；遇到登入、付款或送出表單，一律交給你親自操作，NEXUX-1 看不到你輸入的密碼。</div></li>
           <li><div class="set-label">安全</div><div class="set-desc">回答裡的連結只會來自這次的搜尋結果，並排除已知的詐騙和盜版網站。</div></li>
           <li><div class="set-label">版本</div><div class="set-desc">NEXUX AI v0.3 · 示範模式（NEXUX-1 訓練中，尚未串接）</div></li>
         </ul>
@@ -1570,7 +1585,7 @@
       identity: /你是誰|你叫什麼|你的名字|自我介紹|介紹(一下)?你自己|你是什麼/,
       maker: /誰(開發|做|訓練|創造|設計)|開發者|哪(家|間)公司/,
       browse: /(能|可以|會)(不能)?上網|連網/,
-      agent: /(打開|開啟|前往|進入|點開|幫我(上|到|去)).{0,12}(網站|網頁|官網|頁面)|(幫我|替我)(訂|預約|購買|買|下單|填|報名|登入|操作)|瀏覽器/,
+      agent: /(打開|開啟|前往|進入|點開|幫我(上|到|去)).{0,12}(網站|網頁|官網|頁面)|(打開|開啟|前往|進入|點開|上|到|去)\s*(維基|YouTube|youtube|PChome|pchome|momo|蝦皮|高鐵|台鐵|臺鐵|Google|google|https?:\/\/|www\.)|(幫我|替我)(訂|預約|購買|買|下單|填|報名|登入|操作)|瀏覽器/,
       fresh: /最新|今天|今日|昨天|最近|近期|新聞|天氣|股價|匯率|現在|即時|比分|發表會|20\d\d/,
       letter: /信|請假/,
       translate: /翻譯|英文|日文/,
@@ -1656,6 +1671,19 @@
     function browseAnswer(r, q) {
       var demo = '\n\n> 這是 **示範模式**：右側是模擬的網頁，NEXUX-1 串接之後會操作真實的網站。';
       if (r.status === 'cancelled') return '好的，這次不使用瀏覽器。需要的話，隨時再叫我。';
+      if (r.real) {
+        var rule = '\n\n> NEXUX-1 還不會自己判斷要點哪裡，這次「去哪個網站、開哪個結果」是由簡單規則決定的；頁面內容是直接節錄，還沒有經過 NEXUX-1 整理。';
+        if (r.closed) return '你關閉了 NEXUX-1 的視窗，我已經停止操作。';
+        if (r.captcha) return '網站要求先完成驗證碼（證明不是機器人）。驗證碼一律由你親自完成，我不會代為作答，所以先停在這裡。你在 Chrome 的「NEXUX-1」視窗完成驗證後，再叫我一次就好。';
+        if (r.error && !r.found) return '這次沒辦法完成：' + r.error.replace(/[。.]$/, '') + '。你可以再試一次，或換個說法告訴我要去哪個網站。';
+        var f = r.found || {};
+        var head = r.handoff === 'skipped' ? '這一步需要你親自處理，我停在這個頁面，沒有輸入任何帳號、密碼或付款資料：'
+          : r.handoff === 'taken' ? '需要親自操作的部分由你完成了。我開啟的頁面是：'
+          : '我在你 Chrome 的「NEXUX-1」視窗開啟了這個頁面：';
+        var excerpt = (f.text || '').slice(0, 300).replace(/\n+/g, '\n>\n> ');
+        return head + '\n\n**[' + (f.title || hostOf(f.url) || '網頁').replace(/[\[\]]/g, '') + '](' + f.url + ')**' +
+          (excerpt ? '\n\n頁面開頭節錄：\n\n> ' + excerpt + (f.text && f.text.length > 300 ? '…' : '') : '') + rule;
+      }
       if (r.handoff === 'skipped') {
         return '這個步驟需要登入，我已經停在登入頁面，交給你處理。我沒有輸入任何帳號或密碼；你登入之後，再告訴我要繼續做什麼就好。' + demo;
       }
@@ -2258,6 +2286,41 @@
     }
     function isLiveBrowse(b) { return !!(bs && b && bs.msg.browse === b); }
 
+    /* ---------- NEXUX 瀏覽器助手（Chrome 擴充功能） ----------
+     * 裝了擴充功能，NEXUX-1 就在你的 Chrome 裡開一個獨立的「NEXUX-1」視窗，真的開網頁、點擊、閱讀，
+     * 畫面再傳回右側面板。沒裝就維持示範模式。擴充功能的程式在 extension/ 資料夾。
+     */
+    var ext = { ready: false, version: '', seq: 0, wait: {} };
+    window.addEventListener('message', function (e) {
+      if (e.source !== window) return;
+      var d = e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.nexux === 'ext-hello') {
+        var was = ext.ready;
+        ext.ready = true; ext.version = d.version || '';
+        if (!was) renderBrowser();
+      } else if (d.nexux === 'ext-res') {
+        var w = ext.wait[d.id];
+        if (!w) return;
+        delete ext.wait[d.id]; clearTimeout(w.t);
+        if (d.ok) w.ok(d.data); else w.no(new Error(d.error || '瀏覽器助手沒有回應'));
+      } else if (d.nexux === 'ext-event' && d.type === 'closed') {
+        if (bs && bs.msg.browse.real) { bs.closed = true; bpWake(); }
+      }
+    });
+    try { window.postMessage({ nexux: 'ext-ping' }, '/'); } catch (e) {}
+    function extCall(cmd, args, ms) {
+      return new Promise(function (ok, no) {
+        var id = ++ext.seq;
+        ext.wait[id] = { ok: ok, no: no, t: setTimeout(function () { delete ext.wait[id]; no(new Error('瀏覽器助手沒有回應')); }, ms || 30000) };
+        window.postMessage({ nexux: 'ext-req', id: id, cmd: cmd, args: args || {} }, '/');
+      });
+    }
+    // 畫面截圖很大，不存進 localStorage（不可列舉的屬性不會被 JSON 存起來）
+    function setShot(page, data) {
+      Object.defineProperty(page, 'shot', { value: data || '', writable: true, enumerable: false, configurable: true });
+    }
+
     /* ---------- 分頁（參考 Chrome／Edge／Safari） ----------
      * 「NEXUX-1 的分頁」：這個對話裡 AI 操作的網頁（跟著對話切換）
      * 你自己的分頁：按「＋」開的新分頁，可以自己輸入網址、搜尋、上一頁／下一頁、加書籤
@@ -2308,7 +2371,7 @@
       if (!p) return '新分頁';
       if (p.kind === 'newtab') return '新分頁';
       if (p.kind === 'search') return p.typed ? p.typed + ' - 示範搜尋' : '示範搜尋';
-      if (p.kind === 'article' || p.kind === 'login') return p.title;
+      if (p.kind === 'article' || p.kind === 'login' || p.kind === 'real') return p.title || hostOf(url) || '網頁';
       if (p.kind === 'blocked') return '已封鎖的網站';
       return hostOf(url) || '網頁';
     }
@@ -2370,13 +2433,23 @@
       clearTimeout(ub.loading.timer); ub.loading = null; renderBrowser();
     }
 
+    function extNote() {
+      return ext.ready
+        ? '<span class="bp-ext on">' + icon('check') + 'NEXUX 瀏覽器助手已連線：請 NEXUX-1 操作網頁時，會用你 Chrome 裡真的網頁</span>'
+        : '<span class="bp-ext">目前是示範模式。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能，NEXUX-1 就能操作真的網頁。</span>';
+    }
     // 模擬的網頁畫面（示範用）
     function fpHTML(p, editable) {
       var ro = editable ? '' : ' readonly';
       if (!p) {
         return '<div class="bp-empty">' + icon('globe') + '<b>NEXUX-1 的瀏覽器</b>' +
           '<span>需要操作網頁時，NEXUX-1 會在這裡開網頁、點擊和輸入。<br>你可以隨時暫停、停止或接手。</span>' +
-          '<span>試試看：「幫我打開網站查颱風最新消息」</span></div>';
+          '<span>試試看：「幫我打開網站查颱風最新消息」</span>' + extNote() + '</div>';
+      }
+      if (p.kind === 'real') {
+        if (p.shot) return '<img class="bp-shot" src="' + p.shot + '" alt="' + esc(p.title || '網頁畫面') + '">';
+        return '<div class="fp fp-art"><h1>' + esc(p.title || '網頁') + '</h1><div class="meta">' + esc(p.host || '') + ' · 在你 Chrome 的「NEXUX-1」視窗裡</div>' +
+          (p.text ? '<p>' + esc(p.text) + '</p>' : '<p>按「接手」可以直接到 Chrome 裡看這個網頁。</p>') + '</div>';
       }
       if (p.kind === 'newtab') {
         var tiles = bookmarks().slice(0, 8);
@@ -2385,7 +2458,7 @@
           '<button type="submit" class="fp-btn" data-el="go">搜尋</button></form>' +
           '<div class="fp-tiles">' + tiles.map(function (bm) {
             return '<div class="fp-tile" data-go="' + esc(bm.url) + '"><i>' + esc(Array.from(bm.title)[0] || '·') + '</i>' + esc(bm.title) + '</div>';
-          }).join('') + '</div></div>';
+          }).join('') + '</div>' + extNote() + '</div>';
       }
       if (p.kind === 'blocked') {
         return '<div class="fp-block">' + icon('ban') + '<h2>NEXUX 已封鎖這個網站</h2>' +
@@ -2538,7 +2611,8 @@
           '<div class="row"><button type="button" class="btn ghost sm" data-bp="skip">先停在這裡</button>' +
           '<button type="button" class="btn primary sm" data-bp="take">我來操作</button></div></div>';
       } else if (running && onAI && bs.user) {
-        bpOverlay.innerHTML = '<div class="bp-user-banner"><span><b>你正在操作</b>，NEXUX-1 已暫停，也看不到你輸入的密碼。完成後交還即可。</span>' +
+        bpOverlay.innerHTML = '<div class="bp-user-banner"><span><b>你正在操作</b>' +
+          (b.real ? '：請到 Chrome 的「NEXUX-1」視窗直接操作，' : '，') + 'NEXUX-1 已暫停，也看不到你輸入的密碼。完成後交還即可。</span>' +
           '<button type="button" class="btn primary sm" data-bp="return">交還給 NEXUX-1</button></div>';
       } else {
         bpOverlay.innerHTML = '';
@@ -2601,6 +2675,7 @@
       return q.slice(0, 24) || '示範';
     }
     async function runBrowse(c, msg, task, s) {
+      if (ext.ready) return runBrowseReal(c, msg, task, s);
       var q = browseQuery(task);
       var sensitive = /(登入|付款|購買|下單|結帳|訂|預約|報名|填寫|送出|買)/.test(task);
       var b = msg.browse = {
@@ -2695,6 +2770,154 @@
       function finish(status) {
         b.status = status;
         var res = { status: status, handoff: b.handoff, pages: b.pages };
+        bs = null;
+        hideMarks();
+        syncBrowse(msg);
+        renderBrowserChrome();
+        return res;
+      }
+    }
+
+    /* ---------- 真的瀏覽器（透過 NEXUX 瀏覽器助手） ----------
+     * NEXUX-1 還不會自己看網頁決定下一步，所以「去哪個網站、點哪個結果」暫時由下面的簡單規則決定；
+     * 回答裡會標明，NEXUX-1 學會之後換成它自己判斷。
+     */
+    var KNOWN_SITES = [
+      { rx: /維基百科|維基|wikipedia|wiki/i, label: '維基百科', url: function (q) { return 'https://zh.wikipedia.org/w/index.php?search=' + encodeURIComponent(q); } },
+      { rx: /youtube|YouTube|油管/i, label: 'YouTube', url: function (q) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q); } },
+      { rx: /pchome/i, label: 'PChome 24h', url: function (q) { return 'https://24h.pchome.com.tw/search/?q=' + encodeURIComponent(q); } },
+      { rx: /momo/i, label: 'momo 購物網', url: function (q) { return 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=' + encodeURIComponent(q); } },
+      { rx: /蝦皮|shopee/i, label: '蝦皮購物', url: function (q) { return 'https://shopee.tw/search?keyword=' + encodeURIComponent(q); } },
+      { rx: /高鐵/, label: '台灣高鐵', url: function () { return 'https://www.thsrc.com.tw/'; } },
+      { rx: /台鐵|臺鐵/, label: '台鐵', url: function () { return 'https://www.railway.gov.tw/'; } }
+    ];
+    function realTarget(task, q) {
+      var m = task.match(/https?:\/\/[^\s，。、）)]+/i) || task.match(/\b(?:[\w-]+\.)+(?:com|tw|org|net|gov|edu|io|ai)(?:\/[^\s，。、）)]*)?/i);
+      if (m) {
+        var url = /^https?:/i.test(m[0]) ? m[0] : 'https://' + m[0];
+        return { url: url, host: hostOf(url), label: hostOf(url), isSearch: false };
+      }
+      for (var i = 0; i < KNOWN_SITES.length; i++) {
+        var k = KNOWN_SITES[i];
+        if (k.rx.test(task)) {
+          var qq = q.replace(k.rx, '').replace(/^(的|上|裡|查詢|查|找|搜尋|看看|看)+/, '').trim() || q;
+          var u = k.url(qq);
+          return { url: u, host: hostOf(u), label: k.label, isSearch: false };
+        }
+      }
+      return { url: 'https://www.google.com/search?hl=zh-TW&q=' + encodeURIComponent(q), host: 'www.google.com', label: 'Google 搜尋', isSearch: true, q: q };
+    }
+    async function runBrowseReal(c, msg, task, s) {
+      var q = browseQuery(task);
+      var sensitive = /(登入|付款|購買|下單|結帳|訂|預約|報名|填寫|送出|買)/.test(task);
+      var target = realTarget(task, q);
+      var b = msg.browse = {
+        status: 'plan', real: true, task: task, steps: [], url: '', page: null, pages: 0, handoff: '', found: null,
+        plan: [target.isSearch ? '在你的 Chrome 開一個「NEXUX-1」視窗，用 Google 搜尋「' + q + '」' : '在你的 Chrome 開一個「NEXUX-1」視窗，前往' + target.label,
+               target.isSearch ? '略過可疑網站，開啟第一個可信的結果' : '閱讀頁面內容',
+               sensitive ? '遇到登入或付款時，交給你親自操作' : '整理頁面上的內容給你'],
+        sites: [target.host]
+      };
+      bs = { conv: c, msg: msg, s: s, paused: false, user: false, wake: null, planResolve: null };
+      syncBrowse(msg);
+      if (state.settings.browserMode !== 'auto') {
+        var ok = await new Promise(function (r) { bs.planResolve = r; });
+        bs.planResolve = null;
+        if (!ok || s.stopped) return finish(s.stopped ? 'stopped' : 'cancelled');
+      }
+      b.status = 'running';
+      ub.aiHidden = false;
+      if (bs.conv === currentConv()) ub.active = 'ai';
+      if (!mqMobile.matches && !browserVisible()) setBrowser(true); else renderBrowser();
+      syncBrowse(msg);
+      function here() { return bs && bs.conv === currentConv() && activeIsAI() && browserVisible(); }
+      function step(label, bad) { b.steps.push({ label: label, bad: !!bad }); syncBrowse(msg); }
+      function halted() { return s.stopped || (bs && bs.closed); }
+      async function call(cmd, args) {
+        var loading = cmd === 'open' || cmd === 'click';
+        if (loading) { ub.loading = { tab: 'ai' }; if (here()) renderBrowser(); }
+        try { return await extCall(cmd, args); }
+        finally { if (loading && ub.loading && ub.loading.tab === 'ai') ub.loading = null; }
+      }
+      async function snap(info, text) {
+        if (info) {
+          b.url = info.url;
+          b.page = { kind: 'real', title: info.title || hostOf(info.url), host: hostOf(info.url), text: text != null ? text : (b.page && b.page.text) || '' };
+        }
+        if (!b.page) return;
+        var shot = '';
+        try { shot = (await extCall('shot', {}, 8000)).data || ''; } catch (e) {}
+        setShot(b.page, shot);
+        if (here()) paintPage();
+        renderBrowserChrome();
+      }
+      // 遇到驗證碼：NEXUX-1 不會代為作答，交給你親自完成；完成後重新讀取頁面
+      async function readPage() {
+        var pg = await call('read');
+        if (!pg.isCaptcha) return pg;
+        b.status = 'handoff';
+        b.handoffWhy = '網站要你證明不是機器人（驗證碼），NEXUX-1 不會代為作答';
+        step('遇到驗證碼，交給你親自完成');
+        await bpGate();
+        if (halted() || b.handoff === 'skipped') return null;
+        b.handoff = '';
+        await snap({ url: b.url, title: '' });
+        pg = await call('read');
+        return pg.isCaptcha ? null : pg;
+      }
+      try {
+        step(target.isSearch ? '開啟 Google，搜尋「' + q + '」' : '前往 ' + target.label);
+        var info = await call('open', { url: target.url });
+        b.pages++;
+        await snap(info);
+        await bpGate(); if (halted()) return finish('stopped');
+        if (target.isSearch) {
+          var serp = await readPage();
+          if (!serp) { b.captcha = true; return finish(halted() ? 'stopped' : 'done'); }
+          await snap({ url: serp.url, title: serp.title });
+          var results = serp.items.filter(function (x) { return x.kind === 'result'; });
+          results.filter(function (x) { return isBlocked(x.href); }).forEach(function (x) { step('略過可疑網站 ' + hostOf(x.href) + '（已封鎖）', true); });
+          var pick = results.filter(function (x) { return !isBlocked(x.href); })[0];
+          if (pick) {
+            step('點擊搜尋結果：' + pick.text.slice(0, 40));
+            info = await call('click', { i: pick.i });
+            b.pages++;
+            await snap(info);
+          } else {
+            step('搜尋結果裡找不到可以開啟的網站', true);
+          }
+        }
+        await bpGate(); if (halted()) return finish('stopped');
+        var pg = await readPage();
+        if (!pg) { b.captcha = true; return finish(halted() ? 'stopped' : 'done'); }
+        b.found = { title: pg.title, url: pg.url, text: pg.text.slice(0, 500) };
+        if (b.page) b.page.text = pg.text.slice(0, 1200);
+        if (sensitive || pg.hasPassword || pg.hasPayment) {
+          b.status = 'handoff';
+          b.handoffWhy = pg.hasPayment ? '這一步需要付款' : pg.hasPassword ? '這一步需要登入' : '這一步需要你確認並親自送出';
+          step(b.handoffWhy + '，交給你親自操作');
+          await bpGate();
+          if (halted()) return finish('stopped');
+          await snap({ url: b.url, title: b.page ? b.page.title : '' });
+          step(b.handoff === 'taken' ? '你已完成需要親自操作的部分' : '停在這個頁面，交給你處理（沒有輸入任何帳號、密碼或付款資料）');
+        } else {
+          step('往下捲動，閱讀頁面內容');
+          for (var k = 0; k < 2; k++) {
+            await bpGate(); if (halted()) break;
+            await call('scroll', { dy: 700 });
+            await sleep(350);
+            await snap();
+          }
+        }
+      } catch (e) {
+        b.error = e.message || String(e);
+        step('瀏覽器發生問題：' + b.error, true);
+      }
+      return finish(s.stopped ? 'stopped' : bs && bs.closed ? 'stopped' : 'done');
+
+      function finish(status) {
+        b.status = status;
+        var res = { status: status, handoff: b.handoff, pages: b.pages, real: true, found: b.found, error: b.error || '', closed: !!(bs && bs.closed), captcha: !!b.captcha };
         bs = null;
         hideMarks();
         syncBrowse(msg);
@@ -2861,6 +3084,8 @@
       if (b.status === 'handoff') { b.handoff = 'taken'; b.status = 'running'; }
       bs.user = true; bs.paused = false;
       hideMarks(); syncBrowse(bs.msg);
+      // 真的瀏覽器：把 Chrome 裡的「NEXUX-1」視窗叫到前面，讓你直接操作
+      if (b.real) extCall('focus').catch(function () { toast('找不到 NEXUX-1 的視窗'); });
     }
     function giveBack() {
       if (!bs) return;
@@ -2943,13 +3168,95 @@
     });
 
     /* ---------- 語音輸入 ----------
-     * 參考 ChatGPT／Gemini／Claude：按麥克風開始錄音，輸入框換成即時音量波形和計時，✕ 取消、✓ 完成。
-     * 聲音只在這台裝置上處理，不會傳給任何第三方；語音轉文字要等 NEXUX-1 學會「聽」之後再串接。
+     * 參考 ChatGPT／Gemini／Claude：按麥克風開始錄音，上方即時顯示辨識出來的文字，下方是音量波形和計時；
+     * ✕ 取消、✓ 完成後把文字放進輸入框（不會自動送出）。
+     * 暫時使用瀏覽器內建的語音辨識（CEO 2026-12-20 決定）：Chrome 會把聲音傳到 Google 辨識。
+     * NEXUX-1 學會「聽」之後，改成用我們自己的模型。
+     * 瀏覽器的中文辨識常常沒有標點，所以由 punctuate() 依停頓長短和問句語氣補上逗號、句號、問號。
      */
     var rec = null;
-    var MAX_REC_MS = 2 * 60 * 1000;   // 一次最多錄 2 分鐘
+    var MAX_REC_MS = 5 * 60 * 1000;   // 一次最多錄 5 分鐘
+    function getSR() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
+    var CJK = '\\u3400-\\u9fff\\u3000-\\u303f\\uff00-\\uffef';
+    var RX_GAP = new RegExp('([' + CJK + '])\\s+(?=[' + CJK + '])', 'g');
+    var RX_HAS_MARK = /[，。？！、；：,.?!;:…]$/;
+    var RX_QUESTION = /(嗎|麼|什麼|怎麼|怎樣|為什麼|為何|多少|幾點|幾個|幾天|哪裡|哪個|哪些|哪一|是不是|對不對|好不好|可不可以|能不能|會不會|要不要|有沒有|是否|呢)$/;
+    var LONG_PAUSE_MS = 1200;          // 停頓超過 1.2 秒當成句子結束
+    function cleanSeg(t) { return String(t || '').trim().replace(RX_GAP, '$1'); }
+    // segs：[{ text, t0: 開始說的時間, t1: 這段辨識完成的時間 }]；next：下一段開始的時間（還在說就是 0）
+    function punctuate(segs, finished) {
+      var out = '';
+      segs.forEach(function (s, i) {
+        var tx = cleanSeg(s.text);
+        if (!tx) return;
+        out += tx;
+        if (RX_HAS_MARK.test(tx)) return;
+        var nx = segs[i + 1];
+        if (RX_QUESTION.test(tx)) out += '？';
+        else if (!nx) out += finished ? '。' : '';
+        else out += (nx.t0 - s.t1 > LONG_PAUSE_MS) ? '。' : '，';
+      });
+      return out;
+    }
+    function recSegs() { return rec.segs.concat(rec.cur.filter(Boolean)); }
+    function renderRecText() {
+      var el = $('recText'), segs = recSegs();
+      var interim = cleanSeg(rec.interim);
+      var shown = interim ? segs.concat([{ text: '', t0: rec.segStart || Date.now(), t1: 0 }]) : segs;
+      var done = punctuate(shown, false);
+      if (!done && !interim) { el.innerHTML = '<span class="ph">請開始說話…</span>'; return; }
+      el.innerHTML = esc(done) + (interim ? '<span class="interim">' + esc(interim) + '</span>' : '');
+      el.scrollTop = el.scrollHeight;
+    }
+    function startRecognizer() {
+      var SR = getSR(), r = new SR();
+      r.lang = 'zh-TW';
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onresult = function (e) {
+        if (!rec || rec.r !== r) return;
+        var interim = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var res = e.results[i];
+          if (res.isFinal) {
+            if (!rec.cur[i]) rec.cur[i] = { text: res[0].transcript, t0: rec.segStart || Date.now(), t1: Date.now() };
+            rec.segStart = 0;
+          }
+        }
+        for (var j = 0; j < e.results.length; j++) if (!e.results[j].isFinal) interim += e.results[j][0].transcript;
+        if (interim && !rec.segStart) rec.segStart = Date.now();
+        rec.interim = interim;
+        renderRecText();
+      };
+      r.onerror = function (e) {
+        if (!rec || rec.r !== r) return;
+        var err = e.error;
+        if (err === 'no-speech' || err === 'aborted') return;
+        var msg = { 'not-allowed': '沒有麥克風權限：請在瀏覽器設定裡允許使用麥克風',
+                    'service-not-allowed': '這個瀏覽器不允許使用語音辨識',
+                    'network': '語音辨識需要網路連線，請確認網路後再試一次',
+                    'audio-capture': '找不到可以使用的麥克風',
+                    'language-not-supported': '這個瀏覽器的語音辨識不支援中文' }[err] || ('語音辨識發生錯誤（' + err + '）');
+        rec.fatal = msg;
+      };
+      r.onend = function () {
+        if (!rec || rec.r !== r) return;
+        // 這一輪辨識結束：把結果收進 segs
+        rec.segs = recSegs();
+        rec.cur = [];
+        if (rec.stopping) { rec.stopping(); return; }
+        if (rec.fatal) { var m = rec.fatal; finishRec(false); toast(m); return; }
+        // 瀏覽器停頓太久會自己結束，還在錄音就重新開始
+        if (rec.interim) { rec.segs.push({ text: rec.interim, t0: rec.segStart || Date.now(), t1: Date.now() }); rec.interim = ''; rec.segStart = 0; }
+        try { startRecognizer(); } catch (err) { finishRec(true); }
+      };
+      rec.r = r;
+      r.start();
+    }
     function showRecUI(on) {
       composer.classList.toggle('recording', on);
+      $('recText').hidden = !on;
       $('recBar').hidden = !on;
       $('recCancelBtn').hidden = !on;
       $('recDoneBtn').hidden = !on;
@@ -2959,6 +3266,7 @@
     }
     async function startRec() {
       if (rec || streaming) return;
+      if (!getSR()) { toast('這個瀏覽器不支援語音輸入，請改用 Chrome、Edge 或 Safari'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('這個瀏覽器不支援麥克風'); return; }
       $('micBtn').classList.add('on');
       var stream;
@@ -2973,10 +3281,14 @@
       var ctx = new AC(), an = ctx.createAnalyser();
       an.fftSize = 512;
       ctx.createMediaStreamSource(stream).connect(an);
-      rec = { stream: stream, ctx: ctx, an: an, data: new Uint8Array(an.fftSize), t0: Date.now(), last: 0, raf: 0 };
+      rec = { stream: stream, ctx: ctx, an: an, data: new Uint8Array(an.fftSize), t0: Date.now(), last: 0, raf: 0,
+              segs: [], cur: [], interim: '', segStart: 0, r: null, stopping: null, fatal: '' };
       $('recWave').innerHTML = '';
       $('recTime').textContent = '0:00';
       showRecUI(true);
+      renderRecText();
+      try { startRecognizer(); }
+      catch (e) { finishRec(false); toast('語音辨識無法啟動，請重新整理頁面再試一次'); return; }
       recLoop();
     }
     function recLoop() {
@@ -2998,17 +3310,41 @@
       if (now - rec.t0 >= MAX_REC_MS) { finishRec(true); return; }
       rec.raf = requestAnimationFrame(recLoop);
     }
-    function finishRec(done) {
-      if (!rec) return;
-      var secs = Math.max(1, Math.round((Date.now() - rec.t0) / 1000));
-      cancelAnimationFrame(rec.raf);
-      rec.stream.getTracks().forEach(function (t) { t.stop(); });
-      try { rec.ctx.close(); } catch (e) {}
+    async function finishRec(done) {
+      if (!rec || rec.finishing) return;
+      var cur = rec;
+      cur.finishing = true;
+      cancelAnimationFrame(cur.raf);
+      if (done && cur.r) {
+        // 先停止辨識，等瀏覽器把最後一段說完的話送回來（最多等 1.5 秒）
+        $('recDoneBtn').disabled = true;
+        await new Promise(function (resolve) {
+          var t = setTimeout(resolve, 1500);
+          cur.stopping = function () { clearTimeout(t); resolve(); };
+          try { cur.r.stop(); } catch (e) { resolve(); }
+        });
+        $('recDoneBtn').disabled = false;
+      }
+      var segs = cur.segs.concat(cur.cur.filter(Boolean));
+      if (cur.interim) segs.push({ text: cur.interim, t0: cur.segStart || Date.now(), t1: Date.now() });
+      var text = punctuate(segs, true);
+      var r = cur.r;
+      cur.r = null;
+      if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
+      cur.stream.getTracks().forEach(function (t) { t.stop(); });
+      try { cur.ctx.close(); } catch (e) {}
       rec = null;
       showRecUI(false);
-      updateSendBtn();
-      input.focus();
-      if (done) toast('示範模式：已錄下 ' + secs + ' 秒。語音轉文字要等 NEXUX-1 學會聽之後才能使用，錄音沒有傳出這台裝置');
+      if (done && text) {
+        input.value = input.value ? input.value.replace(/\s+$/, '') + (/[\x00-\x7f]$/.test(input.value.trim()) ? ' ' : '') + text : text;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      } else {
+        updateSendBtn();
+        input.focus();
+        if (done) toast('沒有聽到聲音，請再試一次');
+      }
     }
     $('micBtn').addEventListener('click', startRec);
     $('recCancelBtn').addEventListener('click', function () { finishRec(false); });
