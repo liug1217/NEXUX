@@ -4992,18 +4992,19 @@
     // 跳到 (x, y)：先蹲一下，沿拋物線飛過去，落地壓扁
     function petJumpTo(x, y) {
       var job = pet.job, x0 = pet.x, y0 = pet.y, dist = Math.hypot(x - x0, y - y0);
-      var peak = Math.min(y0, y) - (28 + Math.min(90, dist * 0.18));
+      if (dist < 2) return Promise.resolve(true);
+      var peak = Math.min(y0, y) - (24 + Math.min(80, dist * 0.16));
       var c = 2 * peak - (y0 + y) / 2, frames = [];
-      for (var i = 0; i <= 18; i++) { var t = i / 18, u = 1 - t; frames.push([Math.round(x0 + (x - x0) * t), Math.round(u * u * y0 + 2 * u * t * c + t * t * y)]); }
+      for (var i = 0; i <= 20; i++) { var t = i / 20, u = 1 - t; frames.push([Math.round(x0 + (x - x0) * t), Math.round(u * u * y0 + 2 * u * t * c + t * t * y)]); }
       petEl.style.setProperty('--lean', x < x0 ? -5 : 5);
       petMotion('land');
-      return petWait(220).then(function (ok) {
+      return petWait(110).then(function (ok) {
         if (!ok || job !== pet.job) return false;
-        return petRun(frames, Math.min(1100, 480 + dist * 0.55), 'linear', 'fall');
+        return petRun(frames, Math.min(560, 260 + dist * 0.22), 'linear', 'fall');   // 快速
       }).then(function (ok) {
         if (!ok) return false;
         petMotion('land');
-        return petWait(420);
+        return petWait(300);
       });
     }
 
@@ -5067,7 +5068,7 @@
         petMotion('land');
         if (Math.abs(pet.y) <= 3) {   // 回到輸入框上緣了
           petPlace(pet.x, 0);
-          return petWait(420).then(function (ok2) { if (ok2 && job === pet.job) { petMotion('look'); petGoHome(1400); } });
+          return petWait(300).then(function (ok2) { if (ok2 && job === pet.job) { petMotion('look'); petGoHome(600); } });
         }
         petStandOn(g);
       });
@@ -5123,17 +5124,12 @@
       var job = pet.job;
       var go = function (ok) {
         if (!ok || job !== pet.job) return;
-        var p;
-        if (Math.abs(pet.y) > 3) {
-          p = petJumpTo(0, 0).then(function (ok2) {
-            if (ok2 && Math.random() < .4) petSay(pick(['我回來了～', '跳回來囉', '咻～到家']));
-            return ok2;
-          });
-        } else {
-          if (Math.abs(pet.x) > 40 && Math.random() < .5) petSay(pick(['我回來了～', '走回去囉', '嘿咻嘿咻']));
-          p = petWalkTo(0);
-        }
-        p.then(function (ok4) {
+        // 歸位一律沿拋物線快速跳回原位
+        var far = Math.abs(pet.x) > 40 || Math.abs(pet.y) > 40;
+        petJumpTo(0, 0).then(function (ok2) {
+          if (ok2 && far && Math.random() < .4) petSay(pick(['我回來了～', '跳回來囉', '咻～到家']));
+          return ok2;
+        }).then(function (ok4) {
           if (ok4 === false || job !== pet.job) return;
           petMotion(''); petPlace(0, 0);
           petScheduleWander();
