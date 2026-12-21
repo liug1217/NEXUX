@@ -1131,6 +1131,103 @@
     .keys-row:last-child { border-bottom: 0; }
     .keys-row .kk { display: inline-flex; gap: 4px; flex-shrink: 0; }
     .keys-row kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--bg); color: var(--text-2); font-size: 12px; text-align: center; }
+
+    /* ================= 5.0 改版：NEXUX 自己的功能（筆記本、選字追問、快捷指令、回答風格、對話目錄、回答資訊、接續上次） ================= */
+    /* 側邊欄：筆記本的數量 */
+    .nav-item .nb-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--bg-active); color: var(--text-2); font-size: 11.5px; line-height: 20px; text-align: center; }
+    .nav-item .nb-count:empty { display: none; }
+    /* 回答風格按鈕（輸入框裡） */
+    .tool-btn.style-btn.on { background: var(--bg-active); color: var(--text); border-color: var(--border-strong); }
+    .composer.recording .style-btn { display: none; }
+    /* 快捷指令選單：輸入 / 叫出來，浮在輸入框上方 */
+    .slash {
+      position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); z-index: 30; max-height: 320px; overflow-y: auto;
+      padding: 6px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+      animation: pop .12s ease-out;
+    }
+    .slash { max-height: min(320px, 42vh); }
+    .main.empty .slash { bottom: auto; top: calc(100% + 8px); }   /* 首頁輸入框在中間，選單改放下方 */
+    .slash-head { padding: 4px 10px 6px; font-size: 12.5px; color: var(--text-3); }
+    .slash-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; text-align: left; font-size: 14px; }
+    .slash-item svg { width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
+    .slash-item.sel { background: var(--bg-hover); }
+    .slash-item .si-cmd { font-weight: 600; white-space: nowrap; }
+    .slash-item .si-desc { color: var(--text-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 選取回答文字時出現的工具列 */
+    .sel-bar {
+      position: fixed; z-index: 55; display: flex; gap: 2px; padding: 4px;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+      animation: pop .12s ease-out;
+    }
+    .sel-bar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; white-space: nowrap; }
+    .sel-bar button:hover { background: var(--bg-hover); }
+    .sel-bar svg { width: 15px; height: 15px; color: var(--text-2); }
+    /* 對話目錄：右側的細線，每條是你問過的一個問題 */
+    .outline { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; }
+    .main.empty .outline { display: none; }
+    .ol-item { position: relative; display: flex; justify-content: flex-end; align-items: center; width: 34px; height: var(--olh, 16px); flex-shrink: 0; }
+    .ol-dash { width: 12px; height: 2px; border-radius: 2px; background: var(--border-strong); transition: width .15s, background .15s; }
+    .ol-item:hover .ol-dash { width: 18px; background: var(--text-2); }
+    .ol-item.cur .ol-dash { width: 20px; background: var(--text); }
+    .ol-tip {
+      position: absolute; right: 40px; top: 50%; transform: translateY(-50%); display: none;
+      max-width: 280px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow-sm); font-size: 13px; color: var(--text);
+    }
+    .ol-item:hover .ol-tip, .ol-item:focus-visible .ol-tip { display: block; }
+    .msg { scroll-margin-top: 16px; }
+    .msg.flash .bubble, .msg.flash .content { animation: nx-flash 1.6s ease-out; border-radius: 12px; }
+    @keyframes nx-flash { 0%, 30% { background: var(--bg-active); box-shadow: 0 0 0 6px var(--bg-active); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+    /* 回答資訊（這則回答怎麼來的） */
+    .info-pop { width: 300px; max-width: calc(100vw - 16px); padding: 12px 14px; }
+    .ip-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .ip-head svg { width: 17px; height: 17px; color: var(--text-2); }
+    .info-pop dl { margin: 0; }
+    .info-pop dl div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .info-pop dt { color: var(--text-3); flex-shrink: 0; }
+    .info-pop dd { margin: 0; text-align: right; color: var(--text); }
+    .ip-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+    /* 首頁：接續上次的對話＋小技巧 */
+    .recent { display: none; }
+    .main.empty .recent { display: block; width: 100%; max-width: 780px; margin: 26px auto 0; animation: rise .5s ease-out; }
+    .rc-head { font-size: 13px; color: var(--text-3); margin: 0 4px 8px; }
+    .rc-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .rc-card {
+      display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; text-align: left;
+      border: 1px solid var(--border); border-radius: 16px; background: var(--bg); transition: background .15s, border-color .15s;
+    }
+    .rc-card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .rc-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rc-snip { font-size: 12.5px; color: var(--text-2); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 36px; }
+    .rc-time { font-size: 12px; color: var(--text-3); }
+    .home-tip { display: none; }
+    .main.empty .home-tip { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 18px 0 0; font-size: 12.5px; color: var(--text-3); text-align: center; }
+    .home-tip svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .home-tip kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; font-size: 11.5px; }
+    .main.empty .suggest:not([hidden]) ~ .recent, .main.empty .suggest:not([hidden]) ~ .home-tip { display: none; }
+    /* 筆記本 */
+    .notes-modal { width: min(640px, calc(100vw - 24px)); }
+    .nb-tools { display: flex; gap: 8px; padding: 6px 22px 10px; }
+    .nb-tools .text-input { flex: 1; }
+    .nb-list { max-height: min(60vh, 520px); overflow-y: auto; padding: 0 22px 18px; }
+    .nb-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; margin-top: 10px; }
+    .nb-text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+    .nb-meta { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12.5px; color: var(--text-3); }
+    .nb-meta .nb-from { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nb-meta .icon-btn { width: 30px; height: 30px; }
+    .nb-meta .icon-btn svg { width: 16px; height: 16px; }
+    .nb-empty { padding: 36px 10px; text-align: center; color: var(--text-3); font-size: 14px; line-height: 1.7; }
+    /* 螢幕不夠高時，首頁只留輸入框和分類，接續上次的對話收起來（側邊欄一樣找得到） */
+    @media (max-width: 767px) and (max-height: 720px), (max-height: 580px) { .main.empty .recent { display: none; } }
+    @media (max-height: 600px) { .main.empty .home-tip { display: none; } }
+    @media (max-width: 767px) {
+      .outline { display: none; }
+      .rc-list { grid-template-columns: 1fr; }
+      .rc-card:nth-child(n+3) { display: none; }
+      .rc-snip { min-height: 0; -webkit-line-clamp: 1; }
+      .main.empty .recent { margin-top: 18px; }
+      .nb-tools, .nb-list { padding-left: 16px; padding-right: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -1150,6 +1247,9 @@
         </button>
         <button class="nav-item" id="newProjectBtn" data-icon="folder" title="新增專案">
           <span class="label">新增專案</span>
+        </button>
+        <button class="nav-item" id="notesBtn" data-icon="bookmark" title="筆記本：收藏的回答片段">
+          <span class="label">筆記本</span><span class="nb-count" id="notesCount"></span>
         </button>
       </nav>
       <div class="history" id="history"></div>
@@ -1185,6 +1285,7 @@
       <section class="chat" id="chat">
         <div class="messages" id="messages" aria-live="polite"></div>
       </section>
+      <nav class="outline" id="outline" aria-label="對話目錄" hidden></nav>
 
       <div class="dock" id="dock">
         <button class="scroll-down" id="scrollDownBtn" data-icon="arrowDown" aria-label="捲動到最新訊息" title="捲動到最新訊息"></button>
@@ -1197,12 +1298,14 @@
         </div>
         <form class="composer" id="composer">
           <div class="pet" id="pet" hidden></div>
+          <div class="slash" id="slash" role="listbox" aria-label="快捷指令" hidden></div>
           <div class="attachments" id="attachments"></div>
-          <textarea id="input" rows="1" placeholder="詢問 NEXUX AI" aria-label="訊息輸入框"></textarea>
+          <textarea id="input" rows="1" placeholder="詢問 NEXUX AI，輸入 / 使用快捷指令" aria-label="訊息輸入框"></textarea>
           <div class="rec-text" id="recText" hidden aria-live="polite"></div>
           <div class="toolbar">
             <button type="button" class="tool-btn icon-only" id="attachBtn" data-icon="plus" aria-label="上傳檔案" title="上傳檔案（文字檔）"></button>
             <input type="file" id="fileInput" multiple hidden>
+            <button type="button" class="tool-btn style-btn" id="styleBtn" data-icon="sliders" aria-haspopup="menu" aria-expanded="false" title="回答風格（長度、語氣）"><span class="label sl">風格</span></button>
             <div class="spacer"></div>
             <!-- 模型選單放在輸入框裡（參考 Claude） -->
             <button type="button" class="model-chip" id="modelNameBtn" aria-haspopup="menu" aria-expanded="false" title="關於 NEXUX-1">NEXUX-1<span data-icon="chevron"></span></button>
@@ -1220,6 +1323,8 @@
         </form>
         <div class="chips" id="chips"></div>
         <div class="suggest" id="suggest" hidden></div>
+        <div class="recent" id="recent" hidden></div>
+        <p class="home-tip" id="homeTip"></p>
         <p class="disclaimer">NEXUX 是 AI 可能會出錯，重要資訊請再次查證。</p>
       </div>
     </main>
@@ -1361,6 +1466,10 @@
           <li><div class="set-label">語音輸入</div><div class="set-desc">按傳送按鈕旁的麥克風就能用說的，說話時文字會即時出現，並自動補上標點；按 ✓ 後文字放進輸入框，確認後再送出。目前暫時使用瀏覽器內建的語音辨識（例如 Chrome 會把聲音傳到 Google 辨識），NEXUX-1 學會聽之後會改成自己辨識。</div></li>
           <li><div class="set-label">瀏覽器</div><div class="set-desc">請 NEXUX-1 幫你操作網頁（例如「幫我打開網站查…」），它會在右側的瀏覽器裡開網頁、點擊、輸入。上方的地球按鈕可以打開或關閉瀏覽器。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能後，NEXUX-1 會在你 Chrome 裡一個獨立的「NEXUX-1」視窗操作真的網頁，不會碰你其他分頁；沒安裝時是示範模式。你可以隨時暫停、停止或接手；遇到登入、付款或送出表單，一律交給你親自操作，NEXUX-1 看不到你輸入的密碼。</div></li>
           <li><div class="set-label">小寵物</div><div class="set-desc">每個人有一隻自己的小寵物，種類、稀有度和個性在孵化時就決定了，不能挑選。點它可以摸摸它；它偶爾會說話，目前說的是固定台詞，NEXUX-1 上線後會改成它真正看懂對話再說。設定裡可以讓它安靜或隱藏。</div></li>
+          <li><div class="set-label">筆記本</div><div class="set-desc">選取回答裡的文字按「收藏」，或按回答下方的書籤按鈕，重要的內容就會存進側邊欄的筆記本。筆記本可以搜尋、回到原本的對話、匯出成 Markdown。</div></li>
+          <li><div class="set-label">選字追問</div><div class="set-desc">選取回答裡的一段文字，可以直接追問、請 NEXUX-1 解釋或翻譯那一段。</div></li>
+          <li><div class="set-label">快捷指令與回答風格</div><div class="set-desc">在輸入框開頭打「/」叫出翻譯、摘要、改寫、台灣用語等快捷指令；輸入框的「風格」可以讓回答變簡短、詳細、白話或專業。</div></li>
+          <li><div class="set-label">對話目錄與回答資訊</div><div class="set-desc">長對話的右側有目錄，每條細線是你問過的一個問題，點一下就跳過去。每則回答下方的 ⓘ 會告訴你這則回答花了多久、用了多少額度、有沒有上網。</div></li>
           <li><div class="set-label">安全</div><div class="set-desc">回答裡的連結只會來自這次的搜尋結果，並排除已知的詐騙和盜版網站。</div></li>
           <li><div class="set-label">版本</div><div class="set-desc">NEXUX AI v0.3 · 示範模式（NEXUX-1 訓練中，尚未串接）</div></li>
         </ul>
@@ -1412,6 +1521,15 @@
         <button class="btn primary" value="ok" id="projOk">建立</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="modal notes-modal" id="notesDialog" aria-labelledby="notesTitle">
+    <div class="modal-head"><h2 id="notesTitle">筆記本</h2><button class="icon-btn" data-close data-icon="x" aria-label="關閉"></button></div>
+    <div class="nb-tools">
+      <input class="text-input" id="nbSearch" type="text" placeholder="搜尋筆記…" autocomplete="off" aria-label="搜尋筆記">
+      <button type="button" class="btn ghost sm" id="nbExport">匯出</button>
+    </div>
+    <div class="nb-list" id="nbList"></div>
   </dialog>
 
   <dialog class="modal" id="keysDialog" aria-labelledby="keysTitle">
@@ -1522,6 +1640,9 @@
       chevL: '<path d="M15 6l-6 6 6 6"/>',
       chevR: '<path d="M9 6l6 6-6 6"/>',
       keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
+      bookmark: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/>',
+      sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+      slash: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M14.5 7.5l-5 9"/>',
       database: '<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>'
     };
     function icon(name) {
@@ -1821,7 +1942,7 @@
     /* ================= 狀態 ================= */
     function load() {
       var base = {
-        conversations: [], projects: [], draftProject: null, currentId: null, collapsed: false,
+        conversations: [], projects: [], notes: [], draftProject: null, currentId: null, collapsed: false,
         tools: { web: false, browser: false },
         settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0, pet: 'on',
                     fontSize: 'm', customOn: 'on', cuName: '執行長', cuAbout: '', cuStyle: '' },
@@ -1849,6 +1970,7 @@
       return {
         conversations: s.conversations,
         projects: Array.isArray(s.projects) ? s.projects : [],
+        notes: Array.isArray(s.notes) ? s.notes : [],
         draftProject: null,
         currentId: null,
         collapsed: !!s.collapsed,
@@ -2589,6 +2711,11 @@
       }
       var p = c && c.projectId && findProject(c.projectId);
       if (p && p.instr) parts.push('專案「' + p.name + '」的指示：' + p.instr);
+      // 輸入框的「風格」按鈕：回答長度和語氣
+      var LEN = { short: '回答長度：簡短，先講結論，幾句話說完', long: '回答長度：詳細，完整說明並附上例子' };
+      var TONE = { plain: '語氣：白話，像朋友聊天，少用術語', pro: '語氣：專業、精確、正式' };
+      if (LEN[s.ansLen]) parts.push(LEN[s.ansLen]);
+      if (TONE[s.ansTone]) parts.push(TONE[s.ansTone]);
       return parts.join('\n');
     }
     function renderTop() {
@@ -2606,9 +2733,11 @@
       mainEl.classList.toggle('empty', !has);
       renderTop();
       messagesEl.innerHTML = '';
-      if (!has) { updateGreeting(); updateScrollBtn(); return; }
+      renderOutline();
+      if (!has) { updateGreeting(); renderRecent(); updateScrollBtn(); return; }
       c.messages.forEach(function (m, i) { messagesEl.appendChild(buildMsg(m, i, c)); });
       updateScrollBtn();
+      markOutline();
     }
     function renderAll() { renderHistory(); renderMain(); renderComposer(); if (typeof renderBrowser === 'function') renderBrowser(); }
 
@@ -2669,6 +2798,8 @@
         (isLast ? '<button class="icon-btn" data-act="regen" aria-label="重新生成" title="重新生成">' + icon('refresh') + '</button>' : '') +
         '<button class="icon-btn' + (m.feedback === 'up' ? ' on' : '') + '" data-act="up" aria-label="回答很好" title="回答很好" aria-pressed="' + (m.feedback === 'up') + '">' + icon('thumb') + '</button>' +
         '<button class="icon-btn flip' + (m.feedback === 'down' ? ' on' : '') + '" data-act="down" aria-label="回答不好" title="回答不好" aria-pressed="' + (m.feedback === 'down') + '">' + icon('thumb') + '</button>' +
+        '<button class="icon-btn" data-act="save" aria-label="收藏到筆記本" title="收藏到筆記本">' + icon('bookmark') + '</button>' +
+        '<button class="icon-btn" data-act="info" aria-label="回答資訊" title="這則回答怎麼來的" aria-haspopup="dialog" aria-expanded="false">' + icon('info') + '</button>' +
         '<span class="model-tag">' + MODEL_NAME + '</span>' +
         '</div>';
     }
@@ -2879,6 +3010,10 @@
           b.setAttribute('aria-pressed', String(m.feedback === k));
         });
         if (m.feedback) toast('感謝你的回饋！');
+      } else if (act === 'save') {
+        addNote(m.content, idx);
+      } else if (act === 'info') {
+        openInfo(btn, m);
       }
     });
 
@@ -3008,7 +3143,8 @@
         state.conversations.unshift(c);
         state.currentId = c.id;
       }
-      c.messages.push({ role: 'user', content: text, files: pendingFiles });
+      c.messages.push({ role: 'user', content: text, files: pendingFiles, at: Date.now() });
+      closeSlash();
       pendingFiles = [];
       input.value = ''; autosizeEl(input, 240);
       renderAttachments();
@@ -3062,6 +3198,8 @@
       msg.usage = { input: Math.min(inTok + srcTok, CONTEXT_TOKENS) + pageTok, output: estTokens(msg.content) };
       useQuota(msg.usage.input + msg.usage.output);
       delete msg.phase;
+      msg.at = t0;   // 回答資訊：什麼時候回答、花了多久
+      msg.secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
       msg.stopped = s.stopped;
       if (streaming === s) streaming = null;
       c.updatedAt = Date.now();
@@ -4137,6 +4275,7 @@
     }
     input.addEventListener('input', function () { autosizeEl(input, 240); updateSendBtn(); });
     input.addEventListener('keydown', function (e) {
+      if (slashKey(e)) return;   // 快捷指令選單打開時，上下鍵、Enter、Esc 給選單用
       if (e.key !== 'Enter' || isComposing(e)) return; // 中文輸入法選字時不送出
       var mod = e.ctrlKey || e.metaKey;
       if (state.settings.enterToSend ? !e.shiftKey : mod) {
@@ -4673,6 +4812,8 @@
         ['移到輸入框', ['Shift', 'Esc']],
         ['開啟設定', [M, ',']],
         ['顯示快捷鍵', [M, '/']],
+        ['快捷指令（在輸入框開頭）', ['/']],
+        ['開啟筆記本', [M, 'Shift', 'E']],
         ['傳送訊息', send ? ['Enter'] : [M, 'Enter']],
         ['換行', send ? ['Shift', 'Enter'] : ['Enter']],
         ['停止回覆／關閉選單', ['Esc']]
@@ -4693,6 +4834,7 @@
       if (mod && !e.shiftKey && e.key === '/') { e.preventDefault(); if ($('keysDialog').open) $('keysDialog').close(); else if (!document.querySelector('dialog[open]')) openKeys(); return; }
       if (mod && !e.shiftKey && e.key === ',') { e.preventDefault(); if (!document.querySelector('dialog[open]')) openSettings('general'); return; }
       if (mod && e.shiftKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); if (!document.querySelector('dialog[open]')) toggleSidebar(); return; }
+      if (mod && e.shiftKey && (e.key === 'e' || e.key === 'E')) { e.preventDefault(); if (!document.querySelector('dialog[open]')) openNotes(); return; }
       if (e.shiftKey && !mod && e.key === 'Escape') { e.preventDefault(); if (!document.querySelector('dialog[open]')) { closePop(); input.focus(); } return; }
       if (e.key !== 'Escape') return;
       if (rec) { finishRec(false); return; }
@@ -5278,6 +5420,8 @@
         if (info && info.browse && !pet.said.browse) { pet.said.browse = true; petSay('我也想上網看看！'); return; }
         if (info && info.quota >= 80 && !pet.said.quota) { pet.said.quota = true; petSay('額度快用完了，省著點用～'); return; }
         petMaybe(['好了！', '學到新東西了', '要不要再問一個？', '嗯嗯，原來如此'], 0.2);
+      } else if (kind === 'note') {
+        petMaybe(['我幫你記下來了！', '這段很重要對吧', '收進筆記本囉'], 0.5);
       }
     }
     function initPet() {
@@ -5285,6 +5429,333 @@
       if (state.pet && state.pet.hatched) { petWake(); petScheduleWander(); }
       else if (petMode() !== 'off') setTimeout(function () { if (!state.pet.hatched && !petEl.hidden) petEl.title = '點一下孵化你的小寵物'; }, 0);
     }
+
+    /* ================= 5.0 改版：NEXUX 自己的功能 =================
+     * 參考 ChatGPT、Claude、Gemini 的現行介面，再加上別人幾乎沒有的：
+     * 筆記本（跨對話收藏回答片段）、選字追問、「/」快捷指令、回答風格快選、對話目錄、回答資訊（透明度）、首頁接續上次的對話。
+     * 全部只存在這台裝置上。 */
+
+    // ---------- 回答風格：長度＋語氣，放在輸入框隨時切換（會加進給 NEXUX-1 的指示） ----------
+    var ANS_LEN = { short: '簡短', long: '詳細' };
+    var ANS_TONE = { plain: '白話', pro: '專業' };
+    function styleLabel() {
+      var s = state.settings, parts = [];
+      if (ANS_LEN[s.ansLen]) parts.push(ANS_LEN[s.ansLen]);
+      if (ANS_TONE[s.ansTone]) parts.push(ANS_TONE[s.ansTone]);
+      return parts.join('・');
+    }
+    function renderStyleBtn() {
+      var t = styleLabel(), b = $('styleBtn');
+      b.classList.toggle('on', !!t);
+      b.querySelector('.sl').textContent = t || '風格';
+      b.title = t ? '回答風格：' + t + '（點一下更改）' : '回答風格（長度、語氣）';
+    }
+    $('styleBtn').addEventListener('click', function () {
+      var s = state.settings, len = s.ansLen || 'normal', tone = s.ansTone || 'normal';
+      function set(k, v) { return function () { s[k] = v; save(); renderStyleBtn(); toast(styleLabel() ? '之後的回答：' + styleLabel() : '回答風格已恢復預設'); }; }
+      openMenu($('styleBtn'), [
+        { label: '簡短', desc: '先講結論，幾句話說完', checked: len === 'short', onClick: set('ansLen', 'short') },
+        { label: '一般長度', checked: len === 'normal', onClick: set('ansLen', 'normal') },
+        { label: '詳細', desc: '完整說明，附上例子', checked: len === 'long', onClick: set('ansLen', 'long') },
+        'sep',
+        { label: '白話', desc: '像朋友聊天，少用術語', checked: tone === 'plain', onClick: set('ansTone', 'plain') },
+        { label: '一般語氣', checked: tone === 'normal', onClick: set('ansTone', 'normal') },
+        { label: '專業', desc: '正式、精確的說法', checked: tone === 'pro', onClick: set('ansTone', 'pro') }
+      ], { up: true });
+    });
+
+    // ---------- 「/」快捷指令：在輸入框開頭打 /，選一個就幫你填好開頭 ----------
+    var SLASH = [
+      { cmd: '翻譯', icon: 'translate', desc: '中文翻英文、外文翻中文', text: '請翻譯下面這段（中文翻英文、外文翻中文）：\n' },
+      { cmd: '摘要', icon: 'doc', desc: '整理成幾個重點', text: '請把下面的內容整理成 3～5 個重點：\n' },
+      { cmd: '解釋', icon: 'bulb', desc: '用簡單的話解釋', text: '請用簡單的方式解釋：' },
+      { cmd: '改寫', icon: 'edit', desc: '改得更通順、更正式', text: '請幫我把下面這段改得更通順、更正式：\n' },
+      { cmd: '台灣用語', icon: 'chat', desc: '改成台灣的用語和繁體中文', text: '請把下面這段改成台灣的用語和繁體中文：\n' },
+      { cmd: '程式', icon: 'code', desc: '寫程式或找出錯誤', text: '請幫我寫一段程式：' },
+      { cmd: '出題', icon: 'book', desc: '出練習題考我', text: '請出 5 題練習題考我，主題是：' },
+      { cmd: '信件', icon: 'doc', desc: '幫我寫一封信', text: '請幫我寫一封信，內容是：' }
+    ];
+    var slash = { open: false, i: 0, list: [] };
+    function slashQuery() { var m = /^\/(\S*)$/.exec(input.value); return m ? m[1] : null; }
+    function closeSlash() { $('slash').hidden = true; slash.open = false; slash.i = 0; input.removeAttribute('aria-activedescendant'); }
+    function renderSlash() {
+      var q = slashQuery();
+      if (q === null) { closeSlash(); return; }
+      slash.list = SLASH.filter(function (s) { return !q || s.cmd.indexOf(q) >= 0; });
+      if (!slash.list.length) { closeSlash(); return; }
+      if (slash.i >= slash.list.length) slash.i = 0;
+      $('slash').innerHTML = '<div class="slash-head">快捷指令　↑↓ 選擇，Enter 使用</div>' + slash.list.map(function (s, i) {
+        return '<button type="button" class="slash-item' + (i === slash.i ? ' sel' : '') + '" id="slash' + i + '" role="option" aria-selected="' + (i === slash.i) + '" data-i="' + i + '">' + icon(s.icon) +
+          '<span class="si-cmd">/' + esc(s.cmd) + '</span><span class="si-desc">' + esc(s.desc) + '</span></button>';
+      }).join('');
+      $('slash').hidden = false; slash.open = true;
+      input.setAttribute('aria-activedescendant', 'slash' + slash.i);
+      var sel = $('slash').querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+    }
+    function pickSlash(i) {
+      var s = slash.list[i];
+      if (!s) return;
+      input.value = s.text;
+      closeSlash(); autosizeEl(input, 240); updateSendBtn(); input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+    function slashKey(e) {
+      if (!slash.open || isComposing(e)) return false;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        slash.i = (slash.i + (e.key === 'ArrowDown' ? 1 : -1) + slash.list.length) % slash.list.length;
+        renderSlash(); return true;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickSlash(slash.i); return true; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSlash(); return true; }
+      return false;
+    }
+    input.addEventListener('input', renderSlash);
+    input.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== input) closeSlash(); }, 150); });
+    $('slash').addEventListener('mousedown', function (e) { e.preventDefault(); });   // 點選單時輸入框不失焦
+    $('slash').addEventListener('click', function (e) { var b = e.target.closest('.slash-item'); if (b) pickSlash(+b.dataset.i); });
+
+    // ---------- 選字工具列：選取回答裡的文字 → 追問、解釋、翻譯、收藏 ----------
+    var selBar = document.createElement('div');
+    selBar.className = 'sel-bar';
+    selBar.hidden = true;
+    selBar.setAttribute('role', 'toolbar');
+    selBar.setAttribute('aria-label', '選取文字的動作');
+    selBar.innerHTML =
+      '<button type="button" data-s="ask">' + icon('chat') + '追問</button>' +
+      '<button type="button" data-s="explain">' + icon('bulb') + '解釋</button>' +
+      '<button type="button" data-s="translate">' + icon('translate') + '翻譯</button>' +
+      '<button type="button" data-s="note">' + icon('bookmark') + '收藏</button>';
+    document.body.appendChild(selBar);
+    var selInfo = null;
+    function selInAI() {
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+      var text = sel.toString().trim();
+      if (text.length < 2) return null;
+      // 以選取的開頭為準（連點三下選一段時，結尾常會超出回答的範圍）
+      var r = sel.getRangeAt(0);
+      function el(n) { return n && n.nodeType !== 1 ? n.parentNode : n; }
+      var start = el(r.startContainer), end = el(r.endContainer);
+      var content = start && start.closest && start.closest('.msg.ai .content');
+      if (!content || !end || end.closest('.msg') !== content.closest('.msg')) return null;
+      if (!content.contains(end)) {   // 結尾超出回答：只取回答裡的文字
+        r = r.cloneRange(); r.setEnd(content, content.childNodes.length);
+        text = r.toString().trim();
+        if (text.length < 2) return null;
+      }
+      return { text: text.slice(0, 3000), rect: r.getBoundingClientRect(), idx: +content.closest('.msg').dataset.index };
+    }
+    function showSelBar() {
+      selInfo = selInAI();
+      if (!selInfo || streaming) { selBar.hidden = true; return; }
+      selBar.hidden = false;
+      var w = selBar.offsetWidth, h = selBar.offsetHeight, r = selInfo.rect;
+      var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+      var top = r.top - h - 8;
+      if (top < 8 || mqMobile.matches) top = Math.min(r.bottom + 10, innerHeight - h - 8);   // 手機：放在選取範圍下方，避開系統的選單
+      selBar.style.left = left + 'px';
+      selBar.style.top = top + 'px';
+    }
+    document.addEventListener('mouseup', function (e) { if (!selBar.contains(e.target)) setTimeout(showSelBar, 0); });
+    document.addEventListener('keyup', function (e) { if (e.shiftKey) setTimeout(showSelBar, 0); });
+    var selTimer = null;
+    document.addEventListener('selectionchange', function () {
+      var sel = window.getSelection();
+      if (!selBar.hidden && (!sel || sel.isCollapsed)) selBar.hidden = true;
+      if (mqMobile.matches) { clearTimeout(selTimer); selTimer = setTimeout(showSelBar, 450); }   // 手機沒有 mouseup，等選取停下來再顯示
+    });
+    chatEl.addEventListener('scroll', function () { selBar.hidden = true; }, { passive: true });
+    selBar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    selBar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-s]');
+      if (!b || !selInfo) return;
+      var t = selInfo.text, k = b.dataset.s, idx = selInfo.idx;
+      selBar.hidden = true;
+      window.getSelection().removeAllRanges();
+      if (k === 'ask') {
+        input.value = '關於「' + t + '」，' + input.value.replace(/^\s+/, '');
+        autosizeEl(input, 240); updateSendBtn(); input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      } else if (k === 'explain') send('請解釋這段話：「' + t + '」');
+      else if (k === 'translate') send('請翻譯這段（中文翻英文、外文翻中文）：「' + t + '」');
+      else if (k === 'note') addNote(t, idx);
+    });
+
+    // ---------- 筆記本：跨對話收藏回答片段，可以搜尋、回到原本的對話、匯出 ----------
+    function addNote(text, idx) {
+      text = String(text || '').trim();
+      if (!text) return;
+      var c = currentConv(), cid = c ? c.id : null;
+      if (state.notes.some(function (n) { return n.text === text && n.convId === cid; })) { toast('這段已經在筆記本裡了'); return; }
+      state.notes.unshift({ id: uid(), text: text, convId: cid, convTitle: c ? c.title : '', idx: idx, at: Date.now() });
+      save(); renderNoteCount();
+      toast('已收藏到筆記本');
+      petEvent('note');
+    }
+    function renderNoteCount() { $('notesCount').textContent = state.notes.length ? String(state.notes.length) : ''; }
+    function noteDate(ts) { var d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(ts); }
+    function renderNotes() {
+      var q = $('nbSearch').value.trim().toLowerCase();
+      var list = state.notes.filter(function (n) { return !q || n.text.toLowerCase().indexOf(q) >= 0 || String(n.convTitle || '').toLowerCase().indexOf(q) >= 0; });
+      $('nbExport').disabled = !state.notes.length;
+      if (!list.length) {
+        $('nbList').innerHTML = '<div class="nb-empty">' + (q ? '找不到符合「' + esc(q) + '」的筆記' :
+          '還沒有收藏。<br>選取回答裡的文字按「收藏」，或按回答下方的書籤按鈕，<br>重要的內容就會留在這裡，不怕找不到。') + '</div>';
+        return;
+      }
+      $('nbList').innerHTML = list.map(function (n) {
+        var alive = n.convId && findConv(n.convId);
+        return '<div class="nb-item" data-id="' + n.id + '"><div class="nb-text">' + esc(n.text) + '</div>' +
+          '<div class="nb-meta"><span class="nb-from">' + esc(noteDate(n.at)) + ' · ' + (alive ? '來自「' + esc(alive.title) + '」' : '原對話已刪除') + '</span>' +
+          (alive ? '<button type="button" class="icon-btn" data-n="open" aria-label="回到原本的對話" title="回到原本的對話">' + icon('arrowRight') + '</button>' : '') +
+          '<button type="button" class="icon-btn" data-n="copy" aria-label="複製" title="複製">' + icon('copy') + '</button>' +
+          '<button type="button" class="icon-btn" data-n="del" aria-label="刪除這則筆記" title="刪除">' + icon('trash') + '</button></div></div>';
+      }).join('');
+    }
+    function openNotes() {
+      closePop(); closeMobileSidebar();
+      $('nbSearch').value = '';
+      renderNotes();
+      if (!$('notesDialog').open) $('notesDialog').showModal();
+    }
+    $('notesBtn').addEventListener('click', openNotes);
+    $('nbSearch').addEventListener('input', renderNotes);
+    $('nbList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-n]');
+      if (!b) return;
+      var id = b.closest('.nb-item').dataset.id, n = state.notes.filter(function (x) { return x.id === id; })[0];
+      if (!n) return;
+      if (b.dataset.n === 'copy') { copyText(n.text).then(function () { toast('已複製到剪貼簿'); }); }
+      else if (b.dataset.n === 'del') { state.notes = state.notes.filter(function (x) { return x.id !== id; }); save(); renderNoteCount(); renderNotes(); }
+      else if (b.dataset.n === 'open') {
+        $('notesDialog').close();
+        openConv(n.convId);
+        setTimeout(function () { jumpToMsg(n.idx); }, 60);
+      }
+    });
+    $('nbExport').addEventListener('click', function () {
+      var md = '# NEXUX 筆記本\n\n' + state.notes.map(function (n) {
+        return '> ' + n.text.replace(/\n/g, '\n> ') + '\n\n— ' + noteDate(n.at) + (n.convTitle ? '，來自「' + n.convTitle + '」' : '');
+      }).join('\n\n---\n\n') + '\n';
+      download('NEXUX-筆記本.md', md, 'text/markdown');
+    });
+    function jumpToMsg(i) {
+      var el = messagesEl.querySelector('.msg[data-index="' + i + '"]');
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      setTimeout(function () { el.classList.remove('flash'); }, 1700);
+    }
+
+    // ---------- 對話目錄：右側每條細線是你問過的一個問題，滑過看內容、點一下跳過去 ----------
+    function renderOutline() {
+      var c = currentConv(), nav = $('outline'), items = [];
+      if (c) c.messages.forEach(function (m, i) {
+        if (m.role === 'user' && (m.content || (m.files || []).length)) items.push({ i: i, t: m.content || m.files[0].name });
+      });
+      // 至少 3 個問題才顯示；對話區兩側沒有空位（視窗太窄、開著瀏覽器面板）時不顯示，以免蓋到訊息
+      if (items.length < 3 || mainEl.clientWidth < 900) { nav.hidden = true; nav.innerHTML = ''; return; }
+      nav.hidden = false;
+      // 問題很多時把間距縮小，全部擠進對話區高度的 6 成
+      nav.style.setProperty('--olh', Math.max(5, Math.min(16, Math.floor(chatEl.clientHeight * 0.6 / items.length))) + 'px');
+      nav.innerHTML = items.map(function (x, k) {
+        return '<button type="button" class="ol-item" data-i="' + x.i + '" aria-label="第 ' + (k + 1) + ' 個問題：' + esc(x.t.slice(0, 40)) + '">' +
+          '<span class="ol-tip">' + esc(x.t.replace(/\s+/g, ' ').slice(0, 80)) + '</span><span class="ol-dash"></span></button>';
+      }).join('');
+    }
+    function markOutline() {
+      var nav = $('outline');
+      if (nav.hidden) return;
+      var line = chatEl.getBoundingClientRect().top + chatEl.clientHeight * 0.35, cur = null;
+      nav.querySelectorAll('.ol-item').forEach(function (b) {
+        var el = messagesEl.querySelector('.msg[data-index="' + b.dataset.i + '"]');
+        if (el && el.getBoundingClientRect().top <= line) cur = b;
+      });
+      cur = cur || nav.querySelector('.ol-item');
+      nav.querySelectorAll('.ol-item').forEach(function (b) { b.classList.toggle('cur', b === cur); });
+    }
+    var olRaf = 0;
+    chatEl.addEventListener('scroll', function () {
+      if (olRaf) return;
+      olRaf = requestAnimationFrame(function () { olRaf = 0; markOutline(); });
+    }, { passive: true });
+    $('outline').addEventListener('click', function (e) {
+      var b = e.target.closest('.ol-item');
+      if (b) jumpToMsg(+b.dataset.i);
+    });
+    // 視窗大小或瀏覽器面板改變對話區寬度時，重新判斷要不要顯示
+    var olW = 0;
+    if ('ResizeObserver' in window) new ResizeObserver(function () {
+      var w = mainEl.clientWidth;
+      if (Math.abs(w - olW) < 4) return;
+      olW = w; renderOutline(); markOutline();
+    }).observe(mainEl);
+
+    // ---------- 回答資訊：這則回答怎麼來的（用了多少、有沒有上網、花了多久） ----------
+    function openInfo(anchor, m) {
+      if (openPop && openPop.anchor === anchor) { closePop(); return; }
+      closePop();
+      var rows = [['模型', m.model || MODEL_NAME]];
+      if (m.at) rows.push(['時間', new Date(m.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })]);
+      if (m.secs) rows.push(['花了', m.secs + ' 秒']);
+      if (m.thinkSecs) rows.push(['思考', m.thinkSecs + ' 秒']);
+      if (m.usage) rows.push(['用量', fmt(m.usage.input) + ' 輸入＋' + fmt(m.usage.output) + ' 輸出 token']);
+      var n = m.search ? (m.search.sources || []).filter(function (s) { return !isBlocked(s.url); }).length : 0;
+      rows.push(['網路搜尋', m.search ? '有，' + n + ' 個來源' + (m.search.blocked ? '（排除 ' + m.search.blocked + ' 個不安全網站）' : '') : '沒有']);
+      rows.push(['瀏覽器', m.browse ? '有操作網頁' : '沒有']);
+      if (m.stopped) rows.push(['狀態', '中途停止']);
+      var el = document.createElement('div');
+      el.className = 'popover info-pop';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', '回答資訊');
+      el.innerHTML = '<div class="ip-head">' + icon('shield') + '這則回答怎麼來的</div><dl>' +
+        rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' +
+        '<p class="ip-note">NEXUX-1 是 NEXUX AI 團隊自己從零訓練的模型，不使用其他公司的 AI；訓練資料都確認過可以合法使用。目前是示範模式，回答為示範內容。</p>';
+      document.body.appendChild(el);
+      anchor.setAttribute('aria-expanded', 'true');
+      var r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      var left = Math.max(8, Math.min(r.left - 12, innerWidth - w - 8));
+      var top = r.top - h - 6;
+      if (top < 8) top = r.bottom + 6;
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+      openPop = { el: el, anchor: anchor };
+    }
+
+    // ---------- 首頁：接續上次的對話＋小技巧 ----------
+    function plainSnip(s) {
+      return String(s || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#*`>_\[\]|$]/g, '').replace(/\(https?:[^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    }
+    function renderRecent() {
+      var box = $('recent');
+      var list = state.conversations.filter(function (c) { return !c.archived && c.messages.length; })
+        .sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 3);
+      if (!list.length) { box.hidden = true; box.innerHTML = ''; }
+      else {
+        box.hidden = false;
+        box.innerHTML = '<div class="rc-head">接續上次的對話</div><div class="rc-list">' + list.map(function (c) {
+          var last = null;
+          for (var i = c.messages.length - 1; i >= 0; i--) if (c.messages[i].role !== 'user' && c.messages[i].content) { last = c.messages[i]; break; }
+          var snip = plainSnip(last ? last.content : (c.messages[0].content || ''));
+          return '<button type="button" class="rc-card" data-id="' + c.id + '"><span class="rc-title">' + esc(c.title) + '</span>' +
+            '<span class="rc-snip">' + esc(snip) + '</span><span class="rc-time">' + esc(groupLabel(c.updatedAt)) + ' · ' + c.messages.length + ' 則訊息</span></button>';
+        }).join('') + '</div>';
+      }
+      var tips = [
+        [icon('slash'), '在輸入框打 <kbd>/</kbd> 叫出快捷指令，翻譯、摘要、改寫一鍵完成'],
+        [icon('bookmark'), '選取回答裡的文字，可以追問、解釋、翻譯，或收藏到筆記本'],
+        [icon('sliders'), '輸入框的「風格」可以讓回答變簡短、詳細、白話或專業'],
+        [icon('info'), '每則回答下方的 ⓘ 會告訴你這則回答怎麼來的'],
+        [icon('keyboard'), '按 <kbd>Ctrl</kbd> <kbd>/</kbd> 看所有鍵盤快捷鍵']
+      ];
+      var t = tips[Math.floor(Math.random() * tips.length)];
+      $('homeTip').innerHTML = t[0] + '<span>' + t[1] + '</span>';
+    }
+    $('recent').addEventListener('click', function (e) {
+      var b = e.target.closest('.rc-card');
+      if (b) openConv(b.dataset.id);
+    });
 
     /* ================= 初始化 ================= */
     document.querySelectorAll('[data-icon]').forEach(function (el) {
@@ -5297,6 +5768,8 @@
     setBrowser(state.browserOpen && !mqMobile.matches, false);
     renderAll();
     renderUsage();
+    renderStyleBtn();
+    renderNoteCount();
     initPet();
     autosizeEl(input, 240);
     input.focus();
