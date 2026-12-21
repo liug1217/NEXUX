@@ -60,6 +60,7 @@
       --bg: #191919;            /* 背景：聊天區和側邊欄同色 */
       --bg-sidebar: #191919;
       --bg-elev: #363636;
+      --composer-bg: #303030;   /* 輸入框 */
       --bg-hover: rgba(255, 255, 255, .07);
       --bg-active: rgba(255, 255, 255, .11);
       --seg-on: #4a4a4a;
@@ -215,7 +216,7 @@
 
     .composer {
       max-width: 780px; width: 100%; margin: 0 auto;
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 26px;
+      background: var(--composer-bg, var(--bg-elev)); border: 1px solid var(--border); border-radius: 26px;
       padding: 12px 12px 10px; box-shadow: var(--shadow-sm);
       transition: border-color .15s, box-shadow .15s;
     }
@@ -5029,9 +5030,10 @@
       }
       return null;
     }
-    function petFindGround() {
-      var r = petEl.getBoundingClientRect(), cx = r.left + r.width / 2, from = r.bottom - 3;
-      for (var y = Math.max(1, from); y < innerHeight - 2; y += 3) {
+    function petFindGround(cx, from, until) {
+      if (cx == null) { var r = petEl.getBoundingClientRect(); cx = r.left + r.width / 2; from = r.bottom - 3; }
+      var stop = Math.min(innerHeight - 2, until == null ? Infinity : until);
+      for (var y = Math.max(1, from); y < stop; y += 3) {
         var hit = null, list = document.elementsFromPoint(cx, y);
         for (var i = 0; i < list.length; i++) if (!petEl.contains(list[i])) { hit = list[i]; break; }
         if (!hit || hit.closest('dialog')) continue;
@@ -5065,13 +5067,52 @@
         : Promise.resolve(true);
       p.then(function (ok) {
         if (!ok || job !== pet.job) return false;
-        petMotion('land');
-        if (Math.abs(pet.y) <= 3) {   // 回到輸入框上緣了
-          petPlace(pet.x, 0);
-          return petWait(300).then(function (ok2) { if (ok2 && job === pet.job) { petMotion('look'); petGoHome(600); } });
-        }
-        petStandOn(g);
+        petLanded(g, job);
       });
+    }
+    function petLanded(g, job) {
+      petMotion('land');
+      if (Math.abs(pet.y) <= 3) {   // 回到輸入框上緣了
+        petPlace(pet.x, 0);
+        return petWait(300).then(function (ok2) { if (ok2 && job === pet.job) { petMotion('look'); petGoHome(600); } });
+      }
+      petStandOn(g);
+    }
+    // 甩出去：放手瞬間的速度和方向，加上重力走拋物線；碰到畫面邊緣會反彈，往下掉時碰到按鈕、文字或畫面底部就落地
+    function petThrow(vx, vy) {
+      petStop();
+      var job = pet.job, r = petEl.getBoundingClientRect();
+      var homeL = r.left - pet.x, homeT = r.top - pet.y, w = r.width, h = r.height;
+      var minX = -homeL + 4, maxX = innerWidth - homeL - w - 4, minY = -homeT + 4;
+      var sp = Math.hypot(vx, vy), cap = 3.2;
+      if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
+      var x = pet.x, y = pet.y, G = 0.004, last = performance.now(), t0 = last;
+      petEl.style.setProperty('--lean', vx < 0 ? -8 : 8);
+      petMotion('fall');
+      function step(now) {
+        if (job !== pet.job) return;
+        var dt = Math.min(32, now - last); last = now;
+        var prevBottom = homeT + y + h;
+        vy += G * dt; x += vx * dt; y += vy * dt;
+        if (x < minX) { x = minX; vx = -vx * 0.55; }
+        if (x > maxX) { x = maxX; vx = -vx * 0.55; }
+        if (y < minY) { y = minY; vy = -vy * 0.4; }
+        vx *= 0.999;
+        var bottom = homeT + y + h;
+        if (vy > 0) {
+          var g = petFindGround(homeL + x + w / 2, prevBottom - 3, bottom + 1);
+          var floor = innerHeight - 2;
+          if (g || bottom >= floor || now - t0 > 4000) {
+            var gTop = g ? g.top : floor;
+            petPlace(Math.round(x), Math.round(gTop + 3 - h - homeT));
+            petLanded(g, job);
+            return;
+          }
+        }
+        petPlace(Math.round(x), Math.round(y));
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
     }
     function petStandOn(g) {
       var job = pet.job, r = petEl.getBoundingClientRect();
@@ -5178,6 +5219,10 @@
         if (wasAsleep) petSay('哇！我睡得正好…', true);
         else if (Math.random() < .5) petSay(pick(['哇～飛起來了！', '要帶我去哪？', '放我下來啦', '咻～']), true);
       }
+      // 記下最近的位置和時間，放手時用來算甩出去的速度
+      var now = performance.now();
+      drag.trail = (drag.trail || []).filter(function (s) { return now - s.t < 100; });
+      drag.trail.push({ t: now, x: e.clientX, y: e.clientY });
       var h = drag.home, x = drag.ox + dx, y = drag.oy + dy;
       x = Math.max(-h.left + 4, Math.min(innerWidth - h.left - h.w - 4, x));
       y = Math.max(-h.top + 4, Math.min(innerHeight - h.top - h.h - 4, y));
@@ -5185,11 +5230,15 @@
     });
     function endDrag(e) {
       if (!drag || e.pointerId !== drag.id) return;
-      var moved = drag.moved;
+      var moved = drag.moved, trail = drag.trail || [], now = performance.now();
       drag = null;
       if (!moved) return;
       pet.justDragged = Date.now();
-      petDrop();
+      trail = trail.filter(function (s) { return now - s.t < 100; });
+      var a = trail[0], b = trail[trail.length - 1], dt = b && a ? b.t - a.t : 0;
+      var vx = dt > 8 ? (b.x - a.x) / dt : 0, vy = dt > 8 ? (b.y - a.y) / dt : 0;
+      if (!REDUCED.matches && Math.hypot(vx, vy) > 0.45) petThrow(vx, vy);   // 甩出去
+      else petDrop();
     }
     petEl.addEventListener('pointerup', endDrag);
     petEl.addEventListener('pointercancel', endDrag);
