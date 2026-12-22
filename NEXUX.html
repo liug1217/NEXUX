@@ -1141,6 +1141,9 @@
     .composer.recording .style-btn { display: none; }
     /* 深色模式：輸入框底部的「+」、風格、麥克風改成純白（CEO 2026-12-22） */
     [data-theme="dark"] #attachBtn, [data-theme="dark"] #styleBtn, [data-theme="dark"] #micBtn { color: #ffffff; }
+    /* 「+」、風格、麥克風拿掉框框，和模型選擇一樣（試做 2026-12-22） */
+    #attachBtn, #styleBtn, #micBtn, #styleBtn.on, #micBtn.on { border-color: transparent; }
+    #styleBtn { padding: 0 10px 0 8px; margin-left: -6px; }   /* 「+」和風格的圖示距離 17px，和模型選擇到麥克風一樣 */
     /* 快捷指令選單：輸入 / 叫出來，浮在輸入框上方 */
     .slash {
       position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); z-index: 30; max-height: 320px; overflow-y: auto;
