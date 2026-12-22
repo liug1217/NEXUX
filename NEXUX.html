@@ -1139,6 +1139,8 @@
     /* 回答風格按鈕（輸入框裡） */
     .tool-btn.style-btn.on { background: var(--bg-active); color: var(--text); border-color: var(--border-strong); }
     .composer.recording .style-btn { display: none; }
+    /* 深色模式：輸入框底部的「+」、風格、麥克風改成純白（CEO 2026-12-22） */
+    [data-theme="dark"] #attachBtn, [data-theme="dark"] #styleBtn, [data-theme="dark"] #micBtn { color: #ffffff; }
     /* 快捷指令選單：輸入 / 叫出來，浮在輸入框上方 */
     .slash {
       position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); z-index: 30; max-height: 320px; overflow-y: auto;
