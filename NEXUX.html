@@ -2165,19 +2165,22 @@
      */
     /* ---------- 真的 NEXUX-1：預設使用；網址加 ?live=0 改回示範模式、?live=1 恢復 ----------
      * 模型跑在 CEO 電腦（model-server/server.py），經 Tailscale Funnel 對外。
-     * 目前接的是「預訓練版」：只會把文字接下去寫，還不會對話；對話版拿回來後換掉存檔即可。 */
+     * 會把前面的對話一起送過去；伺服器載入的是對話版存檔時用對話模板回答，預訓練版則只把最後一句接下去寫。 */
     var MODEL_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8789' : 'https://node-1.tailfdfee1.ts.net:10000';
     (function () {
       var m = /[?&]live=([01])/.exec(location.search);
       if (m) { try { m[1] === '0' ? localStorage.setItem('nexux-live', '0') : localStorage.removeItem('nexux-live'); } catch (e) {} }
     })();
     function liveMode() { try { return localStorage.getItem('nexux-live') !== '0'; } catch (e) { return true; } }
-    async function* liveResponse(q, ctrl) {
+    async function* liveResponse(q, ctrl, history) {
+      // 對話版 NEXUX-1 會看前面的對話（最多 20 則）；預訓練版只看最後一句
+      var msgs = (history || []).filter(function (m) { return (m.role === 'user' || m.role === 'assistant') && m.content; })
+        .slice(-20).map(function (m) { return { role: m.role, content: m.content }; });
       var ac = new AbortController();
       var timer = setInterval(function () { if (ctrl.stopped) ac.abort(); }, 200);
       try {
         var r = await fetch(MODEL_URL + '/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: q, max_tokens: 200 }), signal: ac.signal });
+          body: JSON.stringify({ prompt: q, messages: msgs, max_tokens: 300 }), signal: ac.signal });
         if (!r.ok || !r.body) throw new Error('NEXUX-1 伺服器回應 ' + r.status);
         var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
         while (true) {
@@ -2201,7 +2204,7 @@
     async function* getAIResponse(history, opts, ctrl) {
       var last = history[history.length - 1];
       var q = (last && last.content) || '';
-      if (liveMode()) { yield* liveResponse(q, ctrl); return; }
+      if (liveMode()) { yield* liveResponse(q, ctrl, history); return; }
       var plan = demoPlan(q, history, opts);
       if (plan.refused) ctrl.refused = true;   // 記下這次是拒絕，對方再堅持時改用簡短回應
       await sleep(350);
