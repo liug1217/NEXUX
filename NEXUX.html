@@ -2133,15 +2133,15 @@
      * 安全：搜尋結果在交給模型之前先比對黑名單（isBlocked），
      *       回答顯示前只保留這次搜尋結果裡的連結（allowedUrl）。
      */
-    /* ---------- 真的 NEXUX-1（測試）：網址加 ?live=1 開啟、?live=0 關閉 ----------
+    /* ---------- 真的 NEXUX-1：預設使用；網址加 ?live=0 改回示範模式、?live=1 恢復 ----------
      * 模型跑在 CEO 電腦（model-server/server.py），經 Tailscale Funnel 對外。
      * 目前接的是「預訓練版」：只會把文字接下去寫，還不會對話；對話版拿回來後換掉存檔即可。 */
     var MODEL_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8789' : 'https://node-1.tailfdfee1.ts.net:10000';
     (function () {
       var m = /[?&]live=([01])/.exec(location.search);
-      if (m) { try { m[1] === '1' ? localStorage.setItem('nexux-live', '1') : localStorage.removeItem('nexux-live'); } catch (e) {} }
+      if (m) { try { m[1] === '0' ? localStorage.setItem('nexux-live', '0') : localStorage.removeItem('nexux-live'); } catch (e) {} }
     })();
-    function liveMode() { try { return localStorage.getItem('nexux-live') === '1'; } catch (e) { return false; } }
+    function liveMode() { try { return localStorage.getItem('nexux-live') !== '0'; } catch (e) { return true; } }
     async function* liveResponse(q, ctrl) {
       var ac = new AbortController();
       var timer = setInterval(function () { if (ctrl.stopped) ac.abort(); }, 200);
