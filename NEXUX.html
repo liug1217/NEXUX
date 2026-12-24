@@ -410,6 +410,20 @@
     .model-tag { margin-left: 8px; font-size: 12px; color: var(--text-3); }
     .live-stats { margin-top: 6px; height: 32px; display: flex; align-items: center; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
+    /* ================= 6.0：音效、臨時對話、分支、動畫 ================= */
+    /* 剛送出的訊息和新回覆：輕輕浮上來 */
+    .msg.enter { animation: rise .28s ease-out; }
+    /* 按下去的手感（參考 iOS／ChatGPT App 的按壓回饋） */
+    .icon-btn, .pill-btn, .chip, .seg-btn, .segmented button { transition: background .15s, color .15s, transform .08s ease-out; }
+    .icon-btn:active, .pill-btn:active, .chip:active, .segmented button:active { transform: scale(.92); }
+    .send-btn:not(:disabled):active { transform: scale(.9); }
+    /* 臨時對話：按鈕亮起、問候語下方說明 */
+    #tempBtn[aria-pressed="true"] { background: var(--bg-active); color: var(--text); border-color: var(--border-strong, var(--border)); }
+    #tempBtn[aria-pressed="true"] svg { color: var(--text); }
+    .main.temp .hero-sub { color: var(--text); font-weight: 500; }
+    .temp-note { display: none; max-width: 780px; margin: 0 auto 8px; padding: 0 16px; font-size: 12px; color: var(--text-3); text-align: center; }
+    .main.temp:not(.empty) .temp-note { display: block; }
+
     .edit-box { width: 100%; background: var(--user-bubble); border-radius: 20px; padding: 12px 14px 10px; }
     .edit-box textarea {
       display: block; width: 100%; border: 0; outline: none; resize: none; background: transparent;
@@ -1282,6 +1296,7 @@
         <button class="icon-btn" id="menuBtn" data-icon="menu" aria-label="開啟選單" title="開啟選單"></button>
         <button class="conv-title" id="convTitle" title="重新命名"></button>
         <div class="spacer"></div>
+        <button class="pill-btn" id="tempBtn" data-icon="ghost" title="臨時對話：不會存進紀錄，離開就消失" aria-pressed="false"><span class="label">臨時對話</span></button>
         <button class="pill-btn" id="exportBtn" data-icon="download" title="匯出成 Markdown"><span class="label">匯出</span></button>
         <button class="icon-btn" id="browserBtn" data-icon="globe" aria-label="開啟瀏覽器面板" title="瀏覽器" aria-pressed="false"></button>
         <button class="icon-btn" id="convMoreBtn" data-icon="dots" aria-label="對話選項" title="對話選項" aria-haspopup="menu" aria-expanded="false"></button>
@@ -1290,6 +1305,7 @@
 
       <section class="chat" id="chat">
         <div class="messages" id="messages" aria-live="polite"></div>
+        <p class="temp-note">臨時對話：不會出現在紀錄裡，也不會存在這台裝置上，離開就消失。</p>
       </section>
       <nav class="outline" id="outline" aria-label="對話目錄" hidden></nav>
 
@@ -1428,6 +1444,12 @@
         <div><div class="set-label">小寵物</div><div class="set-desc">坐在輸入框上、偶爾說說話的小夥伴 · <a href="#" id="petOpenLink">查看我的寵物</a></div></div>
         <div class="segmented" data-setting="pet">
           <button type="button" data-v="on">顯示</button><button type="button" data-v="quiet">安靜</button><button type="button" data-v="off">隱藏</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">音效</div><div class="set-desc">點按鈕、送出訊息、回答完成時的提示音</div></div>
+        <div class="segmented" data-setting="sound">
+          <button type="button" data-v="on">開啟</button><button type="button" data-v="off">關閉</button>
         </div>
       </div>
       </div>
@@ -1641,6 +1663,8 @@
       folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>',
       user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
       volume: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+      ghost: '<path d="M5 20V11a7 7 0 0 1 14 0v9l-2.33-1.75L14.33 20 12 18.25 9.67 20l-2.34-1.75z"/><path d="M9.5 11h.01M14.5 11h.01"/>',
+      branch: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 8v8M18 8a6 6 0 0 1-6 6H8"/>',
       archive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
       unarchive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M12 18v-6M9.5 14.5L12 12l2.5 2.5"/>',
       chevL: '<path d="M15 6l-6 6 6 6"/>',
@@ -1950,7 +1974,7 @@
       var base = {
         conversations: [], projects: [], notes: [], draftProject: null, currentId: null, collapsed: false,
         tools: { web: false, browser: false },
-        settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0, pet: 'on',
+        settings: { theme: 'system', enterToSend: true, browserMode: 'ask', browserWidth: 0, pet: 'on', sound: 'on',
                     fontSize: 'm', customOn: 'on', cuName: '執行長', cuAbout: '', cuStyle: '' },
         browserOpen: false, pet: null,
         plan: 'plus', billing: 'monthly', purchasedAt: Date.now(), refunded: false,
@@ -1992,7 +2016,11 @@
       };
     }
     function save() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+      // 臨時對話不存進這台裝置
+      var keep = Object.assign({}, state, { conversations: state.conversations.filter(function (c) { return !c.temp; }) });
+      var cur = findConv(state.currentId);
+      if (cur && cur.temp) keep.currentId = null;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(keep)); } catch (e) {}
     }
     var state = load();
     // 上次關掉頁面時還沒做完的瀏覽器工作，一律標成已停止
@@ -2479,6 +2507,13 @@
       download(c.title.replace(/[\\/:*?"<>|]/g, '_') + '.md', lines.join('\n'), 'text/markdown');
     }
     function convMenu(anchor, c, align) {
+      if (c.temp) {
+        openMenu(anchor, [
+          { label: '保留這段對話', icon: 'pin', desc: '改成一般對話，存進紀錄', onClick: function () { c.temp = false; save(); renderAll(); toast('已保留，這段對話會出現在紀錄裡'); } },
+          { label: '匯出 Markdown', icon: 'download', onClick: function () { exportMd(c); } }
+        ], { align: align });
+        return;
+      }
       openMenu(anchor, [
         { label: c.pinned ? '取消釘選' : '釘選', icon: 'pin', onClick: function () { togglePin(c); } },
         { label: '重新命名', icon: 'edit', onClick: function () { renameConv(c); } },
@@ -2603,6 +2638,7 @@
     function openConv(id) {
       if (streaming && streaming.conv.id !== id) stop();
       stopSpeak();
+      dropTemp(id); tempMode = false;
       var oc = findConv(id);
       if (oc && oc.archived) { oc.archived = false; save(); toast('已取消封存'); }
       state.currentId = id;
@@ -2614,6 +2650,7 @@
     function newChat(projectId) {
       if (streaming) stop();
       stopSpeak();
+      dropTemp(null); tempMode = false;
       state.currentId = null;
       state.draftProject = typeof projectId === 'string' && findProject(projectId) ? projectId : null;
       renderAll(); closeMobileSidebar();
@@ -2636,7 +2673,7 @@
       historyEl.appendChild(lab);
     }
     function renderHistory() {
-      var all = state.conversations.filter(function (c) { return !c.archived; })
+      var all = state.conversations.filter(function (c) { return !c.archived && !c.temp; })
         .sort(function (a, b) { return b.updatedAt - a.updatedAt; });
       historyEl.innerHTML = '';
       // 專案：放最上面，點一下展開／收合
@@ -2768,6 +2805,12 @@
       $('exportBtn').hidden = !has;
       $('convMoreBtn').hidden = !has;
       document.title = has ? c.title + ' · NEXUX' : 'NEXUX';
+      // 臨時對話：還沒開始聊可以切換；聊了之後按鈕亮著，提醒這段不會被保存
+      var isTemp = has ? !!c.temp : tempMode;
+      $('tempBtn').hidden = has && !c.temp;
+      $('tempBtn').setAttribute('aria-pressed', String(isTemp));
+      mainEl.classList.toggle('temp', isTemp);
+      document.querySelector('.hero-sub').textContent = isTemp ? '臨時對話：不會出現在紀錄裡，離開就消失' : '今天想聊些什麼？';
     }
     function renderMain() {
       var c = currentConv();
@@ -2841,6 +2884,7 @@
         '<button class="icon-btn' + (m.feedback === 'up' ? ' on' : '') + '" data-act="up" aria-label="回答很好" title="回答很好" aria-pressed="' + (m.feedback === 'up') + '">' + icon('thumb') + '</button>' +
         '<button class="icon-btn flip' + (m.feedback === 'down' ? ' on' : '') + '" data-act="down" aria-label="回答不好" title="回答不好" aria-pressed="' + (m.feedback === 'down') + '">' + icon('thumb') + '</button>' +
         '<button class="icon-btn" data-act="save" aria-label="收藏到筆記本" title="收藏到筆記本">' + icon('bookmark') + '</button>' +
+        '<button class="icon-btn" data-act="branch" aria-label="從這裡開新對話" title="從這裡開新對話（原本的對話不會變）">' + icon('branch') + '</button>' +
         '<button class="icon-btn" data-act="info" aria-label="回答資訊" title="這則回答怎麼來的" aria-haspopup="dialog" aria-expanded="false">' + icon('info') + '</button>' +
         (m.secs && m.usage ? '<span class="model-tag">' + m.secs + '秒 • ' + m.usage.output + '個 Token</span>' : '') +
         '</div>';
@@ -3054,6 +3098,8 @@
         if (m.feedback) toast('感謝你的回饋！');
       } else if (act === 'save') {
         addNote(m.content, idx);
+      } else if (act === 'branch') {
+        branchFrom(c, idx);
       } else if (act === 'info') {
         openInfo(btn, m);
       }
@@ -3180,7 +3226,8 @@
       var c = currentConv();
       if (!c) {
         c = { id: uid(), title: makeTitle(text || pendingFiles[0].name), messages: [], createdAt: Date.now(), updatedAt: Date.now() };
-        if (state.draftProject && findProject(state.draftProject)) c.projectId = state.draftProject;
+        if (tempMode) c.temp = true;
+        else if (state.draftProject && findProject(state.draftProject)) c.projectId = state.draftProject;
         state.draftProject = null;
         state.conversations.unshift(c);
         state.currentId = c.id;
@@ -3190,6 +3237,7 @@
       pendingFiles = [];
       input.value = ''; autosizeEl(input, 240);
       renderAttachments();
+      sfx.play('send');
       respond(c);
       petEvent('send');
     }
@@ -3204,6 +3252,11 @@
       streaming = s;
       var t0 = Date.now();
       updateSendBtn(); save(); renderHistory(); renderMain(); scrollToBottom();
+      // 新的提問和回覆：輕輕浮上來（只有這兩則，重畫時不會再動）
+      var newEls = messagesEl.querySelectorAll('.msg');
+      for (var k = Math.max(0, newEls.length - 2); k < newEls.length; k++) {
+        if (k === newEls.length - 1 || newEls[k].classList.contains('user')) newEls[k].classList.add('enter');
+      }
       // 跑的時候就顯示「幾秒 • 幾個 Token」，每 0.25 秒更新
       var statTimer = setInterval(function () {
         if (state.currentId !== c.id) return;
@@ -3261,6 +3314,7 @@
       c.updatedAt = Date.now();
       save(); updateSendBtn(); renderHistory();
       if (!s.stopped) petEvent('reply', { browse: !!msg.browse, quota: Math.round(100 * state.usage.used / Math.max(1, totalQuota())) });
+      if (!s.stopped) { sfx.play('done'); if (document.hidden) titleAlert(c); }
       if (state.currentId === c.id) {
         var near = isNearBottom();
         renderMain();
@@ -4635,7 +4689,7 @@
     }
     function renderSearch() {
       var q = $('srInput').value.trim().toLowerCase();
-      var list = state.conversations.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; })
+      var list = state.conversations.filter(function (c) { return !c.temp; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; })
         .filter(function (c) {
           return !q || c.title.toLowerCase().indexOf(q) > -1 ||
             c.messages.some(function (m) { return m.content.toLowerCase().indexOf(q) > -1; });
@@ -4838,7 +4892,7 @@
       if (!state.conversations.length) { toast('目前沒有對話可以匯出'); return; }
       var d = new Date();
       var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-      download('nexux-對話備份-' + stamp + '.json', JSON.stringify(state.conversations, null, 2), 'application/json');
+      download('nexux-對話備份-' + stamp + '.json', JSON.stringify(state.conversations.filter(function (c) { return !c.temp; }), null, 2), 'application/json');
     });
     $('clearAllBtn').addEventListener('click', function () {
       if (!state.conversations.length) { toast('目前沒有對話'); return; }
@@ -5785,7 +5839,7 @@
     }
     function renderRecent() {
       var box = $('recent');
-      var list = state.conversations.filter(function (c) { return !c.archived && c.messages.length; })
+      var list = state.conversations.filter(function (c) { return !c.archived && !c.temp && c.messages.length; })
         .sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 3);
       if (!list.length) { box.hidden = true; box.innerHTML = ''; }
       else {
@@ -5812,6 +5866,101 @@
       var b = e.target.closest('.rc-card');
       if (b) openConv(b.dataset.id);
     });
+
+    /* ================= 6.0：音效、臨時對話、分支、背景完成提醒 =================
+     * 參考：ChatGPT 的「臨時聊天」和「在新對話中分支」、各家手機 App 的按壓回饋與完成提示音。 */
+
+    // ---------- 音效：用 Web Audio 即時合成，不下載任何音檔；設定 → 一般 → 音效 可以關掉 ----------
+    var sfx = (function () {
+      var ctx = null, lastTap = 0;
+      function ac() {
+        if (!ctx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+      // 一個短音：頻率 freq（可滑到 endFreq）、從 start 秒開始、長 dur 秒、音量 vol
+      function tone(freq, start, dur, vol, type, endFreq) {
+        var a = ac();
+        if (!a) return;
+        var t = a.currentTime + start, o = a.createOscillator(), g = a.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      return {
+        play: function (kind) {
+          if (state.settings.sound === 'off') return;
+          try {
+            if (kind === 'tap') {             // 點按鈕：很輕的「喀」
+              var now = performance.now();
+              if (now - lastTap < 45) return;
+              lastTap = now;
+              tone(2200, 0, 0.03, 0.035, 'triangle', 1400);
+            } else if (kind === 'send') {     // 送出：往上滑的「咻」
+              tone(420, 0, 0.11, 0.06, 'sine', 900);
+            } else if (kind === 'done') {     // 回答完成：兩個音的「叮咚」
+              tone(1046.5, 0, 0.16, 0.045, 'sine');
+              tone(1568, 0.1, 0.26, 0.04, 'sine');
+            }
+          } catch (e) {}
+        }
+      };
+    })();
+    // 任何按鈕、選單項目、連結被點到都有輕輕的回饋；傳送鍵用自己的「咻」
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="tab"], [role="option"], a, summary, label');
+      if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
+      if (b.id === 'sendBtn' && !streaming) return;
+      sfx.play('tap');
+    }, true);
+
+    // ---------- 背景完成提醒：切到別的分頁時回答好了，分頁標題會顯示 ✓ ----------
+    function titleAlert(c) {
+      setTimeout(function () { if (document.hidden) document.title = '✓ 回答完成 · ' + c.title; }, 0);
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) renderTop(); });
+
+    // ---------- 臨時對話：不存進紀錄、不存在這台裝置上，離開就消失 ----------
+    var tempMode = false;   // 還沒開始聊的新對話要不要用臨時模式
+    function dropTemp(keepId) {
+      state.conversations = state.conversations.filter(function (c) { return !c.temp || c.id === keepId; });
+    }
+    $('tempBtn').addEventListener('click', function () {
+      var c = currentConv();
+      if (c && c.messages.length) {
+        if (c.temp) toast('這是臨時對話，離開後就會消失；想保留可以按右上角 ⋯ →「保留這段對話」');
+        return;
+      }
+      tempMode = !tempMode;
+      if (tempMode) state.draftProject = null;   // 臨時對話不放進專案
+      renderTop(); updateGreeting(); renderHistory();
+      toast(tempMode ? '已開啟臨時對話：不會存進紀錄' : '已關閉臨時對話');
+      input.focus();
+    });
+
+    // ---------- 從這裡開新對話（分支）：複製到這則回答為止的內容，原本的對話不變 ----------
+    function branchFrom(c, idx) {
+      if (streaming) { toast('請先停止目前的回覆'); return; }
+      var msgs = JSON.parse(JSON.stringify(c.messages.slice(0, idx + 1)));
+      msgs.forEach(function (m) { delete m.vers; delete m.vi; });
+      var nc = { id: uid(), title: (c.title.length > 50 ? c.title.slice(0, 50) + '…' : c.title) + '（分支）', messages: msgs,
+                 createdAt: Date.now(), updatedAt: Date.now(), branchOf: c.id };
+      if (c.temp) nc.temp = true;
+      else if (c.projectId) nc.projectId = c.projectId;
+      state.conversations.unshift(nc);
+      save();
+      openConv(nc.id);
+      toast('已從這裡開新對話，原本的對話不會變');
+    }
 
     /* ================= 初始化 ================= */
     document.querySelectorAll('[data-icon]').forEach(function (el) {
