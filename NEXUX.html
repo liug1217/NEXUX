@@ -2158,7 +2158,9 @@
           for (var i = 0; i < parts.length; i++) {
             var line = parts[i].trim();
             if (line.indexOf('data: ') !== 0 || line === 'data: [DONE]') continue;
-            yield { type: 'text', text: JSON.parse(line.slice(6)).text };
+            var d = JSON.parse(line.slice(6));
+            if (typeof d.tokens === 'number') yield { type: 'usage', output: d.tokens };   // 模型實際產生的 token 數
+            else if (d.text) yield { type: 'text', text: d.text };
           }
         }
       } catch (e) {
@@ -2839,7 +2841,7 @@
         '<button class="icon-btn flip' + (m.feedback === 'down' ? ' on' : '') + '" data-act="down" aria-label="回答不好" title="回答不好" aria-pressed="' + (m.feedback === 'down') + '">' + icon('thumb') + '</button>' +
         '<button class="icon-btn" data-act="save" aria-label="收藏到筆記本" title="收藏到筆記本">' + icon('bookmark') + '</button>' +
         '<button class="icon-btn" data-act="info" aria-label="回答資訊" title="這則回答怎麼來的" aria-haspopup="dialog" aria-expanded="false">' + icon('info') + '</button>' +
-        '<span class="model-tag">' + MODEL_NAME + '</span>' +
+        (m.secs && m.usage ? '<span class="model-tag">' + m.secs + '秒 • ' + m.usage.output + '個 Token</span>' : '') +
         '</div>';
     }
     function sourcesHTML(m) {
@@ -3213,6 +3215,9 @@
             msg.search.blocked = ev.blocked || 0;
           } else if (ev.type === 'browse') {
             s.browse = await runBrowse(c, msg, ev.task, s);
+          } else if (ev.type === 'usage') {
+            msg.outTokens = ev.output;
+            continue;
           } else if (ev.type === 'thinking') {
             msg.thinking = (msg.thinking || '') + ev.text;
           } else {
@@ -3234,7 +3239,8 @@
       var srcTok = msg.search ? (msg.search.sources || []).length * SOURCE_TOKENS : 0;
       // 瀏覽器每讀一個網頁，都會把網頁結構文字交給模型，所以也算進輸入（每一步各算一次，不受單次上下文上限影響）
       var pageTok = msg.browse ? (msg.browse.pages || 0) * PAGE_TOKENS : 0;
-      msg.usage = { input: Math.min(inTok + srcTok, CONTEXT_TOKENS) + pageTok, output: estTokens(msg.content) };
+      msg.usage = { input: Math.min(inTok + srcTok, CONTEXT_TOKENS) + pageTok, output: typeof msg.outTokens === 'number' ? msg.outTokens : estTokens(msg.content) };
+      delete msg.outTokens;
       useQuota(msg.usage.input + msg.usage.output);
       delete msg.phase;
       msg.at = t0;   // 回答資訊：什麼時候回答、花了多久
