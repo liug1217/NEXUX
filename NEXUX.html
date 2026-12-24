@@ -2133,9 +2133,43 @@
      * 安全：搜尋結果在交給模型之前先比對黑名單（isBlocked），
      *       回答顯示前只保留這次搜尋結果裡的連結（allowedUrl）。
      */
+    /* ---------- 真的 NEXUX-1（測試）：網址加 ?live=1 開啟、?live=0 關閉 ----------
+     * 模型跑在 CEO 電腦（model-server/server.py），經 Tailscale Funnel 對外。
+     * 目前接的是「預訓練版」：只會把文字接下去寫，還不會對話；對話版拿回來後換掉存檔即可。 */
+    var MODEL_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8789' : 'https://node-1.tailfdfee1.ts.net:10000';
+    (function () {
+      var m = /[?&]live=([01])/.exec(location.search);
+      if (m) { try { m[1] === '1' ? localStorage.setItem('nexux-live', '1') : localStorage.removeItem('nexux-live'); } catch (e) {} }
+    })();
+    function liveMode() { try { return localStorage.getItem('nexux-live') === '1'; } catch (e) { return false; } }
+    async function* liveResponse(q, ctrl) {
+      var ac = new AbortController();
+      var timer = setInterval(function () { if (ctrl.stopped) ac.abort(); }, 200);
+      try {
+        var r = await fetch(MODEL_URL + '/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: q, max_tokens: 200 }), signal: ac.signal });
+        if (!r.ok || !r.body) throw new Error('NEXUX-1 伺服器回應 ' + r.status);
+        var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
+        while (true) {
+          var x = await reader.read();
+          if (x.done) break;
+          buf += dec.decode(x.value, { stream: true });
+          var parts = buf.split('\n\n'); buf = parts.pop();
+          for (var i = 0; i < parts.length; i++) {
+            var line = parts[i].trim();
+            if (line.indexOf('data: ') !== 0 || line === 'data: [DONE]') continue;
+            yield { type: 'text', text: JSON.parse(line.slice(6)).text };
+          }
+        }
+      } catch (e) {
+        if (!ctrl.stopped) throw new Error('連不上 NEXUX-1 伺服器（' + (e && e.message ? e.message : e) + '）');
+      } finally { clearInterval(timer); }
+    }
+
     async function* getAIResponse(history, opts, ctrl) {
       var last = history[history.length - 1];
       var q = (last && last.content) || '';
+      if (liveMode()) { yield* liveResponse(q, ctrl); return; }
       var plan = demoPlan(q, history, opts);
       if (plan.refused) ctrl.refused = true;   // 記下這次是拒絕，對方再堅持時改用簡短回應
       await sleep(350);
