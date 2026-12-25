@@ -1,5 +1,9 @@
 {
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": "www.nexuxai.net" }], "destination": "https://nexuxai.net/:path*", "permanent": true }
+  ],
   "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "nexuxai.net" }], "destination": "/home.html" },
     { "source": "/", "destination": "/NEXUX.html" }
   ]
 }
