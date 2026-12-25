@@ -353,6 +353,45 @@
     .rec-wave i { width: 3px; flex-shrink: 0; min-height: 3px; border-radius: 2px; background: var(--text-2); }
     .rec-time { flex-shrink: 0; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 
+    /* 語音對話（參考 ChatGPT 語音模式、Gemini Live）：全畫面、中間一顆會隨聲音變大的圓 */
+    .voice-ov {
+      position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 30px; padding: 24px 24px 130px; background: var(--bg); animation: vfade .2s ease;
+      --orb-hi: #6e6e6e; --orb-lo: #161616;
+    }
+    [data-theme="dark"] .voice-ov { --orb-hi: #ffffff; --orb-lo: #8c8c8c; }
+    .voice-ov[hidden] { display: none; }
+    @keyframes vfade { from { opacity: 0; } }
+    .voice-orb {
+      width: 168px; height: 168px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+      background: radial-gradient(circle at 34% 28%, var(--orb-hi), var(--orb-lo) 72%);
+      box-shadow: 0 12px 44px rgba(0, 0, 0, .18);
+      transform: scale(var(--lv, 1)); transition: transform .09s linear;
+    }
+    .voice-ov[data-phase="thinking"] .voice-orb { animation: vbreath 1.6s ease-in-out infinite; }
+    .voice-ov[data-phase="speaking"] .voice-orb { animation: vspeak .8s ease-in-out infinite; }
+    .voice-ov[data-phase="muted"] .voice-orb { opacity: .35; }
+    @keyframes vbreath { 50% { transform: scale(.86); opacity: .7; } }
+    @keyframes vspeak { 50% { transform: scale(1.07); } }
+    .voice-status { min-height: 22px; font-size: 15px; color: var(--text-2); text-align: center; }
+    .voice-caption {
+      width: 100%; max-width: 560px; min-height: 54px; max-height: 28vh; overflow-y: auto;
+      font-size: 17px; line-height: 1.65; color: var(--text); text-align: center; white-space: pre-wrap; word-break: break-word;
+    }
+    .voice-caption .interim { color: var(--text-3); }
+    .voice-ctrl { position: absolute; left: 0; right: 0; bottom: calc(36px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 22px; }
+    .voice-ctrl button {
+      width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--bg-hover); color: var(--text); transition: transform .1s, background .15s;
+    }
+    .voice-ctrl button:hover { background: var(--bg-active); }
+    .voice-ctrl button:active { transform: scale(.92); }
+    .voice-ctrl button svg { width: 23px; height: 23px; }
+    .voice-ctrl button.on { background: var(--text); color: var(--bg); }
+    @media (prefers-reduced-motion: reduce) {
+      .voice-ov, .voice-ov .voice-orb { animation: none !important; transition: none; }
+    }
+
     .chips { display: none; }
     .main.empty .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 780px; margin: 18px auto 0; animation: rise .45s ease-out; }
     .chip {
@@ -1492,6 +1531,7 @@
           <li><div class="set-label">NEXUX-1</div><div class="set-desc">由 NEXUX AI 團隊開發的第一代模型，主要使用繁體中文。</div></li>
           <li><div class="set-label">網路搜尋</div><div class="set-desc">需要最新資訊時，NEXUX-1 會自動上網搜尋，回答會附上來源。</div></li>
           <li><div class="set-label">語音輸入</div><div class="set-desc">按傳送按鈕旁的麥克風就能用說的，說話時文字會即時出現，並自動補上標點；按 ✓ 後文字放進輸入框，確認後再送出。目前暫時使用瀏覽器內建的語音辨識（例如 Chrome 會把聲音傳到 Google 辨識），NEXUX-1 學會聽之後會改成自己辨識。</div></li>
+          <li><div class="set-label">語音對話</div><div class="set-desc">輸入框沒有字時，傳送鍵會變成音波圖示，按下去就能直接用說的聊天：說完停一下會自動送出，NEXUX-1 一邊回答一邊唸出來，唸完會自動再聽。回答時點中間的圓圈可以打斷，按 ✕ 或 Esc 結束；對話一樣會存在聊天紀錄裡。</div></li>
           <li><div class="set-label">瀏覽器</div><div class="set-desc">請 NEXUX-1 幫你操作網頁（例如「幫我打開網站查…」），它會在右側的瀏覽器裡開網頁、點擊、輸入。上方的地球按鈕可以打開或關閉瀏覽器。安裝「NEXUX 瀏覽器助手」Chrome 擴充功能後，NEXUX-1 會在你 Chrome 裡一個獨立的「NEXUX-1」視窗操作真的網頁，不會碰你其他分頁；沒安裝時是示範模式。你可以隨時暫停、停止或接手；遇到登入、付款或送出表單，一律交給你親自操作，NEXUX-1 看不到你輸入的密碼。</div></li>
           <li><div class="set-label">小寵物</div><div class="set-desc">每個人有一隻自己的小寵物，種類、稀有度和個性在孵化時就決定了，不能挑選。點它可以摸摸它；它偶爾會說話，目前說的是固定台詞，NEXUX-1 上線後會改成它真正看懂對話再說。設定裡可以讓它安靜或隱藏。</div></li>
           <li><div class="set-label">筆記本</div><div class="set-desc">選取回答裡的文字按「收藏」，或按回答下方的書籤按鈕，重要的內容就會存進側邊欄的筆記本。筆記本可以搜尋、回到原本的對話、匯出成 Markdown。</div></li>
@@ -1618,6 +1658,8 @@
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
       moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
       arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+      voice: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',   // 語音對話（音波）
+      micOff: '<path d="M15 10.5V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.7 5M18.5 11a6.4 6.4 0 0 1-.4 2.2M12 17.5V21M3 3l18 18"/>',
       arrowDown: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
       stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
       stopBig: '<rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="currentColor" stroke="none"/>',   // 輸入框的停止鍵用大一點的方塊
@@ -3295,6 +3337,7 @@
             if (typeof ev.n === 'number') msg.liveTok = ev.n;   // 模型回報的、到目前為止的 token 數
           }
           if (state.currentId === c.id) updateStreamingMsg(msg);
+          voiceFeed(msg, false);   // 語音對話中：每寫完一句就先唸出來
         }
       } catch (err) {
         msg.content += '\n\n> 發生錯誤：' + (err && err.message ? err.message : err);
@@ -3317,6 +3360,7 @@
       if (streaming === s) streaming = null;
       c.updatedAt = Date.now();
       save(); updateSendBtn(); renderHistory();
+      voiceFeed(msg, true);
       if (!s.stopped) petEvent('reply', { browse: !!msg.browse, quota: Math.round(100 * state.usage.used / Math.max(1, totalQuota())) });
       if (!s.stopped) { sfx.play('done'); if (document.hidden) titleAlert(c); }
       if (state.currentId === c.id) {
@@ -4380,9 +4424,20 @@
         sendBtn.setAttribute('aria-label', '停止生成');
         sendBtn.title = '停止生成（Esc）';
       } else {
-        sendBtn.innerHTML = icon('arrowUp');
         var reading = filesReading();
-        sendBtn.disabled = reading || (!input.value.trim() && !pendingFiles.length);
+        var empty = !input.value.trim() && !pendingFiles.length;
+        // 參考 ChatGPT：輸入框沒有字時，傳送鍵變成「語音對話」
+        var vo = empty && !reading && canVoice();
+        sendBtn.classList.toggle('voice', vo);
+        if (vo) {
+          sendBtn.innerHTML = icon('voice');
+          sendBtn.disabled = false;
+          sendBtn.setAttribute('aria-label', '語音對話');
+          sendBtn.title = '語音對話：用說的跟 NEXUX-1 聊天';
+          return;
+        }
+        sendBtn.innerHTML = icon('arrowUp');
+        sendBtn.disabled = reading || empty;
         sendBtn.setAttribute('aria-label', reading ? '檔案讀取中' : '傳送');
         sendBtn.title = reading ? '檔案讀取中…' : state.settings.enterToSend ? '傳送（Enter）' : '傳送（Ctrl+Enter）';
       }
@@ -4399,7 +4454,9 @@
     });
     composer.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (streaming) stop(); else send(input.value);
+      if (streaming) stop();
+      else if (sendBtn.classList.contains('voice')) startVoice();
+      else send(input.value);
     });
 
     /* ---------- 語音輸入 ----------
@@ -4584,6 +4641,235 @@
     $('micBtn').addEventListener('click', startRec);
     $('recCancelBtn').addEventListener('click', function () { finishRec(false); });
     $('recDoneBtn').addEventListener('click', function () { finishRec(true); });
+
+    /* ---------- 語音對話 ----------
+     * 參考 ChatGPT 語音模式、Gemini Live：輸入框沒有字時，傳送鍵變成語音對話。
+     * 用說的提問 → 停頓一下自動送出 → NEXUX-1 每寫完一句就先唸出來 → 唸完自動再聽。
+     * 回答時點中間的圓可以打斷、直接說話；對話內容一樣存在聊天紀錄裡。
+     * 聽：暫時用瀏覽器內建的語音辨識（同語音輸入）；唸：瀏覽器內建的語音（同朗讀），優先用裝置本機的聲音。
+     */
+    var voice = null;
+    var VOICE_SILENCE_MS = 1300;   // 說完停頓 1.3 秒就送出
+    var voiceOv = null;
+    function canVoice() { return !!getSR() && 'speechSynthesis' in window; }
+    function voiceEl() {
+      if (voiceOv) return voiceOv;
+      voiceOv = document.createElement('div');
+      voiceOv.className = 'voice-ov';
+      voiceOv.hidden = true;
+      voiceOv.setAttribute('role', 'dialog');
+      voiceOv.setAttribute('aria-label', '語音對話');
+      voiceOv.innerHTML =
+        '<div class="voice-status" id="voiceStatus" aria-live="polite"></div>' +
+        '<button type="button" class="voice-orb" id="voiceOrb" aria-label="點一下打斷回答，直接說話"></button>' +
+        '<div class="voice-caption" id="voiceCaption"></div>' +
+        '<div class="voice-ctrl">' +
+          '<button type="button" id="voiceMuteBtn" aria-label="暫停收音" title="暫停收音">' + icon('mic') + '</button>' +
+          '<button type="button" id="voiceEndBtn" aria-label="結束語音對話" title="結束（Esc）">' + icon('x') + '</button>' +
+        '</div>';
+      document.body.appendChild(voiceOv);
+      $('voiceOrb').addEventListener('click', voiceInterrupt);
+      $('voiceMuteBtn').addEventListener('click', voiceToggleMute);
+      $('voiceEndBtn').addEventListener('click', function () { endVoice(); });
+      return voiceOv;
+    }
+    function voicePhase(p) {
+      voice.phase = p;
+      voiceOv.dataset.phase = p;
+      $('voiceStatus').textContent = { listening: '正在聽…', thinking: 'NEXUX-1 思考中…', speaking: '回答中・點圓圈可以打斷', muted: '已暫停收音・按麥克風繼續' }[p] || '';
+    }
+    async function startVoice() {
+      if (voice || streaming || rec) return;
+      if (!canVoice()) { toast('這個瀏覽器不支援語音對話，請改用 Chrome、Edge 或 Safari'); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('這個瀏覽器不支援麥克風'); return; }
+      var stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) {
+        toast(e && e.name === 'NotAllowedError' ? '沒有麥克風權限：請在瀏覽器設定裡允許使用麥克風' : '找不到可以使用的麥克風');
+        return;
+      }
+      if (voice || streaming || rec) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stopSpeak();
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC(), an = ctx.createAnalyser();
+      an.fftSize = 512;
+      ctx.createMediaStreamSource(stream).connect(an);
+      voice = { stream: stream, ctx: ctx, an: an, data: new Uint8Array(an.fftSize), raf: 0, r: null, phase: '', muted: false,
+                segs: [], interim: '', segStart: 0, silenceT: 0, msg: null, rawPos: 0, pending: 0, done: false, gen: 0 };
+      voiceEl().hidden = false;
+      var mb = $('voiceMuteBtn');
+      mb.classList.remove('on'); mb.innerHTML = icon('mic');
+      $('voiceCaption').textContent = '';
+      voiceLoop();
+      voiceListen();
+    }
+    // 聽的時候，中間的圓跟著音量變大
+    function voiceLoop() {
+      if (!voice) return;
+      var lv = 1;
+      if (voice.phase === 'listening') {
+        voice.an.getByteTimeDomainData(voice.data);
+        var sum = 0;
+        for (var i = 0; i < voice.data.length; i++) { var v = (voice.data[i] - 128) / 128; sum += v * v; }
+        lv = 1 + Math.min(0.32, Math.sqrt(sum / voice.data.length) * 2.6);
+      }
+      $('voiceOrb').style.setProperty('--lv', lv.toFixed(3));
+      voice.raf = requestAnimationFrame(voiceLoop);
+    }
+    function voiceStopRecognizer() {
+      clearTimeout(voice.silenceT);
+      var r = voice.r;
+      voice.r = null;
+      if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
+    }
+    function voiceHeard(finished) {
+      var segs = voice.segs.slice();
+      if (voice.interim) segs.push({ text: voice.interim, t0: voice.segStart || Date.now(), t1: Date.now() });
+      return punctuate(segs, finished);
+    }
+    function voiceListen() {
+      if (!voice) return;
+      voiceStopRecognizer();
+      voice.segs = []; voice.interim = ''; voice.segStart = 0;
+      $('voiceCaption').textContent = '';
+      if (voice.muted) { voicePhase('muted'); return; }
+      voicePhase('listening');
+      voiceRecognizer();
+    }
+    function voiceRecognizer() {
+      var SR = getSR(), r = new SR(), cur = [];
+      r.lang = 'zh-TW';
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onresult = function (e) {
+        if (!voice || voice.r !== r) return;
+        var interim = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal && !cur[i]) {
+            cur[i] = true;
+            voice.segs.push({ text: e.results[i][0].transcript, t0: voice.segStart || Date.now(), t1: Date.now() });
+            voice.segStart = 0;
+          }
+        }
+        for (var j = 0; j < e.results.length; j++) if (!e.results[j].isFinal) interim += e.results[j][0].transcript;
+        if (interim && !voice.segStart) voice.segStart = Date.now();
+        voice.interim = interim;
+        var done = punctuate(voice.segs, false), it = cleanSeg(interim);
+        $('voiceCaption').innerHTML = esc(done) + (it ? '<span class="interim">' + esc(it) + '</span>' : '');
+        // 停頓一下就送出；話還沒說完（只有暫時的結果）就多等一點
+        clearTimeout(voice.silenceT);
+        voice.silenceT = setTimeout(voiceCommit, it ? VOICE_SILENCE_MS + 700 : VOICE_SILENCE_MS);
+      };
+      r.onerror = function (e) {
+        if (!voice || voice.r !== r) return;
+        var err = e.error;
+        if (err === 'no-speech' || err === 'aborted') return;
+        var msg = { 'not-allowed': '沒有麥克風權限：請在瀏覽器設定裡允許使用麥克風',
+                    'service-not-allowed': '這個瀏覽器不允許使用語音辨識',
+                    'network': '語音辨識需要網路連線，請確認網路後再試一次',
+                    'audio-capture': '找不到可以使用的麥克風',
+                    'language-not-supported': '這個瀏覽器的語音辨識不支援中文' }[err] || ('語音辨識發生錯誤（' + err + '）');
+        endVoice();
+        toast(msg);
+      };
+      r.onend = function () {
+        if (!voice || voice.r !== r) return;
+        // 瀏覽器停頓太久會自己結束：已經有聽到話就送出，沒有就繼續聽
+        if (voiceHeard(true)) { voiceCommit(); return; }
+        try { voiceRecognizer(); } catch (e) { endVoice(); }
+      };
+      voice.r = r;
+      r.start();
+    }
+    function voiceCommit() {
+      if (!voice || voice.phase !== 'listening') return;
+      var text = voiceHeard(true);
+      if (!text) return;
+      if (streaming) { voice.silenceT = setTimeout(voiceCommit, 200); return; }   // 上一個回答剛被打斷，等它收尾
+      voiceStopRecognizer();
+      voice.gen++;
+      voice.msg = null; voice.rawPos = 0; voice.pending = 0; voice.done = false;
+      voicePhase('thinking');
+      $('voiceCaption').textContent = text;
+      send(text);
+      if (!streaming) { endVoice(); return; }   // 額度用完等狀況，send 會自己提示
+      voice.msg = streaming.msg;
+    }
+    // 回答一邊產生一邊唸：每次只唸已經完整的句子；程式碼區塊還沒結束就先等
+    function voiceFeed(msg, final) {
+      if (!voice || voice.msg !== msg) return;
+      var raw = msg.content, end = raw.length;
+      if (!final) {
+        var tail = raw.slice(voice.rawPos), rx = /[。！？!?\n]/g, m, last = -1;
+        while ((m = rx.exec(tail))) last = m.index + 1;
+        if (last < 0) return;
+        end = voice.rawPos + last;
+        if ((raw.slice(0, end).match(/```/g) || []).length % 2) {
+          end = raw.lastIndexOf('```', end - 1);
+          if (end <= voice.rawPos) return;
+        }
+      }
+      var text = speechText(raw.slice(voice.rawPos, end));
+      voice.rawPos = end;
+      if (text) {
+        if (voice.phase !== 'speaking') voicePhase('speaking');
+        $('voiceCaption').textContent = speechText(raw.slice(0, end)).slice(-220);
+        var v = pickVoice(), gen = voice.gen;
+        (text.match(/[^。！？!?\n]+[。！？!?]?/g) || [text]).forEach(function (s) {
+          s = s.trim();
+          if (!s) return;
+          var u = new SpeechSynthesisUtterance(s);
+          u.lang = v ? v.lang : 'zh-TW';
+          if (v) u.voice = v;
+          voice.pending++;
+          u.onend = u.onerror = function () {
+            if (!voice || voice.gen !== gen) return;
+            voice.pending--;
+            voiceNext();
+          };
+          speechSynthesis.speak(u);
+        });
+      }
+      if (final) { voice.done = true; voiceNext(); }
+    }
+    function voiceNext() { if (voice && voice.done && voice.pending <= 0) voiceListen(); }
+    // 回答中點圓圈：停止唸、停止產生，直接開始聽
+    function voiceInterrupt() {
+      if (!voice) return;
+      if (voice.phase === 'speaking' || voice.phase === 'thinking') {
+        voice.gen++;
+        voice.msg = null;
+        speechSynthesis.cancel();
+        if (streaming) stop();
+        voiceListen();
+      } else if (voice.phase === 'muted') voiceToggleMute();
+    }
+    function voiceToggleMute() {
+      if (!voice) return;
+      voice.muted = !voice.muted;
+      var b = $('voiceMuteBtn');
+      b.classList.toggle('on', voice.muted);
+      b.innerHTML = icon(voice.muted ? 'micOff' : 'mic');
+      b.setAttribute('aria-label', voice.muted ? '繼續收音' : '暫停收音');
+      b.title = voice.muted ? '繼續收音' : '暫停收音';
+      voice.stream.getAudioTracks().forEach(function (t) { t.enabled = !voice.muted; });
+      if (voice.phase === 'listening' || voice.phase === 'muted') voiceListen();
+    }
+    // 結束語音對話：正在產生的回答會繼續以文字完成
+    function endVoice() {
+      if (!voice) return;
+      var v = voice;
+      voiceStopRecognizer();
+      voice = null;
+      cancelAnimationFrame(v.raf);
+      speechSynthesis.cancel();
+      v.stream.getTracks().forEach(function (t) { t.stop(); });
+      try { v.ctx.close(); } catch (e) {}
+      voiceOv.hidden = true;
+      updateSendBtn();
+      input.focus();
+    }
 
     /* ---------- 上傳檔案 ---------- */
     // 第一代 NEXUX-1 只看得懂文字，所以只收文字檔；檔案內容會直接附在這則訊息裡交給模型。
@@ -4951,6 +5237,7 @@
       if (mod && e.shiftKey && (e.key === 'e' || e.key === 'E')) { e.preventDefault(); if (!document.querySelector('dialog[open]')) openNotes(); return; }
       if (e.shiftKey && !mod && e.key === 'Escape') { e.preventDefault(); if (!document.querySelector('dialog[open]')) { closePop(); input.focus(); } return; }
       if (e.key !== 'Escape') return;
+      if (voice) { endVoice(); return; }
       if (rec) { finishRec(false); return; }
       if (openPop) { closePop(); return; }
       if (document.querySelector('dialog[open]')) return; // 交給對話框自己關閉
