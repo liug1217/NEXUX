@@ -371,6 +371,7 @@
     .voice-ov[data-phase="thinking"] .voice-orb { animation: vbreath 1.6s ease-in-out infinite; }
     .voice-ov[data-phase="speaking"] .voice-orb { animation: vspeak .8s ease-in-out infinite; }
     .voice-ov[data-phase="muted"] .voice-orb { opacity: .35; }
+    .voice-ov.nolevel[data-phase="listening"] .voice-orb { animation: vspeak 1.8s ease-in-out infinite; }
     @keyframes vbreath { 50% { transform: scale(.86); opacity: .7; } }
     @keyframes vspeak { 50% { transform: scale(1.07); } }
     .voice-status { min-height: 22px; font-size: 15px; color: var(--text-2); text-align: center; }
@@ -4649,6 +4650,7 @@
      * 聽：暫時用瀏覽器內建的語音辨識（同語音輸入）；唸：瀏覽器內建的語音（同朗讀），優先用裝置本機的聲音。
      */
     var voice = null;
+    var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var VOICE_SILENCE_MS = 1300;   // 說完停頓 1.3 秒就送出
     var voiceOv = null;
     function canVoice() { return !!getSR() && 'speechSynthesis' in window; }
@@ -4682,6 +4684,13 @@
       if (voice || streaming || rec) return;
       if (!canVoice()) { toast('這個瀏覽器不支援語音對話，請改用 Chrome、Edge 或 Safari'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('這個瀏覽器不支援麥克風'); return; }
+      // iPhone／iPad：朗讀一定要在「手指按下去的那一刻」先播過一次，之後才能自動唸，所以先播一段沒有聲音的
+      try {
+        speechSynthesis.cancel();
+        var u0 = new SpeechSynthesisUtterance(' ');
+        u0.volume = 0;
+        speechSynthesis.speak(u0);
+      } catch (e) {}
       var stream;
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
       catch (e) {
@@ -4690,13 +4699,22 @@
       }
       if (voice || streaming || rec) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       stopSpeak();
-      var AC = window.AudioContext || window.webkitAudioContext;
-      var ctx = new AC(), an = ctx.createAnalyser();
-      an.fftSize = 512;
-      ctx.createMediaStreamSource(stream).connect(an);
-      voice = { stream: stream, ctx: ctx, an: an, data: new Uint8Array(an.fftSize), raf: 0, r: null, phase: '', muted: false,
+      var ctx = null, an = null;
+      if (IS_IOS) {
+        // iPhone 只要網頁一直開著麥克風，聲音就會從「聽筒」出來而且很小聲，所以只拿權限、不一直開著；
+        // 中間的圓改成固定的呼吸動畫，不跟著音量變大
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        stream = null;
+      } else {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC(); an = ctx.createAnalyser();
+        an.fftSize = 512;
+        ctx.createMediaStreamSource(stream).connect(an);
+      }
+      voice = { stream: stream, ctx: ctx, an: an, data: an ? new Uint8Array(an.fftSize) : null, raf: 0, r: null, phase: '', muted: false,
                 segs: [], interim: '', segStart: 0, silenceT: 0, msg: null, rawPos: 0, pending: 0, done: false, gen: 0 };
       voiceEl().hidden = false;
+      voiceOv.classList.toggle('nolevel', !an);
       var mb = $('voiceMuteBtn');
       mb.classList.remove('on'); mb.innerHTML = icon('mic');
       $('voiceCaption').textContent = '';
@@ -4707,7 +4725,7 @@
     function voiceLoop() {
       if (!voice) return;
       var lv = 1;
-      if (voice.phase === 'listening') {
+      if (voice.phase === 'listening' && voice.an) {
         voice.an.getByteTimeDomainData(voice.data);
         var sum = 0;
         for (var i = 0; i < voice.data.length; i++) { var v = (voice.data[i] - 128) / 128; sum += v * v; }
@@ -4853,7 +4871,7 @@
       b.innerHTML = icon(voice.muted ? 'micOff' : 'mic');
       b.setAttribute('aria-label', voice.muted ? '繼續收音' : '暫停收音');
       b.title = voice.muted ? '繼續收音' : '暫停收音';
-      voice.stream.getAudioTracks().forEach(function (t) { t.enabled = !voice.muted; });
+      if (voice.stream) voice.stream.getAudioTracks().forEach(function (t) { t.enabled = !voice.muted; });
       if (voice.phase === 'listening' || voice.phase === 'muted') voiceListen();
     }
     // 結束語音對話：正在產生的回答會繼續以文字完成
@@ -4864,8 +4882,8 @@
       voice = null;
       cancelAnimationFrame(v.raf);
       speechSynthesis.cancel();
-      v.stream.getTracks().forEach(function (t) { t.stop(); });
-      try { v.ctx.close(); } catch (e) {}
+      if (v.stream) v.stream.getTracks().forEach(function (t) { t.stop(); });
+      if (v.ctx) try { v.ctx.close(); } catch (e) {}
       voiceOv.hidden = true;
       updateSendBtn();
       input.focus();
